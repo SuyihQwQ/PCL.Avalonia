@@ -11,7 +11,7 @@ Public Class PageLoginAuthSkin
     End Sub
 
     Private Sub PageLoginAuthSkin_Loaded() Handles Me.Loaded
-        Skin.Loader.Start()
+        Skin.RefreshFromLoader()
     End Sub
 
     ''' <summary>

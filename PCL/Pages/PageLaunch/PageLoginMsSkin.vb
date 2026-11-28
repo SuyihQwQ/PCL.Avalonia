@@ -17,7 +17,7 @@ Public Class PageLoginMsSkin
     End Sub
 
     Private Sub PageLoginMsSkin_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
-        Skin.Loader.Start()
+        Skin.RefreshFromLoader()
     End Sub
 
     ''' <summary>

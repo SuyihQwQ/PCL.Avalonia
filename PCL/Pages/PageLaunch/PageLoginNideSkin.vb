@@ -11,7 +11,7 @@ Public Class PageLoginNideSkin
     End Sub
 
     Private Sub PageLoginNideSkin_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
-        Skin.Loader.Start()
+        Skin.RefreshFromLoader()
     End Sub
 
     ''' <summary>

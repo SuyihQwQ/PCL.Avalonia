@@ -138,6 +138,20 @@ Public Class MySkin
 #Region "加载"
 
     ''' <summary>
+    ''' 启动加载器，或在加载器已经结束时直接刷新显示。
+    ''' 加载器在输入未变化且已结束时不会重新执行，此时必须主动调用 Load，
+    ''' 否则新建的页面会一直停在“加载中”。
+    ''' </summary>
+    Public Sub RefreshFromLoader()
+        If Loader Is Nothing Then Return
+        If Loader.State = LoadState.Finished Then
+            Load()
+        Else
+            Loader.Start()
+        End If
+    End Sub
+
+    ''' <summary>
     ''' 按加载器的输出载入皮肤。
     ''' </summary>
     Public Sub Load()
