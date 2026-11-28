@@ -9,6 +9,10 @@ Public Module Program
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
         MeloongCore.Main.Init("PCL.Avalonia")
         Dim RemainingArgs = args
+        '以管理员权限重启后的内部调用：不初始化界面，执行完直接退出（与原版一致）
+        If args.Length > 0 AndAlso (args(0) = "--gpu" OrElse args(0) = "--memory") Then
+            Environment.Exit(RunInternalCommand(args))
+        End If
         Try
             EnsureDataPath()
         Catch ex As Exception
@@ -29,6 +33,40 @@ Public Module Program
         ApplyLinuxCursorTheme()
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(RemainingArgs)
     End Sub
+
+    ''' <summary>
+    ''' 处理需要管理员权限的内部命令，返回进程退出码。
+    ''' --gpu 可执行文件：调整显卡首选项；--memory：执行内存优化并返回清理的内存量（KB）。
+    ''' </summary>
+    Private Function RunInternalCommand(args As String()) As Integer
+        Select Case args(0)
+            Case "--gpu"
+                If args.Length < 2 Then Return CInt(ProcessReturnValues.Fail)
+                Try
+                    SetGPUPreference(args(1).Trim(""""c))
+                    Return CInt(ProcessReturnValues.TaskDone)
+                Catch ex As Exception
+                    Console.Error.WriteLine(ex)
+                    Return CInt(ProcessReturnValues.Fail)
+                End Try
+
+            Case "--memory"
+                Dim RamBefore As Long = GetAvailablePhysicalMemory()
+                Try
+                    PageOtherTest.MemoryOptimizeInternal(False)
+                Catch ex As Exception
+                    Console.Error.WriteLine(ex)
+                    Return -1
+                End Try
+                Dim RamAfter As Long = GetAvailablePhysicalMemory()
+                If RamAfter <= RamBefore Then Return 0
+                '返回清理的内存量（KB），不能超过 Integer 范围
+                Return CInt(Math.Min((RamAfter - RamBefore) \ 1024, Integer.MaxValue))
+
+            Case Else
+                Return CInt(ProcessReturnValues.Fail)
+        End Select
+    End Function
 
     ''' <summary>
     ''' 配置文件夹不可写时显示与原版一致的错误提示，随后由调用方退出程序。

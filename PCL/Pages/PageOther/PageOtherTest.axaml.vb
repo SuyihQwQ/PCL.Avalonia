@@ -90,10 +90,78 @@ Public Class PageOtherTest
     End Sub
     Public Shared Sub RubbishClear()
     End Sub
+    ''' <summary>
+    ''' 手动清理内存：无管理员权限时以管理员权限重启自身执行，Windows 之外不可用。
+    ''' </summary>
     Public Shared Sub MemoryOptimize(ShowHint As Boolean)
+        If Not OperatingSystem.IsWindows() Then
+            If ShowHint Then Hint("内存清理目前仅在 Windows 上可用", HintType.Red)
+            Return
+        End If
+        Try
+            Dim ClearedKb As Long
+            If WindowsUtils.HasAdminRole() Then
+                Dim RamBefore As Long = GetAvailablePhysicalMemory()
+                MemoryOptimizeInternal(False)
+                Dim RamAfter As Long = GetAvailablePhysicalMemory()
+                ClearedKb = Math.Max(0, (RamAfter - RamBefore) \ 1024)
+            Else
+                '清理系统文件缓存需要管理员权限，与原版一致：以管理员权限重启后执行
+                Dim Code As Integer = RunAsAdmin("--memory")
+                If Code < 0 Then
+                    If ShowHint Then Hint("内存清理失败，请以管理员身份运行 PCL 后重试", HintType.Red)
+                    Return
+                End If
+                ClearedKb = Code
+            End If
+            If ShowHint Then
+                If ClearedKb >= 1024 Then
+                    Hint($"已清理 {ClearedKb / 1024.0:0.0} MB 内存", HintType.Green)
+                Else
+                    Hint($"已清理 {ClearedKb} KB 内存", HintType.Green)
+                End If
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "内存清理失败")
+            If ShowHint Then Hint("内存清理失败：" & ex.Message, HintType.Red)
+        End Try
     End Sub
+
+    ''' <summary>
+    ''' 实际执行内存清理：清空各进程工作集与系统文件缓存（后者需要管理员权限）。
+    ''' </summary>
     Public Shared Sub MemoryOptimizeInternal(ShowHint As Boolean)
+        If Not OperatingSystem.IsWindows() Then Return
+        Dim CurrentId As Integer = Environment.ProcessId
+        For Each Proc In Process.GetProcesses()
+            Try
+                If Proc.Id = CurrentId Then Continue For
+                EmptyWorkingSet(Proc.Handle)
+            Catch
+                '权限不足或进程已退出，跳过
+            End Try
+        Next
+        Try
+            EmptyWorkingSet(Process.GetCurrentProcess().Handle)
+        Catch
+        End Try
+        Try
+            '清空系统文件缓存（需要 SeIncreaseQuotaPrivilege，即管理员权限）
+            SetSystemFileCacheSize(-1, -1, 0)
+        Catch
+        End Try
+        If ShowHint Then Hint("已清理内存", HintType.Green)
     End Sub
+
+    <Runtime.InteropServices.DllImport("psapi.dll", SetLastError:=True)>
+    Private Shared Function EmptyWorkingSet(hProcess As IntPtr) As Boolean
+    End Function
+
+    <Runtime.InteropServices.DllImport("kernel32.dll", SetLastError:=True)>
+    Private Shared Function SetSystemFileCacheSize(MinimumFileCacheSize As IntPtr, MaximumFileCacheSize As IntPtr, Flags As UInteger) As Boolean
+    End Function
+
+
     ''' <summary>
     ''' 随机“回声洞”内容，对应 {cave} 替换标记。
     ''' </summary>
@@ -118,6 +186,13 @@ Public Class PageOtherTest
     Public Shared Function GetRandomPresetHint() As String
         Return ""
     End Function
+
+    Private Sub BtnMemoryOptimize_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnMemoryOptimize.Click
+        RunInNewThread(
+        Sub()
+            MemoryOptimize(True)
+        End Sub, "Memory Optimize")
+    End Sub
 
     '检测中国用户
     Private Sub BtnDetectChinaUser_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnDetectChinaUser.Click

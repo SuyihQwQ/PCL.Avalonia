@@ -493,6 +493,115 @@ Public Module ModMain
 
 #End Region
 
+#Region "愚人节"
+
+    '愚人节按钮的累计移动距离与计数
+    Private AprilDifficultiedDistance As Double = 0
+    Private AprilTickCount As Double = 0
+    Private AprilSpeed As New Vector(0, 0)
+    Private AprilIdleCount As Integer = 0
+    Private AprilMousePosLast As New Point(0, 0)
+    Private AprilGiveUpDistance As Double = -1500
+
+    ''' <summary>
+    ''' 愚人节：让启动按钮躲避鼠标。由动画时钟每帧调用（原版是 1ms 高频线程）。
+    ''' </summary>
+    Public Sub TimerFool()
+        Try
+            If Not IsAprilEnabled OrElse IsAprilGiveup Then Return
+            Dim Main = FrmMain
+            Dim LaunchLeft = FrmLaunchLeft
+            If Main Is Nothing OrElse LaunchLeft Is Nothing OrElse LaunchLeft.AprilPosTrans Is Nothing Then Return
+            If Main.PageCurrent <> FormMain.PageType.Launch OrElse AniControlEnabled <> 0 Then Return
+            If LaunchLeft.BtnLaunch Is Nothing OrElse Not LaunchLeft.BtnLaunch.IsLoaded Then Return
+
+            AprilTickCount += 1
+            Dim MousePos = Main.LastMousePosition
+            If MousePos = AprilMousePosLast Then
+                AprilIdleCount += 1
+            Else
+                AprilMousePosLast = MousePos
+                AprilIdleCount = 0
+            End If
+
+            '计算躲避移动
+            Dim ButtonWidth As Double = LaunchLeft.BtnLaunch.Bounds.Width / 2
+            Dim ButtonHeight As Double = LaunchLeft.BtnLaunch.Bounds.Height / 2
+            If ButtonWidth <= 0 OrElse ButtonHeight <= 0 Then Return
+            Dim CenterInMain = LaunchLeft.BtnLaunch.TranslatePoint(New Point(ButtonWidth, ButtonHeight), Main)
+            If CenterInMain Is Nothing Then Return
+            Dim Vec As New Vector(MousePos.X - CenterInMain.Value.X, MousePos.Y - CenterInMain.Value.Y)
+            Dim Dir As New Vector(Vec.X, Vec.Y)
+            If Dir.Length > 0.01 Then Dir = Vector.Divide(Dir, Dir.Length)
+            Dim Direction As New Vector(-Dir.X, -Dir.Y)
+            Dim Distance As Double = New Vector(Math.Max(0, Math.Abs(Vec.X) - ButtonWidth), Math.Max(0, Math.Abs(Vec.Y) - ButtonHeight)).Length
+            Dim BreathScale = Math.Sin(AprilTickCount / 37.5 * Math.PI)
+            Dim Difficulty As Double = 1 / (1 + (AprilDifficultiedDistance / 6000) ^ 2) + 0.25
+            Dim Acc As Vector = Vector.Multiply(Direction, Math.Max(0, -0.65 - Math.Log((Distance / Difficulty + 0.4) / 200)) * Difficulty)
+
+            '5s 不动时回到起始点
+            If AprilIdleCount >= 64 * 5 Then
+                Dim SafeInMain = Main.LastMousePosition
+                Dim Back As New Vector(LaunchLeft.AprilPosTrans.X, LaunchLeft.AprilPosTrans.Y)
+                If Back.Length > 0.4 Then
+                    Dim BackDir = Vector.Divide(Back, Back.Length)
+                    Acc = Vector.Subtract(Acc, Vector.Multiply(BackDir, 0.15))
+                End If
+            End If
+
+            '回到边界
+            Dim Relative = LaunchLeft.BtnLaunch.TranslatePoint(New Point(0, 0), Main.PanForm)
+            If Relative IsNot Nothing Then
+                If Relative.Value.X < -ButtonWidth * 2 Then
+                    LaunchLeft.AprilPosTrans.X += Main.PanForm.Bounds.Width + ButtonWidth * 2
+                    AprilSpeed = New Vector(AprilSpeed.X - 80, AprilSpeed.Y)
+                ElseIf Relative.Value.X > Main.PanForm.Bounds.Width Then
+                    LaunchLeft.AprilPosTrans.X -= Main.PanForm.Bounds.Width + ButtonWidth * 2
+                    AprilSpeed = New Vector(AprilSpeed.X + 80, AprilSpeed.Y)
+                End If
+                If Relative.Value.Y < -ButtonHeight * 2 Then
+                    LaunchLeft.AprilPosTrans.Y += Main.PanForm.Bounds.Height + ButtonHeight * 2
+                    AprilSpeed = New Vector(AprilSpeed.X, AprilSpeed.Y - 25)
+                ElseIf Relative.Value.Y > Main.PanForm.Bounds.Height Then
+                    LaunchLeft.AprilPosTrans.Y -= Main.PanForm.Bounds.Height + ButtonHeight * 2
+                    AprilSpeed = New Vector(AprilSpeed.X, AprilSpeed.Y + 25)
+                End If
+            End If
+
+            '移动
+            Dim Speed As Vector = Vector.Add(Vector.Multiply(AprilSpeed, 0.8), Acc)
+            Dim SpeedValue As Double = Math.Min(60, Speed.Length)
+            If SpeedValue < 0.01 Then Return
+            Speed = Vector.Multiply(Speed, SpeedValue / Speed.Length)
+            AprilDifficultiedDistance += SpeedValue
+            LaunchLeft.AprilPosTrans.X += Speed.X
+            LaunchLeft.AprilPosTrans.Y += Speed.Y
+
+            '大小改变
+            LaunchLeft.AprilScaleTrans.ScaleX = (1 - (Math.Abs(Direction.X) - Math.Abs(Direction.Y)) * (SpeedValue / 160)).Clamp(0.2, 1.8)
+            LaunchLeft.AprilScaleTrans.ScaleY = (1 - (Math.Abs(Direction.Y) - Math.Abs(Direction.X)) * (SpeedValue / 100)).Clamp(0.2, 1.8)
+            '呼吸感
+            LaunchLeft.AprilScaleTrans.ScaleX *= 1 + BreathScale * 0.01
+            LaunchLeft.AprilScaleTrans.ScaleY *= 1 + BreathScale * 0.01
+
+            '放弃提示
+            AprilGiveUpDistance += SpeedValue
+            If AprilGiveUpDistance > 2500 Then
+                AprilGiveUpDistance = 0
+                Select Case RandomInteger(0, 3)
+                    Case 0 : Hint("放弃吧！只需要点一下右下角的小白旗……", HintType.Red)
+                    Case 1 : Hint("看到右下角的那面小白旗了吗？", HintType.Red)
+                    Case 2 : Hint("这里建议点一下右下角的小白旗投降呢.jpg", HintType.Red)
+                    Case 3 : Hint("右下角的小白旗永远等着你……", HintType.Red)
+                End Select
+            End If
+        Catch ex As Exception
+            Logger.Error(ex, "愚人节移动出错")
+        End Try
+    End Sub
+
+#End Region
+
 #Region "系统"
 
     ''' <summary>

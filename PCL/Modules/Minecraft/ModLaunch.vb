@@ -1934,13 +1934,36 @@ NextInstance:
     Private Sub McLaunchPrerun()
 
         '使用高性能显卡
-        If Settings.Get(Of Boolean)("LaunchAdvanceGraphicCard") AndAlso OperatingSystem.IsWindows() Then
-            Try
-                SetGPUPreference(McLaunchJavaSelected.JavaExePath)
-                SetGPUPreference(PathExe)
-            Catch ex As Exception
-                Logger.Warn(ex, "调整显卡设置失败，Minecraft 可能会使用默认显卡运行")
-            End Try
+        If Settings.Get(Of Boolean)("LaunchAdvanceGraphicCard") AndAlso ModPlatform.SupportsGpuPreference Then
+            If OperatingSystem.IsWindows() Then
+                'Windows 通过注册表首选项实现，写入 HKCU 以外的位置需要管理员权限
+                Try
+                    SetGPUPreference(McLaunchJavaSelected.JavaExePath)
+                    SetGPUPreference(PathExe)
+                Catch ex As Exception
+                    If WindowsUtils.HasAdminRole() Then
+                        Logger.Warn(ex, "直接调整显卡设置失败")
+                    Else
+                        Logger.Warn(ex, "直接调整显卡设置失败，将以管理员权限重启 PCL 再次尝试")
+                        Try
+                            If RunAsAdmin($"--gpu ""{McLaunchJavaSelected.JavaExePath}""") = CInt(ProcessReturnValues.TaskDone) Then
+                                McLaunchLog("以管理员权限重启 PCL 并调整显卡设置成功")
+                            Else
+                                Throw New Exception("调整过程中出现异常")
+                            End If
+                        Catch exx As Exception
+                            Logger.Error(exx, "调整显卡设置失败，Minecraft 可能会使用默认显卡运行", LogBehavior.Toast)
+                        End Try
+                    End If
+                End Try
+            Else
+                'Linux 通过 PRIME 环境变量指定独显，在启动参数里处理
+                Try
+                    SetGPUPreference(McLaunchJavaSelected.JavaExePath)
+                Catch ex As Exception
+                    Logger.Warn(ex, "调整显卡设置失败")
+                End Try
+            End If
         End If
 
         '更新 launcher_profiles.json

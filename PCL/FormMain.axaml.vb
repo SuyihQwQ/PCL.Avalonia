@@ -509,7 +509,13 @@ Public Class FormMain
         Top.FocusManager.Focus(Nothing)
     End Sub
 
+    ''' <summary>
+    ''' 最后一次指针在主窗口中的位置，供愚人节躲避按钮使用。
+    ''' </summary>
+    Public Property LastMousePosition As Point = New Point(0, 0)
+
     Private Sub FormMain_PointerMoved(sender As Object, e As PointerEventArgs)
+        LastMousePosition = e.GetPosition(Me)
         '拖动滑块等捕获指针的操作期间，指针移到其他控件也不显示悬停提示；
         '文本框、按钮等点击也会捕获指针，但这些场景下悬停提示应当保持（与原版一致）
         PointerCaptureActive = IsDragCapture(e.Pointer.Captured)

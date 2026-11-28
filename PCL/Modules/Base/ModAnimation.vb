@@ -590,6 +590,8 @@ Public Module ModAnimation
                 LoaderProgressTick = GetTimeMs()
                 LoaderTaskbarProgressRefresh()
             End If
+            '原版由 TimerMain 的 1ms 线程驱动愚人节躲避按钮，这里同样借用动画时钟
+            If IsAprilEnabled AndAlso Not IsAprilGiveup Then TimerFool()
             AniCount = 0
             AniTimer(DeltaTime * AniSpeed)
         Catch ex As Exception

@@ -8,6 +8,8 @@ Public Class App
 
     Public Overrides Sub Initialize()
         AvaloniaXamlLoader.Load(Me)
+        'macOS 菜单栏与任务栏显示的应用名，默认值是 “Avalonia Application”
+        Name = "PCL.Avalonia"
     End Sub
 
     Public Overrides Sub OnFrameworkInitializationCompleted()

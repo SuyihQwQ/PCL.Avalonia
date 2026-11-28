@@ -746,6 +746,27 @@ Public Module ModBase
     End Function
 
     ''' <summary>
+    ''' 以管理员权限重启本程序并执行指定参数，返回进程退出码。
+    ''' </summary>
+    Public Function RunAsAdmin(Argument As String) As Integer
+        Dim NewProcess = StartProcess(New ProcessStartInfo(PathExe) With {.Verb = "runas", .Arguments = Argument})
+        NewProcess.WaitForExit()
+        Return NewProcess.ExitCode
+    End Function
+
+    ''' <summary>
+    ''' 当前可用物理内存（字节）；无法读取时返回 0。
+    ''' </summary>
+    Public Function GetAvailablePhysicalMemory() As Long
+        Try
+            Dim Info = System.GC.GetGCMemoryInfo()
+            Return Math.Max(Info.TotalAvailableMemoryBytes - Info.MemoryLoadBytes, 0)
+        Catch
+            Return 0
+        End Try
+    End Function
+
+    ''' <summary>
     ''' 在新的工作线程中执行代码。
     ''' </summary>
     Public Function RunInNewThread(Action As Action, Optional Name As String = Nothing, Optional Priority As ThreadPriority = ThreadPriority.Normal) As Thread

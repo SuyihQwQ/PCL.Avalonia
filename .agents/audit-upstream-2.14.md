@@ -81,13 +81,10 @@
 | 设置页「自动更新 / 公告」入口移除 | 移植版没有对应的上游更新服务端，保留设置项但无 UI |
 | `ModPlatform` 能力开关（RAM/JLW/GPU/主题） | 与上游的 `IsWindows()` / `IsLinux()` 判断等价，只是把 macOS/BSD 显式归类 |
 
-### 确认为「非平台原因的功能缺失」，暂未恢复
+### 已补齐的功能缺失（本轮）
 
-| 项 | 说明 |
+| 项 | 实现 |
 |---|---|
-| 愚人节「逃跑按钮」`TimerFool` | 上游靠 1ms 高频线程驱动按钮躲避鼠标，移植版删除了该时钟；相关状态（`AprilPosTrans`、`AprilGiveup`、主题解锁）仍在，只是不再移动。属功能缺失，需要单独补一个高频时钟，风险中等 |
-| Windows 显卡首选项提权重启（`--gpu`） | 上游在无管理员权限时用 `RunAsAdmin("--gpu ...")` 重启自身重试；移植版只记录警告。需要新增启动参数与重启链路，且仅影响 Windows |
-
-### 上一版判定有误、已改回移植版行为
-
-**Authlib / 统一通行证的服务器缓存回退**：一度按上游改成「实例未配置服务器就把缓存清空」，但移植版原有的「沿用上次使用的服务器」是用户可见的体验改进（且 `Step15UiRegressionTests` 有对应守护测试），已恢复为移植版行为，不再算作与原版一致。
+| 愚人节「逃跑按钮」`TimerFool` | 移植到 `ModMain.TimerFool()`，由动画时钟（16ms）驱动；`FormMain.LastMousePosition` 记录指针位置。保留原版的躲避加速度、难度递增、边界回弹、5 秒静止回位、按钮形变与「放弃吧」提示 |
+| Windows 显卡首选项提权重启 | `ModBase.RunAsAdmin(Argument)` + `Program.RunInternalCommand`（`--gpu <exe>`）；`McLaunchPrerun` 中无管理员权限时自动提权重试，失败才 Toast |
+| 百宝箱「实用工具 → 清理内存」 | 新增按钮；`PageOtherTest.MemoryOptimize` 无管理员权限时以 `--memory` 提权重启，子进程清理后通过退出码返回清理量（KB），主进程提示「已清理 X MB」。`MemoryOptimizeInternal` 清空各进程工作集（`EmptyWorkingSet`）与系统文件缓存（`SetSystemFileCacheSize`）。仅 Windows 可用 |

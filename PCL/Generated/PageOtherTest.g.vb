@@ -28,6 +28,7 @@ Namespace Global.PCL
         Friend WithEvents LabSystemInfoLauncher As Avalonia.Controls.TextBlock
         Friend WithEvents PathOsLogo As Avalonia.Controls.Shapes.Path
         Friend WithEvents BtnDetectChinaUser As PCL.MyButton
+        Friend WithEvents BtnMemoryOptimize As PCL.MyButton
 
         Private Sub InitControls()
             AvaloniaXamlLoader.Load(Me)
@@ -59,6 +60,8 @@ Namespace Global.PCL
             If PathOsLogo Is Nothing Then Throw New InvalidOperationException("找不到控件：PathOsLogo")
             BtnDetectChinaUser = FindControl(Of PCL.MyButton)("BtnDetectChinaUser")
             If BtnDetectChinaUser Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDetectChinaUser")
+            BtnMemoryOptimize = FindControl(Of PCL.MyButton)("BtnMemoryOptimize")
+            If BtnMemoryOptimize Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnMemoryOptimize")
         End Sub
 
     End Class
