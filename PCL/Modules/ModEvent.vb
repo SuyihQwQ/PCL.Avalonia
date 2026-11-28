@@ -160,7 +160,7 @@ Public Class CustomEvent
 
                 Case EventType.弹出提示
                     Dim HintKind As HintType = HintType.Blue
-                    If Args.Length > 1 Then HintKind = DirectCast(System.Enum.Parse(GetType(HintType), Arg1), HintType)
+                    If Args.Length > 1 Then HintKind = EnumUtils.FromString(Of HintType)(Arg1)
                     Hint(Arg0.Replace("\n", vbCrLf), HintKind)
 
                 Case EventType.弹出窗口

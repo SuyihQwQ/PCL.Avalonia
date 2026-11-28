@@ -94,6 +94,18 @@ Public Class PageOtherTest
     End Sub
     Public Shared Sub MemoryOptimizeInternal(ShowHint As Boolean)
     End Sub
+    ''' <summary>
+    ''' 随机“回声洞”内容，对应 {cave} 替换标记。
+    ''' </summary>
+    Public Shared Function GetRandomCave() As String
+        Return RandomOne(New List(Of String) From {
+            "百宝箱的彩蛋内容不包含在开源移植版中。",
+            "这里是 PCL 的回声洞，原版会随机显示社区留言。",
+            "PCL.Avalonia 由社区维护，与原版 PCL 无隶属关系。",
+            "如果你发现了 Bug，欢迎在 GitHub 仓库提交反馈。"
+        })
+    End Function
+
     Public Shared Function GetRandomHint() As String
         Return RandomOne(New List(Of String) From {
             "你可以在 设置 → 启动 中调整游戏内存分配。",

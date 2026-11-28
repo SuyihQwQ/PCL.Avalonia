@@ -435,6 +435,10 @@ Refresh:
             Else
                 FrmMain.BtnTitleSelect4.Text = "更多"
             End If
+            '各个页面的入口按钮立即刷新（原版行为）
+            If FrmMain.PageCurrent = FormMain.PageType.InstanceSelect Then FrmSelectRight?.BtnEmptyDownload_Loaded()
+            If FrmMain.PageCurrent = FormMain.PageType.Launch Then FrmLaunchLeft?.RefreshButtonsUI()
+            If FrmMain.PageCurrent = FormMain.PageType.InstanceSetup AndAlso FrmInstanceModDisabled IsNot Nothing Then FrmInstanceModDisabled.BtnDownload_Loaded()
         Catch ex As Exception
             Logger.Error(ex, "刷新功能隐藏项目失败")
         End Try

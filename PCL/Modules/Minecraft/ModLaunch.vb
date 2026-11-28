@@ -183,7 +183,7 @@ Public Module ModLaunch
             Return False
         End If
         '强制切换需要启动的版本
-        If CurrentLaunchOptions.Instance IsNot Nothing AndAlso McInstanceSelected IsNot CurrentLaunchOptions.Instance Then
+        If CurrentLaunchOptions.Instance IsNot Nothing AndAlso McInstanceSelected <> CurrentLaunchOptions.Instance Then
             McLaunchLog("在启动前切换到版本 " & CurrentLaunchOptions.Instance.Name)
             '检查版本是否存在
             Try

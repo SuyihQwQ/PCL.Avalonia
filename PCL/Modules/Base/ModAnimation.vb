@@ -9,13 +9,15 @@ Public Module ModAnimation
 #Region "声明"
 
     ''' <summary>
-    ''' 动画速度。设置系统上线后再接入设置项。
+    ''' 动画速度。最大为 200（>= 30 表示关闭动画）。
     ''' </summary>
     Public ReadOnly Property AniSpeed As Double
         Get
-            Return 1.0
+            Dim Setting As Integer = Settings.Get(Of Integer)("SystemDebugAnim")
+            Return If(Setting >= 30, 200, (Setting * 0.1 + 0.1).Clamp(0.1, 3))
         End Get
     End Property
+
     ''' <summary>
     ''' 动画组列表。
     ''' </summary>
@@ -50,6 +52,8 @@ Public Module ModAnimation
     End Property
 
     Private AniTimerInstance As DispatcherTimer
+    '下载按钮进度环的刷新时间戳
+    Private LoaderProgressTick As Long
 
 #End Region
 
@@ -580,6 +584,11 @@ Public Module ModAnimation
                     AniFPSTimer = GetTimeMs()
                 End If
                 AniFPSCounter += 2
+            End If
+            '原版由 TimerMain 每 50ms 刷新一次下载按钮的进度环，这里借用动画时钟驱动
+            If (GetTimeMs() - LoaderProgressTick).Clamp(0, 100000) >= 50 Then
+                LoaderProgressTick = GetTimeMs()
+                LoaderTaskbarProgressRefresh()
             End If
             AniCount = 0
             AniTimer(DeltaTime * AniSpeed)

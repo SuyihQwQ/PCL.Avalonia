@@ -98,7 +98,7 @@ Public Class MySlider
             }, "MySlider Scale " & Uuid)
         RefreshPopup()
         AniStop("MySlider KeyPopup " & Uuid)
-        DragDoing(e.GetPosition(PanMain))
+        '与原版一致：按下只记录拖动状态，实际取值由拖动过程中的移动决定
     End Sub
 
     Private Sub DragDoing(Position As Point)

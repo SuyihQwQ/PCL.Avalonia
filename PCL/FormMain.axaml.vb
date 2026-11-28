@@ -25,6 +25,10 @@ Public Class FormMain
     Friend FrmDownloadResourceDetail As PageDownloadResourceDetail
     Private CurrentTab As Integer = 4
     Private IsChangingPage As Boolean = False
+    '动画期间被推迟的页面切换请求
+    Private PendingPageChange As PageStackData
+    Private PendingPageChangeSubType As PageSubType
+    Private HasPendingPageChange As Boolean = False
 
     '次级页面（帮助详情）状态
     Private HelpDetailActive As Boolean = False
@@ -230,7 +234,46 @@ Public Class FormMain
     ''' </summary>
     Public Sub PageChange(Stack As PageStackData, Optional SubType As PageSubType = PageSubType.Default)
         If Stack Is Nothing Then Return
+        '与原版一致：先同步左侧导航与标题栏的勾选，再真正切换页面
+        If PageNameGet(Stack) = "" Then
+            PageChangeExit()
+            IsChangingPage = True '防止下面的勾选直接触发 PageChangeActual
+            Try
+                CheckNavItem(PanTitleSelect, CInt(Stack.Page), PageNameGet(PageCurrent) = "")
+            Finally
+                IsChangingPage = False
+            End Try
+            Select Case Stack.Page
+                Case PageType.Download
+                    If FrmDownloadLeft Is Nothing Then FrmDownloadLeft = New PageDownloadLeft
+                    CheckNavItem(FrmDownloadLeft.PanItem, CInt(SubType), Stack = PageCurrent)
+                Case PageType.Setup
+                    If FrmSetupLeft Is Nothing Then FrmSetupLeft = New PageSetupLeft
+                    CheckNavItem(FrmSetupLeft.PanItem, CInt(SubType), Stack = PageCurrent)
+                Case PageType.Other
+                    If FrmOtherLeft Is Nothing Then FrmOtherLeft = New PageOtherLeft
+                    CheckNavItem(FrmOtherLeft.PanItem, CInt(SubType), Stack = PageCurrent)
+            End Select
+        Else
+            If Stack.Page = PageType.InstanceSetup Then
+                If FrmInstanceLeft Is Nothing Then FrmInstanceLeft = New PageInstanceLeft
+                CheckNavItem(FrmInstanceLeft.PanItem, CInt(SubType), Stack = PageCurrent)
+            End If
+        End If
         PageChangeActual(Stack, SubType)
+    End Sub
+
+    ''' <summary>
+    ''' 勾选左侧导航或标题栏中对应编号的项；编号越界时忽略。
+    ''' </summary>
+    Private Shared Sub CheckNavItem(Container As Panel, Index As Integer, Anime As Boolean)
+        If Container Is Nothing OrElse Index < 0 OrElse Index >= Container.Children.Count Then Return
+        Dim Child = Container.Children(Index)
+        If TypeOf Child Is MyListItem Then
+            DirectCast(Child, MyListItem).SetChecked(True, True, Anime)
+        ElseIf TypeOf Child Is MyRadioButton Then
+            DirectCast(Child, MyRadioButton).SetChecked(True, True, Anime)
+        End If
     End Sub
 
     ''' <summary>
@@ -238,7 +281,13 @@ Public Class FormMain
     ''' </summary>
     Private Sub PageChangeActual(Stack As PageStackData, Optional SubType As PageSubType = CType(-1, PageSubType))
         If Stack Is Nothing Then Return
-        If IsChangingPage Then Return
+        If IsChangingPage Then
+            '切换动画期间的请求先排队，等动画结束后再执行（原版没有重入拦截，请求会直接生效）
+            PendingPageChange = Stack
+            PendingPageChangeSubType = SubType
+            HasPendingPageChange = True
+            Return
+        End If
         If PageCurrent = Stack AndAlso (PageCurrentSub = SubType OrElse SubType = CType(-1, PageSubType)) Then Return
         If Stack.Page = PageType.InstanceSetup AndAlso PageInstanceLeft.Instance IsNot Nothing AndAlso McInstanceLock.IsLocked(PageInstanceLeft.Instance) Then
             Hint("该版本正在被修改，暂时无法进入版本设置！", HintType.Red)
@@ -909,7 +958,7 @@ Public Class FormMain
 
     Private Sub BtnTitleSelect_Check(sender As Object, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check,
             BtnTitleSelect2.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check
-        If IsChangingPage Then Return
+        If Not raiseByMouse Then Return '程序化勾选不触发切换
         Dim TargetId As Integer = Val(DirectCast(sender, MyRadioButton).Tag)
         If TargetId < 0 OrElse TargetId > 4 Then Return
         PageChangeActual(TargetId, CType(-1, PageSubType))
@@ -960,8 +1009,22 @@ Public Class FormMain
                 TargetRight.Opacity = 1
                 TargetRight.PageOnEnter()
                 IsChangingPage = False
+                RunPendingPageChange()
             End Sub, 30, True)
         }, "FrmMain PageChangeRight")
+    End Sub
+
+    ''' <summary>
+    ''' 执行切换动画期间被推迟的页面切换请求。
+    ''' </summary>
+    Private Sub RunPendingPageChange()
+        If Not HasPendingPageChange Then Return
+        HasPendingPageChange = False
+        Dim Stack = PendingPageChange
+        Dim SubType = PendingPageChangeSubType
+        PendingPageChange = Nothing
+        If Stack Is Nothing Then Return
+        PageChange(Stack, SubType)
     End Sub
 
     Private Sub RefreshTitleTabs()
@@ -1067,6 +1130,13 @@ Public Class FormMain
     End Sub
 
     Private Sub TriggerPageBack()
+        If PageCurrent = PageType.Download AndAlso PageCurrentSub = PageSubType.DownloadInstall Then
+            Dim InstallPage = TryCast(FrmDownloadLeft?.PageGet(PageSubType.DownloadInstall), PageDownloadInstall)
+            If InstallPage IsNot Nothing AndAlso InstallPage.IsInSelectPage Then
+                InstallPage.ExitSelectPage()
+                Return
+            End If
+        End If
         PageBack()
     End Sub
 
@@ -1105,8 +1175,23 @@ Public Class FormMain
         End If
     End Sub
 
+    '当前按住的按键，用于过滤自动重复（原版用 e.IsRepeat，Avalonia 没有对应属性）
+    Private ReadOnly PressedKeys As New HashSet(Of Key)
+
+    Protected Overrides Sub OnKeyUp(e As KeyEventArgs)
+        PressedKeys.Remove(e.Key)
+        MyBase.OnKeyUp(e)
+    End Sub
+
+    Private Sub FormMain_Deactivated(sender As Object, e As EventArgs) Handles Me.Deactivated
+        PressedKeys.Clear()
+    End Sub
+
     '功能隐藏
     Protected Overrides Sub OnKeyDown(e As KeyEventArgs)
+        '过滤按住不放产生的自动重复，避免长按 Esc 连续退栈、长按 F11 反复重扫版本
+        If PressedKeys.Contains(e.Key) Then Return
+        PressedKeys.Add(e.Key)
         '在有弹窗时：回车选择第一个，Esc 选择最后一个
         If PanMsg.Children.Count > 0 Then
             Dim Msg = TryCast(PanMsg.Children(0), MyMsgBoxBase)
@@ -1127,6 +1212,8 @@ Public Class FormMain
                     Return
                 End If
             End If
+            '弹窗期间不处理其它按键（原版行为）
+            Return
         End If
         MyBase.OnKeyDown(e)
         '按 ESC 取消启动，或返回上一级
@@ -1604,10 +1691,12 @@ Public Class FormMain
                     Logger.Info("尝试进行错误报告分析")
                     Dim Analyzer As New CrashAnalyzer
                     Analyzer.Import(FilePath)
-                    If Not Analyzer.Prepare() Then Return
-                    Analyzer.Analyze()
-                    Analyzer.Output(True, New List(Of String))
-                    Return
+                    If Analyzer.Prepare() Then
+                        Analyzer.Analyze()
+                        Analyzer.Output(True, New List(Of String))
+                        Return
+                    End If
+                    '无法分析时继续走到下面的“无法确定适合的操作”提示
                 Catch ex As Exception
                     Logger.Error(ex, "自主错误报告分析失败")
                 End Try

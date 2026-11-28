@@ -192,7 +192,7 @@ Public Class MyListItem
             Return GetValue(InfoProperty)
         End Get
         Set(value As String)
-            SetValue(InfoProperty, If(value, "").ReplaceLineEndings(" "))
+            SetValue(InfoProperty, If(value, "").ReplaceLineEndings(""))
         End Set
     End Property
 
@@ -541,7 +541,7 @@ Public Class MyListItem
                 DirectCast(PathLogo, Path).Fill = Foreground
             End If
         ElseIf change.Property Is InfoProperty AndAlso LabInfo IsNot Nothing Then
-            Dim InfoText As String = If(Info, "").ReplaceLineEndings(" ")
+            Dim InfoText As String = If(Info, "").ReplaceLineEndings("")
             If InfoText <> Info Then SetCurrentValue(InfoProperty, InfoText)
             LabInfo.Text = InfoText
             LabInfo.IsVisible = InfoText <> ""
@@ -652,7 +652,7 @@ Public Class MyListItem
                     AaOpacity(RectBack, 1 - RectBack.Opacity, Time, , New AniEaseOutFluent)})
                 If IsScaleAnimationEnabled Then
                     Ani.Add(AaScaleTransform(RectBack, 1 - AniScaleX(RectBack), Time * 1.6, , New AniEaseOutFluent))
-                    Ani.Add(AaScaleTransform(Me, If(StateNew = "MouseDown", 0.98, 1.0) - AniScaleX(Me), Time * 0.9, , New AniEaseOutFluent))
+                    Ani.Add(AaScaleTransform(Me, If(StateNew = "MouseDown", 0.98, 1.0) - AniScaleX(Me), Time * If(StateNew = "MouseDown", 0.9, 1.2), , New AniEaseOutFluent))
                 End If
             Else
                 If ButtonStack IsNot Nothing Then

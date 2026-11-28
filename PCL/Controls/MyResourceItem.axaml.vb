@@ -101,6 +101,14 @@ Public Class MyResourceItem
         Logger.Info($"按下资源工程列表项：{LabTitle.Text}")
     End Sub
     Private Sub MyResourceItem_Click(sender As MyResourceItem, e As EventArgs) Handles Me.Click
+        '记录当前展开的卡片标题（#2712），再次进入详情页时保持展开状态
+        Dim Titles As New List(Of String)
+        If FrmMain.PageCurrent.Page = FormMain.PageType.ResourceDetail AndAlso FrmMain.FrmDownloadResourceDetail IsNot Nothing Then
+            For Each Card As MyCard In FrmMain.FrmDownloadResourceDetail.PanResults.Children.OfType(Of MyCard)()
+                If Card.Title <> "" AndAlso Not Card.IsSwapped Then Titles.Add(Card.Title)
+            Next
+            Logger.Info($"记录当前已展开的卡片：{String.Join("、", Titles)}")
+        End If
         '打开详情页
         Dim TargetType As ResourceTypes
         Dim TargetInstance As String = Nothing
@@ -110,14 +118,22 @@ Public Class MyResourceItem
             Select Case FrmMain.PageCurrentSub
                 Case FormMain.PageSubType.DownloadMod
                     TargetType = ResourceTypes.Mod
+                    '沿用当前搜索的版本与加载器，详情页才能自动选中对应版本组
+                    Dim SearchPage = FrmMain.FrmDownloadLeft?.GetResourcePage(FormMain.PageSubType.DownloadMod)
+                    TargetInstance = SearchPage?.Loader?.Input?.GameVersion
+                    TargetLoader = If(SearchPage?.Loader?.Input?.ModLoaders, ModLoaders.None)
                 Case FormMain.PageSubType.DownloadPack
                     TargetType = ResourceTypes.ModPack
+                    TargetInstance = FrmMain.FrmDownloadLeft?.GetResourcePage(FormMain.PageSubType.DownloadPack)?.Loader?.Input?.GameVersion
                 Case FormMain.PageSubType.DownloadDataPack
                     TargetType = ResourceTypes.DataPack
+                    TargetInstance = FrmMain.FrmDownloadLeft?.GetResourcePage(FormMain.PageSubType.DownloadDataPack)?.Loader?.Input?.GameVersion
                 Case FormMain.PageSubType.DownloadResourcePack
                     TargetType = ResourceTypes.ResourcePack
+                    TargetInstance = FrmMain.FrmDownloadLeft?.GetResourcePage(FormMain.PageSubType.DownloadResourcePack)?.Loader?.Input?.GameVersion
                 Case FormMain.PageSubType.DownloadShader
                     TargetType = ResourceTypes.Shader
+                    TargetInstance = FrmMain.FrmDownloadLeft?.GetResourcePage(FormMain.PageSubType.DownloadShader)?.Loader?.Input?.GameVersion
                 Case Else
                     TargetType = ResourceTypes.Any
             End Select
@@ -128,7 +144,7 @@ Public Class MyResourceItem
             TargetLoader = FrmMain.PageCurrent.Additional(3)
         End If
         FrmMain.PageChange(New FormMain.PageStackData With {.Page = FormMain.PageType.ResourceDetail,
-                           .Additional = {sender.Tag, New List(Of String), TargetInstance, TargetLoader, TargetType}})
+                           .Additional = {sender.Tag, Titles, TargetInstance, TargetLoader, TargetType}})
     End Sub
 
     '鼠标点击判定

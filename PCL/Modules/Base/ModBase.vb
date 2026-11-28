@@ -44,7 +44,9 @@ Public Module ModBase
     ''' <summary>
     ''' 程序的缓存文件夹路径，以 \ 结尾。
     ''' </summary>
-    Public PathTemp As String = PathUtils.AddSlashSuffix(Path.Combine(Path.GetTempPath(), "PCL"))
+    Public PathTemp As String = PathUtils.AddSlashSuffix(If(Settings.Get(Of String)("SystemSystemCache").Trim() = "",
+                                                              Path.Combine(Path.GetTempPath(), "PCL"),
+                                                              Settings.Get(Of String)("SystemSystemCache")))
     ''' <summary>
     ''' 程序数据文件夹路径，以 \ 结尾。
     ''' </summary>
@@ -251,7 +253,7 @@ Public Module ModBase
 
     Public ReadOnly Property ModeDebug As Boolean
         Get
-            Return False
+            Return Settings.Get(Of Boolean)("SystemDebugMode")
         End Get
     End Property
 
@@ -878,21 +880,29 @@ Public Module ModBase
     Public Sub ClipboardSet(Text As String, Optional ShowSuccessHint As Boolean = True)
         RunInThread(
         Sub()
-            Try
-                RunInUiWait(
-                Sub()
-                    Dim Top = GetTopLevel()
-                    If Top Is Nothing OrElse Top.Clipboard Is Nothing Then Throw New InvalidOperationException("剪贴板不可用")
-                    If String.IsNullOrEmpty(Text) Then
-                        ModalityHost.RunSync(Function() Top.Clipboard.ClearAsync())
-                    Else
-                        ModalityHost.RunSync(Function() Top.Clipboard.SetTextAsync(Text))
+            '剪贴板可能被其他程序（剪贴板管理器、远程桌面）短暂占用，与原版一致重试 4 次
+            For Attempt = 1 To 4
+                Try
+                    RunInUiWait(
+                    Sub()
+                        Dim Top = GetTopLevel()
+                        If Top Is Nothing OrElse Top.Clipboard Is Nothing Then Throw New InvalidOperationException("剪贴板不可用")
+                        If String.IsNullOrEmpty(Text) Then
+                            ModalityHost.RunSync(Function() Top.Clipboard.ClearAsync())
+                        Else
+                            ModalityHost.RunSync(Function() Top.Clipboard.SetTextAsync(Text))
+                        End If
+                    End Sub)
+                    If ShowSuccessHint Then Hint("已成功复制！", HintType.Green)
+                    Return
+                Catch ex As Exception
+                    If Attempt = 4 Then
+                        Logger.Error(ex, "可能由于剪贴板被其他程序占用，文本复制失败", LogBehavior.Toast)
+                        Return
                     End If
-                End Sub)
-                If ShowSuccessHint Then Hint("已成功复制！", HintType.Green)
-            Catch ex As Exception
-                Logger.Error(ex, "可能由于剪贴板被其他程序占用，文本复制失败", LogBehavior.Toast)
-            End Try
+                    Thread.Sleep(200)
+                End Try
+            Next
         End Sub)
     End Sub
     ''' <summary>
@@ -1132,12 +1142,52 @@ Public Module ModBase
     ''' 申请一个可用于任务缓存的临时文件夹，以分隔符结尾。这些文件夹无需进行后续清理。
     ''' </summary>
     ''' <param name="RequireNonSpace">是否要求路径不包含空格。</param>
-    Public Function RequestTaskTempFolder(Optional RequireNonSpace As Boolean = False) As String
-        Dim ResultFolder = PathUtils.AddSlashSuffix(Path.Combine(PathTemp, "TaskTemp", $"{GetUuid()}-{RandomInteger(0, 1000000)}"))
-        If RequireNonSpace AndAlso ResultFolder.Contains(" ") Then
-            ResultFolder = PathUtils.AddSlashSuffix(Path.Combine(Path.GetTempPath(), "PCL-TaskTemp", $"{GetUuid()}-{RandomInteger(0, 1000000)}"))
+    Private IsTaskTempCleared As Boolean = False
+    Private IsTaskTempClearing As Boolean = False
+
+    ''' <summary>
+    ''' 整次运行只清理一次任务缓存文件夹。
+    ''' </summary>
+    Public Sub TryClearTaskTemp()
+        If Not IsTaskTempCleared Then
+            IsTaskTempCleared = True
+            IsTaskTempClearing = True
+            Try
+                Logger.Info("开始清理任务缓存文件夹")
+                DirectoryUtils.Delete(PathUtils.AddSlashSuffix(Path.Combine(PathTemp, "TaskTemp")))
+                Logger.Info("已清理任务缓存文件夹")
+            Catch ex As Exception
+                Logger.Warn(ex, "清理任务缓存文件夹失败")
+            Finally
+                IsTaskTempClearing = False
+            End Try
+        ElseIf IsTaskTempClearing Then
+            '等待另一个清理步骤完成
+            Do While IsTaskTempClearing
+                Thread.Sleep(1)
+            Loop
         End If
+    End Sub
+
+    ''' <summary>
+    ''' 申请一个可用于任务缓存的临时文件夹，以 \ 结尾。这些文件夹无需进行后续清理。
+    ''' </summary>
+    ''' <param name="RequireNonSpace">是否要求路径不包含空格。</param>
+    Public Function RequestTaskTempFolder(Optional RequireNonSpace As Boolean = False) As String
+        TryClearTaskTemp()
+        Dim ResultFolder As String
+        Try
+            ResultFolder = PathUtils.AddSlashSuffix(Path.Combine(PathTemp, "TaskTemp", $"{GetUuid()}-{RandomInteger(0, 1000000)}"))
+            If RequireNonSpace AndAlso ResultFolder.Contains(" ") Then Throw New Exception("路径包含空格")
+            DirectoryUtils.Create(ResultFolder)
+            CheckPermissionWithException(ResultFolder)
+            Return ResultFolder
+        Catch
+        End Try
+        '使用备用路径
+        ResultFolder = PathUtils.AddSlashSuffix(Path.Combine(Path.GetTempPath(), "PCL-TaskTemp", $"{GetUuid()}-{RandomInteger(0, 1000000)}"))
         DirectoryUtils.Create(ResultFolder)
+        CheckPermission(ResultFolder)
         Return ResultFolder
     End Function
 

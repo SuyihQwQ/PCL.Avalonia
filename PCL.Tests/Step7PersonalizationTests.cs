@@ -310,6 +310,9 @@ public class PersonalizationPageTests {
             Dispatcher.UIThread.RunJobs();
             Click(window, target);
             Settle();
+            // 移开指针，避免读到悬停态的文字颜色（原版悬停时文字会变蓝）
+            window.MouseMove(new Point(2, 2));
+            Settle();
             var label = target.GetVisualDescendants().OfType<TextBlock>().First();
             var brush = Assert.IsType<Avalonia.Media.SolidColorBrush>(label.Foreground);
             Assert.Equal(BrushColor("ColorBrush1"), brush.Color);

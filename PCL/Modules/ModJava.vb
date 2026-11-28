@@ -231,11 +231,6 @@ Public Module ModJava
             AddConstraint(ValueRange(Of Version).LessThan(New Version(9, 0)))
         End If
 
-        '1.12.2 及更早版本使用 LWJGL 2，Java 9+ 在新系统上可能无法加载 libjawt 等原生库
-        If Instance.Version.Valid AndAlso Instance.Version.Vanilla.Major <= 12 Then
-            AddConstraint(ValueRange(Of Version).LessThan(New Version(9, 0)))
-        End If
-
         '原版 26+：获取 Mojang 要求的 Java 版本
         Dim RecommendedComponent As String = Nothing
         Dim RecommendedCode As Integer =
@@ -565,6 +560,9 @@ NoForcedJava:
         Public Property DownloadUrl As String
         Public Property DownloadFileName As String
         Public Property JavaVersion As Version
+        'Azul 元数据里的校验信息，用于校验下载到的压缩包
+        Public Property Sha256 As String
+        Public Property FileSize As Long = -1
     End Class
 
     ''' <summary>
@@ -617,11 +615,17 @@ NoForcedJava:
             If Best IsNot Nothing Then
                 Logger.Info($"已选择 Azul Zulu Java {BestVersion}：{Best("name")}")
                 p?.Set(0.4)
+                Dim PackageSha256 As String = Best("sha256_hash")?.ToString()
+                Dim PackageSize As Long = -1
+                Dim SizeToken = Best("size")
+                If SizeToken IsNot Nothing Then Long.TryParse(SizeToken.ToString(), PackageSize)
                 Return New JavaDownloadInfo With {
                     .ComponentName = $"zulu-{Major}",
                     .DownloadUrl = Best("download_url").ToString(),
                     .DownloadFileName = Best("name").ToString(),
-                    .JavaVersion = BestVersion}
+                    .JavaVersion = BestVersion,
+                    .Sha256 = PackageSha256,
+                    .FileSize = PackageSize}
             End If
         Next
         p?.Skip()
@@ -660,7 +664,9 @@ NoForcedJava:
         Dim TempFile As String = PathTemp & "Java\" & Target.DownloadFileName
         Logger.Info($"准备下载 Azul Zulu Java {Target.JavaVersion}（{Target.ComponentName}）：{Target.DownloadUrl}")
         Logger.Info($"Zulu Java 解压目标：{BaseDir}")
-        Dim PackageFile As New NetFile({Target.DownloadUrl}, TempFile, Nothing, True)
+        '与原版一致：下载后校验大小与哈希，避免损坏/被截断的包进入解压阶段
+        Dim PackageChecker As New FileChecker With {.ActualSize = Target.FileSize, .Hash = Target.Sha256}
+        Dim PackageFile As New NetFile({Target.DownloadUrl}, TempFile, PackageChecker, True)
         Dim Loader = New LoaderCombo(Of Integer)("下载 Zulu Java", {
             New LoaderDownload("下载 Zulu Java 文件", {PackageFile}) With {.ProgressWeight = 8},
             New LoaderTask(Of Integer, Integer)("解压 Zulu Java",

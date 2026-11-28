@@ -36,7 +36,7 @@ Public Class MyScrollViewer
             Return
         End If
         e.Handled = True
-        PerformVerticalOffsetDelta(-e.Delta.Y * 50)
+        PerformVerticalOffsetDelta(-e.Delta.Y * 120) 'Avalonia 每格为 1，WPF 为 120，保持与原版相同的滚动距离
     End Sub
 
     Private Shared Function IsInsideScrollableControl(Source As Object) As Boolean

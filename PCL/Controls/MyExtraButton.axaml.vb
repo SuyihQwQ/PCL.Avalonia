@@ -217,7 +217,6 @@ Public Class MyExtraButton
             Logger.Info($"右键按下附加按钮{If(String.IsNullOrEmpty(ToolTipText), "", "：" & ToolTipText)}")
             IsRightMouseHeld = False
             RaiseEvent RightClick(Me, EventArgs.Empty)
-            RaiseCustomEvent()
             RefreshColor()
             e.Handled = True
         End If

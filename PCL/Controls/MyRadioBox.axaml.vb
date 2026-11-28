@@ -194,6 +194,7 @@ Public Class MyRadioBox
 
     Private Sub Radiobox_MouseEnterAnimation()
         AniStart(AaColor(ShapeBorder, Shape.StrokeProperty, "ColorBrush3", AnimationTimeOfMouseIn), "MyRadioBox BorderColor " & Uuid)
+        AniStart(AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush3", AnimationTimeOfMouseIn), "MyRadioBox TextColor " & Uuid)
     End Sub
 
     Private Sub Radiobox_MouseLeaveAnimation()
@@ -204,8 +205,13 @@ Public Class MyRadioBox
             AniStop("MyRadioBox BorderColor " & Uuid)
             ShapeBorder.SetResourceReference(Shape.StrokeProperty, If(Checked, "ColorBrush2", "ColorBrush1"))
         End If
-        '文字始终跟随主题资源，避免切换主题后残留动画写入的旧颜色
-        LabText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
+        '离开时文字动画回普通颜色；未加载或动画被禁用时直接绑定主题资源，避免残留旧颜色
+        If IsControlLoaded AndAlso AniControlEnabled = 0 Then
+            AniStart(AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush1", AnimationTimeOfMouseOut), "MyRadioBox TextColor " & Uuid)
+        Else
+            AniStop("MyRadioBox TextColor " & Uuid)
+            LabText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
+        End If
     End Sub
 
     Private Sub Radiobox_IsEnabledChanged()

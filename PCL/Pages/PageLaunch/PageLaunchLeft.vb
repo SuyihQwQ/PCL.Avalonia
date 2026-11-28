@@ -787,7 +787,8 @@ Finish:
         If BtnLaunch Is Nothing OrElse Not BtnLaunch.IsLoaded Then Return
         '获取当前状态
         Dim CurrentState As Integer
-        If Not IsLoadFinished Then
+        '列表重扫期间也显示“正在加载”，避免用已失效的选中版本启动（与原版一致）
+        If Not IsLoadFinished OrElse McInstanceListLoader.State = LoadState.Loading OrElse McFolderListLoader.State = LoadState.Loading Then
             CurrentState = 0
         ElseIf StartupLoadFailed Then
             CurrentState = 4

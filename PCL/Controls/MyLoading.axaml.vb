@@ -104,7 +104,7 @@ Public Class MyLoading
                     Dim ErrorText As String = Nothing
                     Try
                         Dim Ex = CType(CType(State, Object).Error, Exception)
-                        ErrorText = If(Ex Is Nothing, "未知错误", Ex.Message)
+                        ErrorText = If(Ex Is Nothing, "未知错误", Ex.GetDisplay(False))
                     Catch
                         ErrorText = TextError
                     End Try
@@ -341,6 +341,8 @@ Public Class MyLoading
 #Region "点击事件"
 
     Private Sub Button_MouseUp(sender As Object, e As PointerReleasedEventArgs)
+        '与原版一致：只响应左键
+        If e.InitialPressMouseButton <> MouseButton.Left Then Return
         '提前释放隐式指针捕获，避免 Click 中打开的模态弹窗被本控件持续捕获指针
         e.Pointer.Capture(Nothing)
         RaiseEvent Click(sender, e)

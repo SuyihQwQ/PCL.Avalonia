@@ -58,6 +58,20 @@ Public Class PageDownloadLeft
     End Sub
 
     ''' <summary>
+    ''' 获取指定下载子页面的资源搜索控件，用于资源详情页沿用当前的版本与加载器筛选条件。
+    ''' </summary>
+    Public Function GetResourcePage(SubType As FormMain.PageSubType) As PageResource
+        Select Case SubType
+            Case FormMain.PageSubType.DownloadMod : Return CType(PageGet(SubType), PageDownloadMod).Content
+            Case FormMain.PageSubType.DownloadPack : Return CType(PageGet(SubType), PageDownloadPack).Content
+            Case FormMain.PageSubType.DownloadDataPack : Return CType(PageGet(SubType), PageDownloadDataPack).Content
+            Case FormMain.PageSubType.DownloadResourcePack : Return CType(PageGet(SubType), PageDownloadResourcePack).Content
+            Case FormMain.PageSubType.DownloadShader : Return CType(PageGet(SubType), PageDownloadShader).Content
+            Case Else : Return Nothing
+        End Select
+    End Function
+
+    ''' <summary>
     ''' 获取指定编号的子页面，未指定时使用当前页面。
     ''' </summary>
     Public Function PageGet(Optional ID As FormMain.PageSubType = -1) As MyPageRight

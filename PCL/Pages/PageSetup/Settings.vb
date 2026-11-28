@@ -127,12 +127,12 @@ Public Class Settings
         New Setting("LinkEasyTierVersion", -1, Source:=Sources.Registry),
         New Setting("ToolHelpChinese", True, Source:=Sources.Registry),
         New Setting("ToolDownloadThread", 63, Source:=Sources.Registry),
-        New Setting("ToolDownloadSpeed", 42, Source:=Sources.Registry),
+        New Setting("ToolDownloadSpeed", 42, Source:=Sources.Registry, OnChanged:=Sub() ModNet.UpdateNetTaskSpeedLimitHigh(Settings.Get(Of Integer)("ToolDownloadSpeed"))),
         New Setting("ToolDownloadSource", 1, Source:=Sources.Registry),
         New Setting("ToolDownloadVersion", 1, Source:=Sources.Registry),
         New Setting("ToolDownloadTranslate", 0, Source:=Sources.Registry),
         New Setting("ToolDownloadTranslateV2", 1, Source:=Sources.Registry),
-        New Setting("ToolDownloadCert", False, Source:=Sources.Registry),
+        New Setting("ToolDownloadCert", False, Source:=Sources.Registry, OnChanged:=Sub() ModNet.ShouldValidateSslCertificateOnLogin(Not Settings.Get(Of Boolean)("ToolDownloadCert"))),
         New Setting("ToolDownloadMod", 2, Source:=Sources.Registry),
         New Setting("NetProxyMode", 0), '旧版代理设置，仅用于迁移
         New Setting("NetProxyType", 1, OnChanged:=Sub() ModNet.ResetProxyClients()), '0 系统代理，1 不使用，2 SOCKS5，3 HTTP

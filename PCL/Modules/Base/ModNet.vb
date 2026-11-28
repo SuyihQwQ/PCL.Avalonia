@@ -408,8 +408,9 @@ Retry:
                 If Response.Headers.ETag IsNot Nothing Then NewETag = Response.Headers.ETag.ToString()
                 Dim NewLastModified As String = Nothing
                 If Response.Content.Headers.LastModified.HasValue Then NewLastModified = Response.Content.Headers.LastModified.Value.ToString("R")
-                If Response.Content.Headers.ContentLength = ResponseBytes.Length AndAlso
-                   (NewETag IsNot Nothing OrElse NewLastModified IsNot Nothing) Then
+                'Content-Length 是压缩前的长度，而这里拿到的是解压后的字节，不能用来判断长度是否匹配；
+                '只要求响应可缓存（有 ETag 或 Last-Modified），否则删除旧缓存
+                If NewETag IsNot Nothing OrElse NewLastModified IsNot Nothing Then
                     HttpCache.Store(CacheKey, ResponseBytes, NewETag, NewLastModified)
                 Else
                     HttpCache.Remove(CacheKey)
@@ -1686,6 +1687,7 @@ FinishExCatch:
                     '获取 MC 文件夹列表
                     Dim Folders As New List(Of String)
                     Folders.Add(PathUtils.AddSlashSuffix(Path.Combine(Paths.AppData, ".minecraft"))) '总是添加官启文件夹，因为 HMCL 会把所有文件存在这里
+                    Folders.AddRange(McFolderList.Select(Function(f) f.Location))
                     Folders = Folders.Distinct.Where(Function(f) DirectoryUtils.Exists(f)).ToList
                     '平均分配到多个检查线程
                     Dim ThreadCount As Integer = (FilesToCheck.Count \ 40).Clamp(1, 8) '每个线程至少 40 个文件，最多 8 线程

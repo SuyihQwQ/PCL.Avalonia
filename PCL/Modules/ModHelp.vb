@@ -289,14 +289,15 @@ Public Module ModHelp
         If McLoginLoader.State = LoadState.Finished Then
             Text = Text.Replace("{user}", Replacer(McLoginLoader.Output.Name))
             Text = Text.Replace("{uuid}", Replacer(McLoginLoader.Output.Uuid?.Lower))
-            Select Case McLoginLoader.Output.Type
-                Case "Legacy"
+            '按登录方式枚举判断（输出里的 Type 是 "Microsoft" 这类展示字符串，不能用来匹配）
+            Select Case McLoginLoader.Input.Type
+                Case McLoginType.Legacy
                     Text = Text.Replace("{login}", Replacer("离线"))
-                Case "Ms"
+                Case McLoginType.Ms
                     Text = Text.Replace("{login}", Replacer("正版"))
-                Case "Nide"
+                Case McLoginType.Nide
                     Text = Text.Replace("{login}", Replacer("统一通行证"))
-                Case "Auth"
+                Case McLoginType.Auth
                     Text = Text.Replace("{login}", Replacer("Authlib-Injector"))
             End Select
         Else
@@ -306,6 +307,7 @@ Public Module ModHelp
         End If
         '高级
         Text = Text.RegexReplace("\{hint\}", Function() Replacer(PageOtherTest.GetRandomHint()))
+        Text = Text.RegexReplace("\{cave\}", Function() Replacer(PageOtherTest.GetRandomCave()))
         Text = Text.RegexReplace("\{setup:([a-zA-Z0-9]+)\}", Function(m) Replacer(Settings.GetSafe(m.Groups(1).Value, McInstanceSelected)))
         Text = Text.RegexReplace("\{varible:([^:\}]+)(?::([^\}]+))?\}", Function(m) Replacer(ReadRegistryValue($"HKEY_CURRENT_USER\Software\{RegFolder}", $"CustomEvent{m.Groups(1).Value}", m.Groups(2).Value)))
         Text = Text.RegexReplace("\{variable:([^:\}]+)(?::([^\}]+))?\}", Function(m) Replacer(ReadRegistryValue($"HKEY_CURRENT_USER\Software\{RegFolder}", $"CustomEvent{m.Groups(1).Value}", m.Groups(2).Value)))
