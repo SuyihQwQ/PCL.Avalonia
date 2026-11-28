@@ -585,13 +585,6 @@ Public Module ModAnimation
                 End If
                 AniFPSCounter += 2
             End If
-            '原版由 TimerMain 每 50ms 刷新一次下载按钮的进度环，这里借用动画时钟驱动
-            If (GetTimeMs() - LoaderProgressTick).Clamp(0, 100000) >= 50 Then
-                LoaderProgressTick = GetTimeMs()
-                LoaderTaskbarProgressRefresh()
-            End If
-            '原版由 TimerMain 的 1ms 线程驱动愚人节躲避按钮，这里同样借用动画时钟
-            If IsAprilEnabled AndAlso Not IsAprilGiveup Then TimerFool()
             AniCount = 0
             AniTimer(DeltaTime * AniSpeed)
         Catch ex As Exception
@@ -604,6 +597,13 @@ Public Module ModAnimation
     ''' </summary>
     Public Sub AniTimer(DeltaTick As Double)
         Try
+            '原版由 TimerMain 每 50ms 刷新一次下载按钮的进度环，这里借用动画时钟驱动
+            If (GetTimeMs() - LoaderProgressTick).Clamp(0, 100000) >= 50 Then
+                LoaderProgressTick = GetTimeMs()
+                LoaderTaskbarProgressRefresh()
+            End If
+            '原版由 TimerMain 的 1ms 线程驱动愚人节躲避按钮，这里同样借用动画时钟
+            If IsAprilEnabled AndAlso Not IsAprilGiveup Then TimerFool()
             AniLastTick = GetTimeMs()
             If DeltaTick / AniSpeed > 100 Then Logger.Info($"两个动画帧间隔 {DeltaTick} ms")
             Dim i As Integer = -1

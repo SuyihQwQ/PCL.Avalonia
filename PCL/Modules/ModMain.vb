@@ -99,9 +99,12 @@ Public Module ModMain
     Public ReadOnly Property IsAprilEnabled As Boolean
         Get
             If _IsAprilEnabled Is Nothing Then
+                '调试用：设置环境变量 PCL_FORCE_APRIL=1 可在任意日期触发愚人节彩蛋
                 _IsAprilEnabled =
-                    Date.Now.Month = 4 AndAlso Date.Now.Day = 1 AndAlso
-                    Settings.Get(Of Integer)("AprilYear") <> Date.Now.Year
+                    If(Environment.GetEnvironmentVariable("PCL_FORCE_APRIL") = "1",
+                       True,
+                       Date.Now.Month = 4 AndAlso Date.Now.Day = 1 AndAlso
+                       Settings.Get(Of Integer)("AprilYear") <> Date.Now.Year)
             End If
             Return _IsAprilEnabled.Value
         End Get
