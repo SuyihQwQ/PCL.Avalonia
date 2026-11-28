@@ -231,6 +231,12 @@ Public Module ModJava
             AddConstraint(ValueRange(Of Version).LessThan(New Version(9, 0)))
         End If
 
+        '修正原版缺陷：1.12.2 及更早的版本使用 LWJGL 2，Java 9+ 会在多数系统上加载原生库失败。
+        '原版只对 OptiFine 版本做了上限，纯原版会在只有 Java 17/21 的机器上被选中并启动失败。
+        If Instance.Version.Valid AndAlso Instance.Version.Vanilla.Major <= 12 Then
+            AddConstraint(ValueRange(Of Version).LessThan(New Version(9, 0)))
+        End If
+
         '原版 26+：获取 Mojang 要求的 Java 版本
         Dim RecommendedComponent As String = Nothing
         Dim RecommendedCode As Integer =
