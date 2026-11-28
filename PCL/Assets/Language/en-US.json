@@ -2093,5 +2093,11 @@
   "LangNetProxyPort": "Port",
   "LangNetProxyUsername": "Username",
   "LangNetProxyPassword": "Password",
-  "LangNetProxyOptional": "Optional"
+  "LangNetProxyOptional": "Optional",
+  "LangMacMenuAbout": "About PCL.Avalonia",
+  "LangMacMenuSettings": "Settings…",
+  "LangMacMenuOpenDataFolder": "Open Data Folder",
+  "LangMacMenuOpenGameFolder": "Open Game Folder",
+  "LangMacMenuMinimize": "Minimize",
+  "LangMacMenuQuit": "Quit PCL.Avalonia"
 }
