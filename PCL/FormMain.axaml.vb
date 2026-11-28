@@ -408,6 +408,7 @@ Public Class FormMain
         MyBase.AddHandler(DragDrop.DropEvent, AddressOf FormMain_Drop, RoutingStrategies.Bubble, True)
         MyBase.AddHandler(InputElement.PointerMovedEvent, AddressOf FormMain_PointerMoved, RoutingStrategies.Tunnel, True)
         MyBase.AddHandler(InputElement.PointerExitedEvent, AddressOf FormMain_PointerExited, RoutingStrategies.Tunnel, True)
+        MyBase.AddHandler(InputElement.PointerWheelChangedEvent, AddressOf FormMain_PointerWheelChanged, RoutingStrategies.Tunnel, True)
         '与原版一致：点击（包括右键打开菜单）时关闭悬停提示，点击输入框以外的地方退出输入状态
         MyBase.AddHandler(InputElement.PointerPressedEvent,
             Sub(sender, e)
@@ -511,6 +512,15 @@ Public Class FormMain
     Private Sub FormMain_PointerExited(sender As Object, e As PointerEventArgs)
         PointerCaptureActive = False
         HideHoverTip()
+    End Sub
+
+    ''' <summary>
+    ''' 滚动滚轮时指针位置没有变化，悬停提示与悬停高亮不会自动失效，
+    ''' 这里按滚动后的真实指针位置刷新一次，避免提示框一直停在原处。
+    ''' </summary>
+    Private Sub FormMain_PointerWheelChanged(sender As Object, e As PointerWheelEventArgs)
+        HideHoverTip()
+        ModHover.RefreshAfterScroll(Me, e.GetPosition(Me))
     End Sub
 
     Private Sub ShowHoverTip()

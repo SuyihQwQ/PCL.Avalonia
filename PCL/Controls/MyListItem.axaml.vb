@@ -4,6 +4,7 @@ Imports Avalonia.Interactivity
 
 Public Class MyListItem
     Inherits Grid
+    Implements IHoverRefresh
     Implements IMyRadio
 
     Public Event Click(sender As Object, e As PointerReleasedEventArgs)
@@ -507,6 +508,9 @@ Public Class MyListItem
         LabTitle.FontSize = FontSize
         MyBase.AddHandler(InputElement.PointerPressedEvent, AddressOf Button_MouseDown, RoutingStrategies.Tunnel)
         MyBase.AddHandler(InputElement.PointerReleasedEvent, AddressOf Button_MouseUp, RoutingStrategies.Tunnel)
+        '真实指针事件发生时恢复自动判断（滚动后的强制状态只用于那一次刷新）
+        MyBase.AddHandler(Me.PointerEnteredEvent, Sub() _HoverOverride = Nothing, RoutingStrategies.Tunnel)
+        MyBase.AddHandler(Me.PointerExitedEvent, Sub() _HoverOverride = Nothing, RoutingStrategies.Tunnel)
         MyBase.AddHandler(Me.PointerEnteredEvent, AddressOf RefreshColor)
         MyBase.AddHandler(Me.PointerExitedEvent, AddressOf Button_MouseLeave)
         MyBase.AddHandler(Me.SizeChangedEvent, AddressOf SizeChangedHandler)
@@ -598,6 +602,22 @@ Public Class MyListItem
     Private StateLast As String
     Public Property IsMouseOverAnimationEnabled As Boolean = True
 
+    '滚动后强制指定的悬停状态；Nothing 表示按真实指针判断
+    Private _HoverOverride As Boolean? = Nothing
+    Friend ReadOnly Property EffectiveHover As Boolean
+        Get
+            Return If(_HoverOverride.HasValue, _HoverOverride.Value, IsPointerOver)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' 滚动滚轮后按真实指针位置刷新悬停状态（macOS 等平台不会自动重算）。
+    ''' </summary>
+    Public Sub RefreshHoverState(Hovered As Boolean) Implements IHoverRefresh.RefreshHoverState
+        _HoverOverride = Hovered
+        RefreshColor(Me, EventArgs.Empty)
+    End Sub
+
     Public Sub RefreshColor(sender As Object, e As EventArgs)
         If ContentHandler IsNot Nothing Then
             ContentHandler(Me, e)
@@ -608,7 +628,7 @@ Public Class MyListItem
         If IsMouseDown AndAlso Not (Type = CheckType.RadioBox AndAlso Checked) Then
             StateNew = "MouseDown"
             Time = 120
-        ElseIf IsPointerOver AndAlso IsMouseOverAnimationEnabled Then
+        ElseIf EffectiveHover AndAlso IsMouseOverAnimationEnabled Then
             StateNew = "MouseOver"
             Time = 120
         Else

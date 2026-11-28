@@ -1,5 +1,6 @@
 Public Class MyIconButton
     Inherits Border
+    Implements IHoverRefresh
 
     Public Event Click(sender As Object, e As EventArgs)
 
@@ -79,6 +80,23 @@ Public Class MyIconButton
     Private IsMouseDown As Boolean = False
     Private IsControlLoaded As Boolean = False
 
+    '滚动后强制指定的悬停状态；Nothing 表示按真实指针判断
+    Private _HoverOverride As Boolean? = Nothing
+    Private ReadOnly Property EffectiveHover As Boolean
+        Get
+            Return If(_HoverOverride.HasValue, _HoverOverride.Value, IsPointerOver)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' 滚动滚轮后按真实指针位置刷新悬停状态（macOS 等平台不会自动重算）。
+    ''' </summary>
+    Public Sub RefreshHoverState(Hovered As Boolean) Implements IHoverRefresh.RefreshHoverState
+        If _HoverOverride.HasValue AndAlso _HoverOverride.Value = Hovered Then Return
+        _HoverOverride = Hovered
+        RefreshAnim()
+    End Sub
+
     Public Sub New()
         InitControls()
         If Path.Data IsNot Nothing Then Path.RenderTransform = New ScaleTransform(LogoScale, LogoScale)
@@ -139,11 +157,13 @@ Public Class MyIconButton
 
     Protected Overrides Sub OnPointerEntered(e As PointerEventArgs)
         MyBase.OnPointerEntered(e)
+        _HoverOverride = Nothing
         RefreshAnim()
     End Sub
 
     Protected Overrides Sub OnPointerExited(e As PointerEventArgs)
         MyBase.OnPointerExited(e)
+        _HoverOverride = Nothing
         If Not CanClick Then Return
         IsMouseDown = False
         AniStart(AaScaleTransform(PanBack, 1 - AniScaleX(PanBack), 250, , New AniEaseOutFluent), "MyIconButton Scale " & Uuid)
@@ -176,7 +196,7 @@ Public Class MyIconButton
             Dim AnimList As New List(Of AniData)
             If Not IsEnabled Then
                 AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, "ColorBrushGray5", AnimationColorIn))
-            ElseIf IsPointerOver Then
+            ElseIf EffectiveHover Then
                 Select Case Theme
                     Case Themes.Color
                         '深色主题下 ColorBrush2 与 ColorBrush4 亮度接近（48% 与 45%），改用更亮的 ColorBrush3 才能看出变化

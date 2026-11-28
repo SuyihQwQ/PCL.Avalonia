@@ -5,6 +5,7 @@ Imports Path = Avalonia.Controls.Shapes.Path
 
 Public Class MyCard
     Inherits Grid
+    Implements IHoverRefresh
 
     '控件
     Private ReadOnly MainGrid As Grid
@@ -337,6 +338,19 @@ Public Class MyCard
             AaColor(MainChrome, MyDropShadow.ColorProperty, "ColorObject1", 90),
             AaOpacity(MainChrome, DropShadowIdleOpacity - MainChrome.Opacity, 90)
         }, "MyCard Shadow " & Uuid)
+    End Sub
+
+    ''' <summary>
+    ''' 滚动滚轮后按真实指针位置刷新悬停状态（macOS 等平台不会自动重算）。
+    ''' </summary>
+    Public Sub RefreshHoverState(Hovered As Boolean) Implements IHoverRefresh.RefreshHoverState
+        If PointerIsInside = Hovered Then Return
+        PointerIsInside = Hovered
+        If Hovered Then
+            RestoreHoverState()
+        Else
+            ScheduleHoverLeave()
+        End If
     End Sub
 
     Private Sub RestoreHoverState()
