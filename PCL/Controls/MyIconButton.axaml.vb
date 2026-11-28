@@ -154,6 +154,28 @@ Public Class MyIconButton
     Private Const AnimationColorIn As Integer = 120
     Private Const AnimationColorOut As Integer = 150
 
+    ''' <summary>
+    ''' 当前按钮的圆形底色，用于计算颜色动画的增量。
+    ''' </summary>
+    Private Function CurrentBackgroundColor() As MyColor
+        If PanBack Is Nothing OrElse PanBack.Background Is Nothing Then Return New MyColor(0, 0, 0, 0)
+        Return New MyColor(PanBack.Background)
+    End Function
+
+    ''' <summary>
+    ''' 悬停时圆形底色的强调色（半透明主题色），深色与浅色主题下都能分辨。
+    ''' </summary>
+    Private Function HoverBackgroundColor() As MyColor
+        Dim Accent As MyColor
+        Try
+            Dim Brush = TryCast(Global.Avalonia.Application.Current?.FindResource("ColorBrush4"), SolidColorBrush)
+            Accent = If(Brush Is Nothing, New MyColor(72, 144, 245), New MyColor(Brush.Color))
+        Catch
+            Accent = New MyColor(72, 144, 245)
+        End Try
+        Return New MyColor(36, Accent.R, Accent.G, Accent.B)
+    End Function
+
     Public Sub RefreshAnim()
         Try
             If Not IsControlLoaded OrElse AniControlEnabled <> 0 Then
@@ -176,38 +198,46 @@ Public Class MyIconButton
             Dim AnimList As New List(Of AniData)
             If Not IsEnabled Then
                 AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, "ColorBrushGray5", AnimationColorIn))
+                AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(0, 0, 0, 0) - CurrentBackgroundColor(), AnimationColorOut))
             ElseIf IsPointerOver Then
+                '悬停时统一加一圈半透明强调色底 + 图标轻微放大，深色主题下也能看清
+                Dim HoverBack As MyColor = HoverBackgroundColor() - CurrentBackgroundColor()
                 Select Case Theme
                     Case Themes.Color
-                        AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, "ColorBrush2", AnimationColorIn))
+                        AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, "ColorBrush3", AnimationColorIn))
+                        AnimList.Add(AaColor(PanBack, BackgroundProperty, HoverBack, AnimationColorIn))
                     Case Themes.White
-                        AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(50, 255, 255, 255) - New MyColor(PanBack.Background), AnimationColorIn))
+                        AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, "ColorBrushWhite", AnimationColorIn))
+                        AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(50, 255, 255, 255) - CurrentBackgroundColor(), AnimationColorIn))
                     Case Themes.Red
                         AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, New MyColor(255, 76, 76) - New MyColor(Path.Fill), AnimationColorIn))
+                        AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(36, 255, 76, 76) - CurrentBackgroundColor(), AnimationColorIn))
                     Case Themes.Black
                         AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, New MyColor(230, 0, 0, 0) - New MyColor(Path.Fill), AnimationColorIn))
+                        AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(28, 0, 0, 0) - CurrentBackgroundColor(), AnimationColorIn))
                     Case Themes.Custom
                         AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, New MyColor(255, Foreground) - New MyColor(Path.Fill), AnimationColorIn))
+                        Dim Accent As MyColor = New MyColor(Foreground)
+                        AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(36, Accent.R, Accent.G, Accent.B) - CurrentBackgroundColor(), AnimationColorIn))
                 End Select
             Else
                 Select Case Theme
                     Case Themes.Color
                         AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, "ColorBrush4", AnimationColorOut))
-                        PanBack.SetResourceReference(Border.BackgroundProperty, "ColorBrushTransparent")
                     Case Themes.White
                         AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, "ColorBrushWhite", AnimationColorOut))
-                        AnimList.Add(AaColor(PanBack, BackgroundProperty, "ColorBrushTransparent", AnimationColorOut))
                     Case Themes.Red
                         AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, New MyColor(160, 255, 76, 76) - New MyColor(Path.Fill), AnimationColorOut))
-                        PanBack.SetResourceReference(Border.BackgroundProperty, "ColorBrushTransparent")
                     Case Themes.Black
                         AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, New MyColor(160, 0, 0, 0) - New MyColor(Path.Fill), AnimationColorOut))
-                        PanBack.SetResourceReference(Border.BackgroundProperty, "ColorBrushTransparent")
                     Case Themes.Custom
                         AnimList.Add(AaColor(Path, Avalonia.Controls.Shapes.Shape.FillProperty, New MyColor(160, Foreground) - New MyColor(Path.Fill), AnimationColorOut))
-                        PanBack.SetResourceReference(Border.BackgroundProperty, "ColorBrushTransparent")
                 End Select
+                AnimList.Add(AaColor(PanBack, BackgroundProperty, New MyColor(0, 0, 0, 0) - CurrentBackgroundColor(), AnimationColorOut))
             End If
+            '悬停时图标轻微放大，点击动画会自行覆盖该值
+            Dim TargetScale As Double = If(IsEnabled AndAlso IsPointerOver, 1.12, 1)
+            AnimList.Add(AaScaleTransform(PanBack, TargetScale - AniScaleX(PanBack), If(TargetScale > 1, 200, 250), , New AniEaseOutFluent(AniEasePower.Weak)))
             AniStart(AnimList, "MyIconButton Color " & Uuid)
         Catch ex As Exception
             Logger.Warn(ex, "刷新图标按钮动画状态出错")
