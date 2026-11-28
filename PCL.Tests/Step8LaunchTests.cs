@@ -705,7 +705,9 @@ public class LaunchPageTests {
 
         Assert.True(Ready(2, 0, modern));
         Assert.False(Ready(1, 100, modern));
-        Assert.False(Ready(1, 100, new DateTime(1970, 1, 1)));
+        // 发布时间未知（远古版本 / 自建 JSON）没有日志可依赖，30 秒后按运行时长兜底
+        Assert.False(Ready(1, 29.9, new DateTime(1970, 1, 1)));
+        Assert.True(Ready(1, 30, new DateTime(1970, 1, 1)));
         Assert.False(Ready(1, 4.9, legacy));
         Assert.True(Ready(1, 5, legacy));
         Assert.False(Ready(0, 14.9, legacy));

@@ -50,11 +50,12 @@ Public Module ModBase
     ''' </summary>
     Public PathData As String = GetDefaultPathData()
     ''' <summary>
-    ''' 通过 --working-dir 覆盖的基础目录；为空时使用程序目录或 AppImage 所在目录。
+    ''' 基础目录覆盖，仅供测试或内部使用；启动器不再提供对应的命令行参数。
+    ''' 为空时使用用户家目录。
     ''' </summary>
     Public WorkingDirectoryOverride As String = ""
     ''' <summary>
-    ''' 可写的基础目录：优先使用 --working-dir，其次为用户家目录。
+    ''' 可写的基础目录：优先使用覆盖目录（测试用），其次为用户家目录。
     ''' 可执行文件所在目录（含 AppImage 挂载目录、macOS .app 包内）不再作为默认位置，
     ''' 避免只读安装路径导致的“没有对当前文件夹的权限”错误。
     ''' </summary>

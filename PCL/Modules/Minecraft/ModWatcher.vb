@@ -263,10 +263,10 @@ Public Module ModWatcher
                 If GameProcess.HasExited Then Return
                 If IsWindowFinished Then Return
                 If Not OperatingSystem.IsWindows() Then
-                    '非 Windows 平台无法使用 user32 枚举窗口：优先用 X11（含 XWayland）检测新增窗口，
-                    'X11 不可用时退回日志进度与运行时长
-                    If DetectX11Window() Then
-                        WatcherLog("已通过 X11 窗口检测确认游戏已开始运行")
+                    '非 Windows 平台无法使用 user32 枚举窗口：macOS 用 CoreGraphics 窗口列表，
+                    '其他平台用 X11（含 XWayland）检测新增窗口；都不可用时退回日志进度与运行时长
+                    If DetectGameWindow() Then
+                        WatcherLog("已通过窗口检测确认游戏已开始运行")
                         IsWindowAppeared = True
                         IsWindowFinished = True
                     ElseIf IsLaunchReady(LogProgress, (Date.Now - GameProcess.StartTime).TotalSeconds, Instance.ReleaseTime) Then
@@ -318,7 +318,32 @@ Public Module ModWatcher
             End Try
         End Sub
         ''' <summary>
-        ''' 非 Windows 平台无法使用 user32 枚举窗口，优先通过 X11（含 XWayland）检测启动后新增的游戏窗口。
+        ''' 非 Windows 平台的窗口检测入口：macOS 走 CoreGraphics，其余走 X11。
+        ''' 两者都不可用时返回 False，由日志进度与运行时长兜底。
+        ''' </summary>
+        Private Function DetectGameWindow() As Boolean
+            If OperatingSystem.IsMacOS() Then Return DetectMacWindow()
+            Return DetectX11Window()
+        End Function
+
+        ''' <summary>
+        ''' macOS：通过 CoreGraphics 窗口列表判断游戏进程是否已显示窗口。
+        ''' 远古版本（rd / Classic / Indev 等）不输出日志，只能靠窗口判断，否则要等运行时长兜底。
+        ''' </summary>
+        Private Function DetectMacWindow() As Boolean
+            Try
+                If MacWindowHelper.HasVisibleWindow(PID) Then
+                    WatcherLog("已通过 CoreGraphics 窗口检测确认游戏已开始运行")
+                    Return True
+                End If
+            Catch ex As Exception
+                Logger.Warn(ex, "macOS 窗口检测失败")
+            End Try
+            Return False
+        End Function
+
+        ''' <summary>
+        ''' X11（含 XWayland）：检测启动后新增的游戏窗口。
         ''' X11 不可用时返回 False，由日志进度与运行时长兜底。
         ''' </summary>
         Private Function DetectX11Window() As Boolean
@@ -362,9 +387,14 @@ Public Module ModWatcher
         ''' </summary>
         Private Shared Function IsLaunchReady(LogProgress As Integer, ElapsedSeconds As Double, ReleaseTime As Date) As Boolean
             If LogProgress >= 2 Then Return True
-            '与 McVersion 对 Old 版本（2001-2012）的划分一致；1970 代表版本信息未知，不做兜底
-            If ReleaseTime.Year <= 2000 OrElse ReleaseTime.Year >= 2013 Then Return False
-            Return (LogProgress >= 1 AndAlso ElapsedSeconds >= 5) OrElse ElapsedSeconds >= 15
+            '与 McVersion 对 Old 版本（2001-2012）的划分一致
+            If ReleaseTime.Year > 2000 AndAlso ReleaseTime.Year < 2013 Then
+                Return (LogProgress >= 1 AndAlso ElapsedSeconds >= 5) OrElse ElapsedSeconds >= 15
+            End If
+            '1970 代表版本发布时间未知（远古版本、自建 JSON 等）：这类版本不输出日志，
+            '窗口检测也不可用时用运行时长兜底，避免一直卡在“等待游戏窗口出现”
+            If ReleaseTime.Year <= 2000 Then Return ElapsedSeconds >= 30
+            Return False
         End Function
         ''' <summary>
         ''' 获取可能是当前进程对应的 Minecraft 窗口的句柄和标题。

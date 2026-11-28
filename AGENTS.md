@@ -15,10 +15,11 @@
 - 路径布局：**数据与游戏文件夹都在家目录**，不再放在可执行文件旁（`GetWritableBasePath()` 默认返回 `ModPlatform.HomePath`）。
   - 数据文件夹 `~/PCL.Avalonia/`，默认游戏文件夹 `~/.minecraft/`（Windows 为 `%USERPROFILE%` 下同名目录）。
   - 非 Windows 的 `Registry.ini` 就在数据文件夹内（`PathConfigFolder` = `PathData`），Windows 仍用注册表。
-  - `--working-dir` 仍可覆盖基础目录；`GetLegacyBasePath()` 仅用于迁移旧便携布局（数据文件夹自动搬迁，旧 `.minecraft` 在家目录不存在时继续沿用）。
+  - 已移除 `--working-dir` 参数；`ModBase.WorkingDirectoryOverride` 仅供测试使用。`GetLegacyBasePath()` 仅用于迁移旧便携布局（数据文件夹自动搬迁，旧 `.minecraft` 在家目录不存在时继续沿用）。
   - 测试通过 `PCL.Tests/TestBootstrap.cs` 的 `[ModuleInitializer]` 把工作目录指向临时目录，**不要在测试里读写真实 `~/PCL.Avalonia` 或 `~/.minecraft`**。
 - BSD：`Program.BuildAvaloniaApp` 显式使用 Avalonia X11 后端；Azul Zulu 自动下载禁用；Java 搜索 `/usr/local/openjdk*`、`/usr/local/*jdk*`、`/usr/pkg/java` 等；系统信息走 `sysctl`（CPU/内存/运行时间/桌面环境）。macOS：Avalonia 原生后端、`osascript` 错误提示、Java 搜索 `/Library/Java/...` 与 Homebrew/MacPorts、`sysctl`/`system_profiler` 系统信息。
-- 测试总数 **295**（新增 `PlatformSupportTests`、家目录路径断言与 About 页副文本换行断言）。
+- 游戏窗口检测（`ModWatcher`）：Windows 用 user32；macOS 用 `PCL.Compat/MacWindowHelper.cs`（CoreGraphics `CGWindowListCopyWindowInfo`，只读所属进程与窗口层级，不需要屏幕录制权限）；其他平台用 X11（含 XWayland）。都不可用时退回日志进度与运行时长，发布时间未知的远古版本在 30 秒后兜底。
+- 测试总数 **296**（新增 `PlatformSupportTests`、家目录路径断言、macOS 窗口检测兜底与 About 页副文本换行断言）。
 
 ## 功能区速览（2026-11 新增）
 
@@ -64,7 +65,7 @@ python3 tools/XamlGen/gen_fields.py [--check]     # 改 XAML x:Name 后重新生
 - 资源 URI 形如 `avares://PCL.Avalonia/...`，依赖程序集名 `PCL.Avalonia`；改名需全量替换。
 - 非单文件构建用 `UseAppHost=false`；Linux 发布后 apphost 由 `RenameLinuxExecutable` 改名为 `pcl-avalonia`。数据目录默认在 `~/PCL.Avalonia/`（见「平台支持」的路径布局），不再跟随可执行文件。
 - `MyCard`/`MyComboBox`/`MyTextBox`/`MySlider`/`MyScrollViewer`/`MyLoading` 承担悬停、阴影、下拉、焦点联动，改动后跑对应 headless 测试；指针捕获会让 `MouseLeave` 误触发，卡片内有 `SetHoverLock` 与延迟补偿。
-- 固定用 `dotnet`（.NET 10）。测试总数 **295**，headless 并行清理偶发失败，重跑一般即过。
+- 固定用 `dotnet`（.NET 10）。测试总数 **296**，headless 并行清理偶发失败，重跑一般即过。
 - `PCL/Pages/PageSetup/Settings.vb` 的 `New List(Of Setting) From {...}` 集合初始化器内**不能出现独占一行的注释**（VB 会 BC30201 并级联一堆 BC30035），注释请挂在条目行尾。
 - 内嵌字体使程序集变大，`dotnet publish` 单文件压缩会明显变慢（首次几分钟），属正常。
 - 改 `.axaml` 的 `x:Name` 后必须 `python3 tools/XamlGen/gen_fields.py`，否则运行期 `FindControl` 抛“找不到控件”。

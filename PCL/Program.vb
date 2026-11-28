@@ -8,7 +8,7 @@ Public Module Program
     Public Sub Main(args As String())
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
         MeloongCore.Main.Init("PCL.Avalonia")
-        Dim RemainingArgs = ParseWorkingDirectory(args)
+        Dim RemainingArgs = args
         Try
             EnsureDataPath()
         Catch ex As Exception
@@ -29,44 +29,6 @@ Public Module Program
         ApplyLinuxCursorTheme()
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(RemainingArgs)
     End Sub
-
-    ''' <summary>
-    ''' 解析 --working-dir，覆盖配置文件夹与默认 .minecraft 的基础目录。
-    ''' </summary>
-    Private Function ParseWorkingDirectory(args As String()) As String()
-        Dim Remaining As New List(Of String)
-        Dim Index As Integer = 0
-        While Index < args.Length
-            Dim Arg As String = args(Index)
-            Dim Value As String = Nothing
-            If Arg = "--working-dir" Then
-                If Index + 1 >= args.Length Then
-                    ShowStartupMessage("启动参数 --working-dir 缺少路径。", "启动参数错误")
-                    Environment.Exit(4)
-                End If
-                Value = args(Index + 1)
-                Index += 2
-            ElseIf Arg.StartsWith("--working-dir=", StringComparison.Ordinal) Then
-                Value = Arg.Substring("--working-dir=".Length)
-                Index += 1
-            Else
-                Remaining.Add(Arg)
-                Index += 1
-                Continue While
-            End If
-            If String.IsNullOrWhiteSpace(Value) Then
-                ShowStartupMessage("启动参数 --working-dir 缺少路径。", "启动参数错误")
-                Environment.Exit(4)
-            End If
-            Try
-                WorkingDirectoryOverride = PathUtils.AddSlashSuffix(IO.Path.GetFullPath(Value))
-            Catch ex As Exception
-                ShowStartupMessage($"启动参数 --working-dir 无效（{Value}）：{ex.Message}", "启动参数错误")
-                Environment.Exit(4)
-            End Try
-        End While
-        Return Remaining.ToArray()
-    End Function
 
     ''' <summary>
     ''' 配置文件夹不可写时显示与原版一致的错误提示，随后由调用方退出程序。

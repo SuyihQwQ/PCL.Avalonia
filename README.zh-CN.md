@@ -95,7 +95,7 @@ dotnet publish PCL/PCL.vbproj -c Release -r osx-x64 --self-contained true \
 - 设置：非 Windows 为 `~/PCL.Avalonia/Registry.ini`，Windows 为注册表 `HKCU\Software\PCL.Avalonia`
 - 临时文件：系统临时目录下的 `PCL/`
 
-可用 `--working-dir <路径>` 覆盖上述基础目录（便携用法）。从旧版便携布局升级时，程序目录旁的 `PCL.Avalonia/` 会自动迁移到家目录；若家目录下还没有 `.minecraft` 而程序旁已有，则继续沿用旧游戏文件夹，避免找不到存档。
+启动器不再提供自定义数据目录的命令行参数。从旧版便携布局升级时，程序目录旁的 `PCL.Avalonia/` 会自动迁移到家目录；若家目录下还没有 `.minecraft` 而程序旁已有，则继续沿用旧游戏文件夹，避免找不到存档。
 
 界面语言默认跟随系统，目前提供简体中文与英文。稳定版需先登录微软正版账号，快照版不强制。
 
@@ -121,6 +121,7 @@ dotnet publish PCL/PCL.vbproj -c Release -r osx-x64 --self-contained true \
 - 使用 Avalonia 原生后端；启动错误提示通过 `osascript` 弹出
 - Java 搜索包含 `/Library/Java/JavaVirtualMachines`、`~/Library/Java/JavaVirtualMachines` 以及 Homebrew / MacPorts 的 JDK
 - 支持 Azul Zulu 自动下载；系统信息读取使用 `sysctl` / `system_profiler`
+- 游戏窗口检测通过 CoreGraphics 窗口列表（只读进程与窗口层级，不需要屏幕录制权限）；远古版本不输出日志，也能在窗口出现时立即判定启动成功
 - 暂未提供 `.app`/dmg 打包，直接运行可执行文件即可
 - Windows 专属的内存优化、Java Launch Wrapper 与显卡首选项设置在此平台禁用
 

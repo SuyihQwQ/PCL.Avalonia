@@ -95,7 +95,7 @@ The launcher no longer writes data next to the executable (macOS `.app` bundles,
 - Settings: `~/PCL.Avalonia/Registry.ini` on non-Windows, `HKCU\Software\PCL.Avalonia` on Windows
 - Temporary files: `PCL/` under the system temp directory
 
-Use `--working-dir <path>` to override the base directory (portable use). When upgrading from the old portable layout, an exe-adjacent `PCL.Avalonia/` is migrated to the home directory automatically; if `~/.minecraft` does not exist yet but the old exe-adjacent one does, the old game folder is kept so existing saves stay visible.
+The launcher no longer offers a command-line option to relocate the data directory. When upgrading from the old portable layout, an exe-adjacent `PCL.Avalonia/` is migrated to the home directory automatically; if `~/.minecraft` does not exist yet but the old exe-adjacent one does, the old game folder is kept so existing saves stay visible.
 
 The UI language follows the system language by default; Simplified Chinese and English are available. Stable builds require a genuine Microsoft account login first; snapshot builds do not.
 
@@ -121,6 +121,7 @@ The UI language follows the system language by default; Simplified Chinese and E
 - Uses the Avalonia native backend; startup errors are shown through `osascript`
 - Java search includes `/Library/Java/JavaVirtualMachines`, `~/Library/Java/JavaVirtualMachines` and Homebrew / MacPorts JDKs
 - Azul Zulu download is supported; system information is read via `sysctl` / `system_profiler`
+- Game windows are detected through the CoreGraphics window list (only owner PID and layer are read, so no Screen Recording permission is needed); ancient versions that print no log are detected as soon as their window appears
 - No `.app`/dmg packaging yet; run the executable directly
 - Windows-only memory optimization, Java Launch Wrapper and GPU preference settings are disabled
 

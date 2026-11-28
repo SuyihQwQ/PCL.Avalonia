@@ -37,4 +37,12 @@ public class PlatformSupportTests {
         // Minecraft 只认识 windows / osx / linux，BSD 必须复用 linux
         Assert.Contains(global::PCL.ModPlatform.MinecraftOsName, new[] { "windows", "osx", "linux" });
     }
+
+    [Fact]
+    public void Mac_window_helper_is_safe_on_other_platforms() {
+        // 非 macOS 上必须安静地返回 false，不能抛异常或尝试加载 macOS 框架
+        Assert.False(MeloongCore.Compat.MacWindowHelper.HasVisibleWindow(Environment.ProcessId));
+        Assert.False(MeloongCore.Compat.MacWindowHelper.HasVisibleWindow(0));
+        Assert.False(MeloongCore.Compat.MacWindowHelper.HasVisibleWindow(-1));
+    }
 }
