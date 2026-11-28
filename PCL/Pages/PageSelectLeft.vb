@@ -269,7 +269,7 @@ Public Class PageSelectLeft
             DirectoryUtils.Create(McFolderSelected & "versions\")
             McFolderLauncherProfilesJsonCreate(McFolderSelected)
         End If
-        AddFolder(McFolderSelected, PathUtils.GetLastPart(GetWritableBasePath()), False)
+        AddFolder(McFolderSelected, PathUtils.GetLastPart(McDefaultFolder), False)
     End Sub
 
     '右键菜单

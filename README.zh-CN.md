@@ -88,13 +88,14 @@ dotnet publish PCL/PCL.vbproj -c Release -r osx-x64 --self-contained true \
 
 ## 配置与数据
 
-启动器默认便携运行，数据保存在程序旁（AppImage 为文件旁），也可用 `--working-dir <路径>` 覆盖基础目录：
+启动器不再把数据写在可执行文件旁边（macOS `.app`、AppImage、`/usr/bin` 等位置常常只读），统一保存到用户家目录：
 
-- 数据文件夹：`<程序目录>/PCL.Avalonia/`
-- 默认游戏文件夹：`<程序目录>/.minecraft/`
-- Linux 设置：`~/.config/PCL.Avalonia/Registry.ini`、`config.json`
-- Windows 设置：`HKCU\Software\PCL.Avalonia`
+- 数据文件夹：`~/PCL.Avalonia/`（Windows 为 `%USERPROFILE%\PCL.Avalonia\`）
+- 默认游戏文件夹：`~/.minecraft/`（Windows 为 `%USERPROFILE%\.minecraft\`）
+- 设置：非 Windows 为 `~/PCL.Avalonia/Registry.ini`，Windows 为注册表 `HKCU\Software\PCL.Avalonia`
 - 临时文件：系统临时目录下的 `PCL/`
+
+可用 `--working-dir <路径>` 覆盖上述基础目录（便携用法）。从旧版便携布局升级时，程序目录旁的 `PCL.Avalonia/` 会自动迁移到家目录；若家目录下还没有 `.minecraft` 而程序旁已有，则继续沿用旧游戏文件夹，避免找不到存档。
 
 界面语言默认跟随系统，目前提供简体中文与英文。稳定版需先登录微软正版账号，快照版不强制。
 

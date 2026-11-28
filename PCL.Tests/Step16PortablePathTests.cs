@@ -22,14 +22,36 @@ public class PortablePathTests {
     [Fact]
     public void Linux_registry_values_are_stored_in_user_config_folder() {
         if (OperatingSystem.IsWindows()) return;
-        var root = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        if (string.IsNullOrWhiteSpace(root)) {
-            root = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
+        // 非 Windows 下配置统一存放在数据文件夹内（家目录下的 PCL.Avalonia/）
+        Assert.Equal(global::PCL.ModBase.PathData, global::PCL.ModBase.PathConfigFolder);
+        Assert.Equal(System.IO.Path.Combine(global::PCL.ModBase.PathData, "Registry.ini"), global::PCL.ModBase.PathRegistryIni);
+        // 数据文件夹跟随可写基础目录（默认家目录，测试中被覆盖为临时目录）
+        Assert.StartsWith(global::PCL.ModBase.GetWritableBasePath(), global::PCL.ModBase.PathData);
+    }
+
+    [Fact]
+    public void Default_data_and_minecraft_folders_live_in_home() {
+        var home = global::PCL.ModPlatform.HomePath;
+        Assert.True(System.IO.Path.IsPathRooted(home));
+        Assert.StartsWith(home, global::PCL.ModPlatform.DefaultDataRoot);
+        Assert.StartsWith(home, global::PCL.ModPlatform.DefaultMinecraftRoot);
+        Assert.EndsWith("PCL.Avalonia" + System.IO.Path.DirectorySeparatorChar, global::PCL.ModPlatform.DefaultDataRoot);
+        Assert.EndsWith(".minecraft" + System.IO.Path.DirectorySeparatorChar, global::PCL.ModPlatform.DefaultMinecraftRoot);
+        // 可执行文件目录不再作为默认位置
+        Assert.NotEqual(global::PCL.ModPlatform.DefaultDataRoot, global::PCL.ModBase.GetLegacyPathData());
+    }
+
+    [Fact]
+    public void Working_dir_override_still_wins_over_home() {
+        var original = global::PCL.ModBase.WorkingDirectoryOverride;
+        var temp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PCL-WD-" + Guid.NewGuid().ToString("N")) + System.IO.Path.DirectorySeparatorChar;
+        try {
+            global::PCL.ModBase.WorkingDirectoryOverride = temp;
+            Assert.Equal(temp, global::PCL.ModBase.GetWritableBasePath());
+            Assert.Equal(System.IO.Path.Combine(temp, "PCL.Avalonia") + System.IO.Path.DirectorySeparatorChar, global::PCL.ModBase.GetDefaultPathData());
+        } finally {
+            global::PCL.ModBase.WorkingDirectoryOverride = original;
         }
-        var expectedFolder = System.IO.Path.Combine(root, "PCL.Avalonia") + System.IO.Path.DirectorySeparatorChar;
-        Assert.Equal(expectedFolder, global::PCL.ModBase.PathConfigFolder);
-        Assert.Equal(System.IO.Path.Combine(expectedFolder, "Registry.ini"), global::PCL.ModBase.PathRegistryIni);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ Public Module ModMinecraft
     End Property
     Private ReadOnly Property McBasePath As String
         Get
-            'AppImage 内 Paths.Base 是只读临时挂载目录，默认 .minecraft 应放到 AppImage 文件旁边
+            '默认放在用户家目录；可执行文件所在目录（含 AppImage 挂载目录、macOS .app 包内）可能只读
             Return GetWritableBasePath()
         End Get
     End Property
@@ -32,12 +32,33 @@ Public Module ModMinecraft
 
     Private Sub SetMcFolder(Value As String) '等同 McFolderSelected.Set
         If String.IsNullOrEmpty(Value) Then Value = McDefaultFolder
+        Value = ResolveLegacyDefaultFolder(Value)
         Dim Target As String = Value.Replace("$", McBasePath)
         If PathUtils.IsSame(_McFolderSelected, Target) Then Return
         _McFolderSelected = PathUtils.AddSlashSuffix(PathUtils.ForCompare(Target))
         Settings.Set("LaunchFolderSelect", Value.Replace(McBasePath, "$"))
         Logger.Info($"当前选择的 Minecraft 文件夹：{_McFolderSelected}")
     End Sub
+    ''' <summary>
+    ''' 兼容旧版便携布局：默认值（$/.minecraft）在家目录下不存在、但程序目录下存在时，继续使用旧目录，
+    ''' 避免升级后突然找不到已有的游戏与存档。
+    ''' </summary>
+    Private Function ResolveLegacyDefaultFolder(Value As String) As String
+        Try
+            Dim IsDefault As Boolean = Value.TrimEnd("\"c, "/"c).Replace("\"c, "/"c) = "$/.minecraft"
+            If Not IsDefault Then Return Value
+            If DirectoryUtils.Exists(McDefaultFolder) Then Return Value
+            Dim Legacy As String = PathUtils.AddSlashSuffix(Path.Combine(GetLegacyBasePath(), ".minecraft"))
+            If PathUtils.IsSame(Legacy, McDefaultFolder) Then Return Value
+            If Not DirectoryUtils.Exists(Legacy) Then Return Value
+            Logger.Info($"检测到旧版便携游戏文件夹，继续使用：{Legacy}")
+            Return Legacy
+        Catch ex As Exception
+            Logger.Warn(ex, "检查旧版游戏文件夹失败")
+            Return Value
+        End Try
+    End Function
+
     Private _McFolderSelected As String
     ''' <summary>
     ''' 当前的 Minecraft 文件夹列表。

@@ -148,6 +148,36 @@ Public Module ModPlatform
     End Property
 
     ''' <summary>
+    ''' 当前用户的家目录，以分隔符结尾。无法获取时回退到可执行文件目录。
+    ''' </summary>
+    Public ReadOnly Property HomePath As String
+        Get
+            Dim Home As String = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            If String.IsNullOrWhiteSpace(Home) Then Return PathUtils.AddSlashSuffix(Paths.Base)
+            Return PathUtils.AddSlashSuffix(Home)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' 默认数据根目录：家目录下的 PCL.Avalonia/，以分隔符结尾。
+    ''' 可执行文件所在目录不再用于存放数据，避免只读安装位置（如 macOS .app、/usr/bin）出错。
+    ''' </summary>
+    Public ReadOnly Property DefaultDataRoot As String
+        Get
+            Return PathUtils.AddSlashSuffix(IO.Path.Combine(HomePath, "PCL.Avalonia"))
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' 默认 Minecraft 根目录：家目录下的 .minecraft/，以分隔符结尾。
+    ''' </summary>
+    Public ReadOnly Property DefaultMinecraftRoot As String
+        Get
+            Return PathUtils.AddSlashSuffix(IO.Path.Combine(HomePath, ".minecraft"))
+        End Get
+    End Property
+
+    ''' <summary>
     ''' 用户配置根目录：macOS 使用 ~/Library/Application Support，其他类 Unix 使用 XDG 配置目录。
     ''' Windows 返回 ApplicationData。
     ''' </summary>

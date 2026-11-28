@@ -54,10 +54,19 @@ Public Module ModBase
     ''' </summary>
     Public WorkingDirectoryOverride As String = ""
     ''' <summary>
-    ''' 可写的基础目录：优先使用 --working-dir，其次为 AppImage 所在目录，最后为程序目录。
+    ''' 可写的基础目录：优先使用 --working-dir，其次为用户家目录。
+    ''' 可执行文件所在目录（含 AppImage 挂载目录、macOS .app 包内）不再作为默认位置，
+    ''' 避免只读安装路径导致的“没有对当前文件夹的权限”错误。
     ''' </summary>
     Public Function GetWritableBasePath() As String
         If Not String.IsNullOrWhiteSpace(WorkingDirectoryOverride) Then Return PathUtils.AddSlashSuffix(WorkingDirectoryOverride)
+        Return ModPlatform.HomePath
+    End Function
+    ''' <summary>
+    ''' 旧版（便携布局）的基础目录：AppImage 所在目录或程序目录。
+    ''' 仅用于把旧数据迁移到家目录，不再作为默认写入位置。
+    ''' </summary>
+    Public Function GetLegacyBasePath() As String
         Dim AppImage = Environment.GetEnvironmentVariable("APPIMAGE")
         If Not String.IsNullOrEmpty(AppImage) Then
             Dim Folder = Path.GetDirectoryName(AppImage)
@@ -71,6 +80,30 @@ Public Module ModBase
     Public Function GetDefaultPathData() As String
         Return PathUtils.AddSlashSuffix(Path.Combine(GetWritableBasePath(), "PCL.Avalonia"))
     End Function
+    ''' <summary>
+    ''' 旧版便携布局的数据文件夹路径（程序或 AppImage 旁边），以 \ 结尾。
+    ''' </summary>
+    Public Function GetLegacyPathData() As String
+        Return PathUtils.AddSlashSuffix(Path.Combine(GetLegacyBasePath(), "PCL.Avalonia"))
+    End Function
+    ''' <summary>
+    ''' 把旧版便携布局的数据文件夹迁移到家目录。
+    ''' 仅在目标不存在、旧目录存在且不是同一目录时执行；迁移失败只记录日志，不影响启动。
+    ''' </summary>
+    Public Sub MigrateLegacyDataFolder(TargetFolder As String)
+        Try
+            If String.IsNullOrWhiteSpace(TargetFolder) Then Return
+            If DirectoryUtils.Exists(TargetFolder) Then Return
+            Dim Legacy As String = GetLegacyPathData()
+            If PathUtils.IsSame(Legacy, TargetFolder) Then Return
+            If Not DirectoryUtils.Exists(Legacy) Then Return
+            DirectoryUtils.Create(IO.Path.GetDirectoryName(TargetFolder.TrimEnd("\"c, "/"c)))
+            Logger.Info($"检测到旧版便携数据文件夹，正在迁移到家目录：{Legacy} → {TargetFolder}")
+            DirectoryUtils.Move(Legacy, TargetFolder)
+        Catch ex As Exception
+            Logger.Warn(ex, "迁移旧版数据文件夹失败，将继续使用新位置")
+        End Try
+    End Sub
     ''' <summary>
     ''' 是否允许在稳定版中跳过“必须登录正版账号”的强制校验。
     ''' 在数据文件夹的 Setup.ini 中写入 IReallyNeedOffline:True 即可开启；
@@ -96,8 +129,17 @@ Public Module ModBase
     ''' </summary>
     Public ReadOnly Property PathConfigFolder As String
         Get
+            '非 Windows 下配置统一放在数据文件夹内，避免设置分散在多个目录
+            Return PathData
+        End Get
+    End Property
+    ''' <summary>
+    ''' 旧版非 Windows 配置文件夹（XDG 配置目录下的 PCL.Avalonia/），仅用于迁移 Registry.ini。
+    ''' </summary>
+    Public ReadOnly Property LegacyPathConfigFolder As String
+        Get
             Dim Root As String = ModPlatform.UserConfigHome
-            If String.IsNullOrWhiteSpace(Root) Then Throw New DirectoryNotFoundException("无法获取用户配置文件夹！")
+            If String.IsNullOrWhiteSpace(Root) Then Return Nothing
             Return PathUtils.AddSlashSuffix(Path.Combine(Root, "PCL.Avalonia"))
         End Get
     End Property
@@ -110,10 +152,34 @@ Public Module ModBase
         End Get
     End Property
     ''' <summary>
+    ''' 把旧版非 Windows 的 Registry.ini（XDG 配置目录）迁移到数据文件夹。
+    ''' 仅在目标文件不存在、旧文件存在时复制，保留旧文件以防回滚。
+    ''' </summary>
+    Public Sub MigrateLegacyRegistry(TargetFolder As String)
+        Try
+            If OperatingSystem.IsWindows() Then Return
+            If String.IsNullOrWhiteSpace(TargetFolder) Then Return
+            Dim Target As String = Path.Combine(TargetFolder, "Registry.ini")
+            If FileUtils.Exists(Target) Then Return
+            Dim LegacyFolder As String = LegacyPathConfigFolder
+            If String.IsNullOrWhiteSpace(LegacyFolder) Then Return
+            Dim Legacy As String = Path.Combine(LegacyFolder, "Registry.ini")
+            If Not FileUtils.Exists(Legacy) Then Return
+            DirectoryUtils.Create(TargetFolder)
+            FileUtils.Copy(Legacy, Target)
+            Logger.Info($"已将旧版配置文件迁移到数据文件夹：{Legacy} → {Target}")
+        Catch ex As Exception
+            Logger.Warn(ex, "迁移旧版配置文件失败")
+        End Try
+    End Sub
+
+    ''' <summary>
     ''' 创建数据文件夹并检查写入权限；无权限时抛出异常。
     ''' </summary>
     Public Sub EnsureDataPath()
         Dim Folder As String = GetDefaultPathData()
+        MigrateLegacyDataFolder(Folder)
+        MigrateLegacyRegistry(Folder)
         DirectoryUtils.Create(Path.Combine(Folder, "Pictures"))
         DirectoryUtils.Create(Path.Combine(Folder, "Musics"))
         CheckPermissionWithException(Folder)
@@ -1105,10 +1171,8 @@ Public Module ModBase
     ''' </summary>
     Public PathPure As New Lazy(Of String)(
     Function()
-        '非 Windows 下程序目录里的可执行文件本身就叫 PCL，不能把 Paths.Base\PCL 当作文件夹使用
-        If OperatingSystem.IsWindows() AndAlso Paths.Base.IsAsciiOnly() Then
-            Return PathUtils.AddSlashSuffix(Path.Combine(Paths.Base, "PCL"))
-        ElseIf PathData.IsAsciiOnly() Then
+        '数据文件夹已在家目录，不再使用程序目录（可能只读，且非 Windows 下可执行文件本身就叫 PCL）
+        If PathData.IsAsciiOnly() Then
             Return PathData
         ElseIf Paths.AppDataThenName.IsAsciiOnly() Then
             Return Paths.AppDataThenName

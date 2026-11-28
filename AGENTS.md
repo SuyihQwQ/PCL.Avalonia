@@ -12,9 +12,13 @@
 
 - **正式支持**：Windows、Linux（Wayland / X11）。**实验性支持**：macOS（可构建运行）、BSD（仅源码级，无官方 .NET/Avalonia 运行时包）。
 - 平台识别与能力开关集中在 `PCL/Modules/Base/ModPlatform.vb`：`IsWindows` / `IsLinux` / `IsMacOS` / `IsBSD`、`PlatformName`、`MinecraftOsName`（BSD 复用 `linux`）、`UserConfigHome`，以及 `SupportsRamOptimize` / `SupportsJavaLaunchWrapper` / `SupportsGpuPreference` / `CanCustomizeTheme`。新增平台相关功能时优先用这些属性，不要在页面里散写 `OperatingSystem.IsXxx`。
-- 配置目录：Windows 注册表；Linux/BSD 为 XDG 配置目录下的 `PCL.Avalonia/Registry.ini`；macOS 为 `~/Library/Application Support/PCL.Avalonia/`。
+- 路径布局：**数据与游戏文件夹都在家目录**，不再放在可执行文件旁（`GetWritableBasePath()` 默认返回 `ModPlatform.HomePath`）。
+  - 数据文件夹 `~/PCL.Avalonia/`，默认游戏文件夹 `~/.minecraft/`（Windows 为 `%USERPROFILE%` 下同名目录）。
+  - 非 Windows 的 `Registry.ini` 就在数据文件夹内（`PathConfigFolder` = `PathData`），Windows 仍用注册表。
+  - `--working-dir` 仍可覆盖基础目录；`GetLegacyBasePath()` 仅用于迁移旧便携布局（数据文件夹自动搬迁，旧 `.minecraft` 在家目录不存在时继续沿用）。
+  - 测试通过 `PCL.Tests/TestBootstrap.cs` 的 `[ModuleInitializer]` 把工作目录指向临时目录，**不要在测试里读写真实 `~/PCL.Avalonia` 或 `~/.minecraft`**。
 - BSD：`Program.BuildAvaloniaApp` 显式使用 Avalonia X11 后端；Azul Zulu 自动下载禁用；Java 搜索 `/usr/local/openjdk*`、`/usr/local/*jdk*`、`/usr/pkg/java` 等；系统信息走 `sysctl`（CPU/内存/运行时间/桌面环境）。macOS：Avalonia 原生后端、`osascript` 错误提示、Java 搜索 `/Library/Java/...` 与 Homebrew/MacPorts、`sysctl`/`system_profiler` 系统信息。
-- 测试总数 **293**（新增 `PlatformSupportTests` 与 About 页副文本换行断言）。
+- 测试总数 **295**（新增 `PlatformSupportTests`、家目录路径断言与 About 页副文本换行断言）。
 
 ## 功能区速览（2026-11 新增）
 
@@ -51,16 +55,16 @@ python3 tools/XamlGen/gen_fields.py [--check]     # 改 XAML x:Name 后重新生
 
 - `main`：Microsoft OAuth Client ID 直接写在 `PCL/Modules/ModSecret.vb`；CurseForge API Key 只能构建期通过 `PCL_CURSEFORGE_API_KEY` 注入（只写 `obj/` 下的生成文件），**绝不进入受版本控制的文件**。无 Key 时 CurseForge 走 MCIM 镜像（`mod.mcimirror.top`）。
 - `dev`：Client ID 和 CF Key 读环境变量 `PCL_MS_CLIENT_ID` / `PCL_CURSEFORGE_API_KEY`（构建期注入优先）。
-- `IReallyNeedOffline`：在数据文件夹的 `Setup.ini`（如 `<程序目录>/PCL.Avalonia/Setup.ini`）写 `IReallyNeedOffline:True`，可让稳定版跳过“必须登录正版”的强制校验。购买正版提示完全沿用原版 `ModLaunch` 逻辑、不区分构建类型：非 MS 登录且未 `HintBuy` 时，中文系统在 `SystemLaunchCount` 为 3/8/15/30/… 弹提示；非中文系统的离线（Legacy）登录会弹“购买正版/试玩(`--demo`)/返回”对话框；登录过一次正版账号后写 `HintBuy=True`。
+- `IReallyNeedOffline`：在数据文件夹的 `Setup.ini`（如 `~/PCL.Avalonia/Setup.ini`）写 `IReallyNeedOffline:True`，可让稳定版跳过“必须登录正版”的强制校验。购买正版提示完全沿用原版 `ModLaunch` 逻辑、不区分构建类型：非 MS 登录且未 `HintBuy` 时，中文系统在 `SystemLaunchCount` 为 3/8/15/30/… 弹提示；非中文系统的离线（Legacy）登录会弹“购买正版/试玩(`--demo`)/返回”对话框；登录过一次正版账号后写 `HintBuy=True`。
 - 稳定版（`BuildTypes.Release`）强制至少登录一个微软正版账号（EULA 之后 `RequirePremiumLogin`，启动游戏前再校验）；快照版不强制。改动启动/登录流程时不要破坏这条。
 
 ## 技术坑
 
 - `Imports System.Runtime.InteropServices` 会撞 VB 的 `Java` / `Version` 类型名（BC30182），请用全限定名。
 - 资源 URI 形如 `avares://PCL.Avalonia/...`，依赖程序集名 `PCL.Avalonia`；改名需全量替换。
-- 非单文件构建用 `UseAppHost=false`；Linux 发布后 apphost 由 `RenameLinuxExecutable` 改名为 `pcl-avalonia`。配置目录固定为 `<程序目录>/PCL.Avalonia/`，**没有回退目录**。
+- 非单文件构建用 `UseAppHost=false`；Linux 发布后 apphost 由 `RenameLinuxExecutable` 改名为 `pcl-avalonia`。数据目录默认在 `~/PCL.Avalonia/`（见「平台支持」的路径布局），不再跟随可执行文件。
 - `MyCard`/`MyComboBox`/`MyTextBox`/`MySlider`/`MyScrollViewer`/`MyLoading` 承担悬停、阴影、下拉、焦点联动，改动后跑对应 headless 测试；指针捕获会让 `MouseLeave` 误触发，卡片内有 `SetHoverLock` 与延迟补偿。
-- 固定用 `dotnet`（.NET 10）。测试总数 **293**，headless 并行清理偶发失败，重跑一般即过。
+- 固定用 `dotnet`（.NET 10）。测试总数 **295**，headless 并行清理偶发失败，重跑一般即过。
 - `PCL/Pages/PageSetup/Settings.vb` 的 `New List(Of Setting) From {...}` 集合初始化器内**不能出现独占一行的注释**（VB 会 BC30201 并级联一堆 BC30035），注释请挂在条目行尾。
 - 内嵌字体使程序集变大，`dotnet publish` 单文件压缩会明显变慢（首次几分钟），属正常。
 - 改 `.axaml` 的 `x:Name` 后必须 `python3 tools/XamlGen/gen_fields.py`，否则运行期 `FindControl` 抛“找不到控件”。

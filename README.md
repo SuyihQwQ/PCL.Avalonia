@@ -88,13 +88,14 @@ Without a CurseForge key, CurseForge requests use the MCIM mirror (`mod.mcimirro
 
 ## Configuration and data
 
-The launcher is portable by default and stores data next to the executable (or next to the AppImage). Use `--working-dir <path>` to override the base directory:
+The launcher no longer writes data next to the executable (macOS `.app` bundles, AppImages and `/usr/bin` are often read-only). Data lives in the user's home directory:
 
-- Data folder: `<program folder>/PCL.Avalonia/`
-- Default Minecraft folder: `<program folder>/.minecraft/`
-- Linux settings: `~/.config/PCL.Avalonia/Registry.ini` and `config.json`
-- Windows settings: `HKCU\Software\PCL.Avalonia`
+- Data folder: `~/PCL.Avalonia/` (`%USERPROFILE%\PCL.Avalonia\` on Windows)
+- Default Minecraft folder: `~/.minecraft/` (`%USERPROFILE%\.minecraft\` on Windows)
+- Settings: `~/PCL.Avalonia/Registry.ini` on non-Windows, `HKCU\Software\PCL.Avalonia` on Windows
 - Temporary files: `PCL/` under the system temp directory
+
+Use `--working-dir <path>` to override the base directory (portable use). When upgrading from the old portable layout, an exe-adjacent `PCL.Avalonia/` is migrated to the home directory automatically; if `~/.minecraft` does not exist yet but the old exe-adjacent one does, the old game folder is kept so existing saves stay visible.
 
 The UI language follows the system language by default; Simplified Chinese and English are available. Stable builds require a genuine Microsoft account login first; snapshot builds do not.
 
