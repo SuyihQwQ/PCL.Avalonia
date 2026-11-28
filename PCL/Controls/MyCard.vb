@@ -486,6 +486,9 @@ Public Class MyCard
             If _IsSwapped = value Then Return
             _IsSwapped = value
             If SwapControl Is Nothing Then Return
+            '展开时确保内容已生成：卡片可能尚未加载（此时 ApplySwap 不会执行），
+            '否则会出现“看似展开、内容为空”，要点击两次才正常显示
+            If Not value Then BuildContent()
             If Not IsLoad Then Return
             ApplySwap()
         End Set

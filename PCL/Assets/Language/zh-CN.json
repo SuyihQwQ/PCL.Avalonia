@@ -2093,11 +2093,5 @@
   "LangNetProxyPort": "端口",
   "LangNetProxyUsername": "用户名",
   "LangNetProxyPassword": "密码",
-  "LangNetProxyOptional": "可选",
-  "LangMacMenuAbout": "关于 PCL.Avalonia",
-  "LangMacMenuSettings": "设置…",
-  "LangMacMenuOpenDataFolder": "打开数据文件夹",
-  "LangMacMenuOpenGameFolder": "打开游戏文件夹",
-  "LangMacMenuMinimize": "最小化",
-  "LangMacMenuQuit": "退出 PCL.Avalonia"
+  "LangNetProxyOptional": "可选"
 }
