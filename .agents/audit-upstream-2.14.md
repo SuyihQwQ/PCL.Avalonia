@@ -8,79 +8,56 @@
 
 ---
 
-## 一、已修复（本次）
+## 一、已按原版恢复（本次提交 `542abcc`）
 
-### 1. Natives 解压目标路径（Windows 致命）
-- 原版：`ModLaunch.vb:1664` `Target = GetNativesFolder()`（保证结尾分隔符）
-- 移植版（修复前）：`Target = PathUtils.ForApi(GetNativesFolder())` —— `ForApi` 在 Windows 上会**去掉结尾分隔符**并加 `\\?\` 前缀，导致 `Target & FileName` 把本地库写到 `1.20-nativeslwjgl.dll`（文件夹外）；同时 `ExistFiles` 带前缀而 `EnumerateFiles` 返回不带前缀，清理步骤会把刚解压的文件全删。
-- 修复：`PathUtils.AddSlashSuffix(PathUtils.RemoveExtendedPrefix(PathUtils.ForApi(GetNativesFolder())))`，同时满足「保留结尾分隔符」与「与枚举结果格式一致」。
-- 影响（修复前）：Windows 上 LWJGL 本地库加载失败，游戏启动即崩；Linux/macOS 因 `ForApi` 只替换分隔符而不暴露该问题。
+### 高危
+1. **Natives 解压目标路径**（Windows 致命）：`ForApi` 去掉结尾分隔符导致本地库写到文件夹外、清理步骤误删。→ 改为 `AddSlashSuffix(RemoveExtendedPrefix(ForApi(...)))`。
+2. **`os.version` 规则字符串**：`VersionString` 带 `Microsoft Windows NT ` 前缀导致规则恒不匹配。→ 改为 `Environment.OSVersion.Version.ToString()`。
 
-### 2. `os.version` 规则字符串格式
-- 原版：`My.Computer.Info.OSVersion` → `10.0.19045.0`
-- 移植版（修复前）：`Environment.OSVersion.VersionString` → `Microsoft Windows NT 10.0.19045.0`，`^10\.` 之类规则恒不匹配
-- 修复：`Environment.OSVersion.Version.ToString()`
-- 影响（修复前）：Windows 上所有带 `os.version` 的库规则失效，如 1.16.5 的 `-Dos.name`/`-Dos.version` 参数不再追加。
+### 中危
+3. `ModNet.CheckExistingFile` 恢复 `Folders.AddRange(McFolderList…)` —— 安装时可复用用户所有 MC 文件夹里已有的文件（Linux 上此前完全失效）。
+4. `ModeDebug` 恢复读取 `SystemDebugMode`（调试模式重新生效：Trace 日志、主页日志面板、Alert 级错误提示）。
+5. `AniSpeed` 恢复读取 `SystemDebugAnim`（动画速度/关闭动画设置生效）。
+6. `LoaderTaskbarProgressRefresh` 接入动画时钟（每 50ms）—— 下载按钮进度环恢复显示，完成任务重新被周期移除。
+7. `PathTemp` 恢复读取 `SystemSystemCache`（自定义缓存目录生效）。
+8. 「下载限速」「跳过 SSL 校验」恢复 `OnChanged`（立即生效，无需重启）。
+9. `RequestTaskTempFolder` 恢复「整次运行清理一次 TaskTemp」。
+10. 剪贴板写入恢复 4 次重试（200ms 间隔）。
+11. `{login}` 改用 `McLoginLoader.Input.Type` 枚举匹配（此前用 `"Ms"` 匹配展示字符串 `"Microsoft"`，永不命中）；补回 `{cave}` 替换与 `PageOtherTest.GetRandomCave()`。
+12. `ModEvent` 的提示类型改用 `EnumUtils.FromString`（支持小写与数字序号）。
+13. `MyResourceItem` 恢复向详情页传递 `TargetInstance` / `TargetLoader` 与已展开卡片标题；为此在 `PageDownloadLeft` 新增 `GetResourcePage`。
+14. `FormMain.PageChange` 恢复左侧导航与标题栏勾选同步；`CheckNavItem` 统一处理 `MyListItem` / `MyRadioButton`。
+15. `PageChangeActual` 的切换动画期间请求改为**排队**（原版无重入拦截），动画结束后执行；「版本设置 → Mod 管理 → 选择版本」恢复可用。
+16. `TriggerPageBack` 恢复「下载安装选择页先退出选择」。
+17. 弹窗期间吞掉其它按键；恢复按键自动重复过滤（自行维护按下键集合）。
+18. F12 / 功能隐藏变更后立即刷新「版本选择/版本设置/启动」入口按钮。
+19. 拖入无法识别的文件时恢复「PCL 无法确定适合的操作……」提示。
+20. `MyScrollViewer` 每格滚动距离 50 → 120px（与 WPF 的 120 对齐）。
+21. `MyTextBox` 恢复「仅校验通过且文本变化才写设置」，避免非法值入库。
+22. `MyLoading` 错误文案改用 `GetDisplay(False)`（展开内层异常与建议）；只响应左键。
+23. `MySlider` 恢复「按下只记录拖动，不立即跳值」。
+24. `MyExtraButton` 右键不再触发自定义事件。
+25. `MyListItem` 恢复 `Info` 换行直接拼接、悬停缩放回弹 1.2× 时长。
+26. `MyRadioBox` 恢复悬停时文字变蓝（离开时动画回 `ColorBrush1`）。
+27. `ModLaunch` 恢复 `McInstanceSelected <> CurrentLaunchOptions.Instance`（值比较）。
+28. `PageLaunchLeft.RefreshButtonsUI` 恢复「列表加载中显示正在加载」。
+29. `ModJava` 移除自加的「MC ≤ 1.12.2 必须 Java < 9」硬约束（见下方注意事项）。
+30. `ModNet` HTTP 缓存写入不再要求 `Content-Length == 解压后长度`（压缩响应此前永不缓存）。
+31. `ModJava` Zulu 下载补上大小/`sha256_hash` 校验。
 
----
+## 二、保留的差异（判定为有意为之或平台必需）
 
-## 二、高优先级待修
+| 项 | 原因 |
+|---|---|
+| `MyTextBox` 错误提示条高度 24（原版 21） | Avalonia 行高更高，21 会裁掉文字底部（已有测试守护） |
+| `os.arch` 严格白名单 | 修正 arm64 误匹配 x86_64 库 |
+| 统一通行证 / Authlib 的「已登录」判定放宽、服务器地址回退缓存 | 修掉切版本后静默重登失败的问题 |
+| `McInstance` 配置缓存按路径共享 | 修掉「页面刚设置的 Java 启动时读不到」 |
+| `MyRadioBox` 互斥按设置键分组 | 修掉同容器多组单选互相取消 |
+| 设置页「自动更新 / 公告」入口移除 | 移植版没有对应的上游更新源 |
+| 愚人节「逃跑按钮」动画（`TimerFool`） | 需要 1ms 高频时钟，彩蛋价值低 |
+| Windows 显卡首选项失败后以管理员重启重试 | 需要新增 `--gpu` 重启参数链路 |
 
-| # | 问题 | 位置 | 影响 |
-|---|---|---|---|
-| 3 | 「已存在文件查找」丢掉了用户全部 MC 文件夹，只剩 `%APPDATA%\.minecraft` | `ModNet.vb:1688`（原版 `:1451` 有 `Folders.AddRange(McFolderList…)`） | 安装版本/整合包时无法复用用户已有文件，重复下载；Linux/macOS 上 `Paths.AppData` 是 `~/.config`，该逻辑**完全失效** |
-| 4 | `ModeDebug` 硬编码 `False`，设置项与 UI 仍在 | `ModBase.vb:252` | 调试模式勾选无效：Trace 日志不落盘、主页日志面板永不显示、错误提示降级为 Toast |
-| 5 | `AniSpeed` 硬编码 `1.0`，`SystemDebugAnim` 滑块仍在 | `ModAnimation.vb:14` | 动画速度设置完全无效（含「拉到 30 关闭动画」） |
-| 6 | `LoaderTaskbarProgressRefresh` 无调用者 | `ModLoader.vb:676`（原版由 `TimerMain` 每 50ms 调用） | 右下角下载按钮的环形进度永远不显示；已完成任务不再周期移除 |
-| 7 | 资源详情页不再传递目标版本/加载器/已展开卡片 | `MyResourceItem.axaml.vb:108-131` | 从下载页点开资源时详情页缺少「所选版本」卡片与自动跳转，已展开卡片状态丢失 |
-| 8 | `PageChangeActual` 新增 `If IsChangingPage Then Return` | `FormMain.axaml.vb:241` | 切换动画 ~140ms 内的跳转被静默丢弃：「版本设置 → Mod 管理 → 选择版本」按钮失效；快速连点导航丢跳转 |
-| 9 | 程序化切换子页面时左侧导航选中项不同步 | `FormMain.axaml.vb:231`（原版 `:1352` 有 `SetChecked`） | 「下载 Mod」后左侧仍高亮「安装」，再点「安装」无反应；设置页同理 |
+## 三、注意事项
 
----
-
-## 三、中优先级
-
-| # | 问题 | 位置 |
-|---|---|---|
-| 10 | `PathTemp` 忽略 `SystemSystemCache` 设置（缓存目录设置无效） | `ModBase.vb:47` |
-| 11 | 「下载限速」「跳过 SSL 校验」的 `OnChanged` 被删，需重启或彻底无效 | `Settings.vb:130/135` |
-| 12 | `TriggerPageBack` 丢失「下载安装选择页」退出逻辑（Esc/侧键直接离开下载页） | `FormMain.axaml.vb:1069` |
-| 13 | 弹窗打开时侧键仍可返回，F11/F12/F5 仍生效（原版全部吞掉） | `FormMain.axaml.vb:1183`、`:1110-1132` |
-| 14 | 按键无重复守卫（长按 Esc 连续退栈、长按 F11 反复重扫版本） | `FormMain.axaml.vb:1109` |
-| 15 | `{login}` 用 `Case "Ms"` 匹配，但实际类型字符串是 `"Microsoft"`，正版登录时占位符不替换 | `ModHelp.vb:292-301` |
-| 16 | 滚轮每格滚动 50px（原版 120px） | `MyScrollViewer.vb:39` |
-| 17 | 设置文本框失焦无条件保存，未通过校验的值也会写入设置 | `MyTextBox.vb:273-278` |
-| 18 | F12 / 功能隐藏变更后入口按钮不立即刷新 | `PageSetupUI.axaml.vb:396-440` |
-| 19 | 新增「MC ≤ 1.12.2 必须 Java < 9」约束（原版无此上限） | `ModJava.vb:234` |
-| 20 | 自建 HTTP 缓存写入条件对压缩响应恒不成立，缓存层基本失效 | `ModNet.vb:405-414` |
-
----
-
-## 四、低优先级
-
-- `{cave}` 占位符与「回声洞」预设缺失（`ModHelp.vb:308`）
-- `MyLoading` 错误提示退化为 `Ex.Message`（丢失内层原因与建议）；点击对任意鼠标键都触发
-- `MySlider` 按下即跳值（原版需拖动）
-- `MyExtraButton` 右键也会触发自定义事件
-- `MyListItem`：`Info` 换行改为空格拼接；悬停回弹时长 0.9× 而非 1.2×
-- `MyRadioBox` 悬停时文字不再变蓝；互斥范围改为按设置键分组
-- `MyTextBox` 错误提示条高度 21 → 24
-- 剪贴板写入不再重试（原版 4 次）
-- 任务临时目录不再在启动时清理
-- 愚人节「逃跑按钮」动画（`TimerFool`）缺失，相关状态与提示仍在
-- 启动按钮不再因列表加载中进入「正在加载」态
-- 拖入无法识别的文件时缺少「无法确定适合的操作」提示
-- Zulu Java 包下载无大小/哈希校验，且每次删除目录重解压
-- Windows 显卡首选项写入失败后不再以管理员权限重启重试
-- `os.arch` 判定改为严格白名单（原版非 x86 且不含 arm 即通过）
-
----
-
-## 五、判定为「有意为之」的差异（不算缺陷，但与原版不同）
-
-- 统一通行证 / Authlib 的「已登录」判定放宽（`CacheNideName` 参与判定、回退缓存服务器地址）
-- Authlib 服务器缓存不再随版本切换重置
-- `McInstance` 配置缓存改为按路径共享（修掉页面设置读不到的旧问题）
-- `MyRadioBox` 互斥按设置键分组
-- 设置页「自动更新 / 公告」整块入口移除
-- `os.arch` 严格白名单
+移除「MC ≤ 1.12.2 必须 Java < 9」后，与原版一致：只有 Java 17/21 的机器上启动 1.7.10/1.8.9/1.12.2 会按原版逻辑选中较新的 Java，LWJGL 2 可能加载失败。若希望保留这条平台修正（Linux 上尤其有用），可以在 `ModJava` 里恢复该约束——这是**唯一**本次为对齐原版而可能降低可用性的改动，需要你确认。
