@@ -1664,7 +1664,8 @@ OnLoaded:
                 Return False
         End Select
     End Function
-    Private OSVersion As String = Environment.OSVersion.VersionString
+    '规则里的 os.version 形如 "^10\\."，必须是 major.minor.build.revision，不能带 "Microsoft Windows NT " 前缀
+    Private OSVersion As String = Environment.OSVersion.Version.ToString()
 
     ''' <summary>
     ''' 当前平台在 Rules 与 Natives 列表中使用的名称。

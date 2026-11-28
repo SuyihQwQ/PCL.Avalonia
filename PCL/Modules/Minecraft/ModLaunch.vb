@@ -1838,8 +1838,10 @@ NextInstance:
     Private Sub McLaunchNatives(Loader As LoaderTask(Of Integer, Integer))
 
         '创建文件夹
-        'Target 必须与 DirectoryUtils.EnumerateFiles 返回的路径格式一致，否则删除多余文件时会把刚解压的文件全部删掉
-        Dim Target As String = PathUtils.ForApi(GetNativesFolder())
+        'Target 必须与 DirectoryUtils.EnumerateFiles 返回的路径格式一致（不带 \\?\ 前缀、分隔符为平台格式），
+        '否则删除多余文件时会把刚解压的文件全部删掉；同时必须保留结尾分隔符，
+        '否则文件会被写到 Natives 文件夹外面（PathUtils.ForApi 在 Windows 上会去掉结尾分隔符）
+        Dim Target As String = PathUtils.AddSlashSuffix(PathUtils.RemoveExtendedPrefix(PathUtils.ForApi(GetNativesFolder())))
         DirectoryUtils.Create(Target)
 
         '解压文件
