@@ -26,6 +26,8 @@ public class AppSmokeTests {
     public void App_loads_with_resources() {
         Assert.IsType<global::PCL.App>(Application.Current);
         Assert.NotNull(Application.Current!.FindResource("PCLFont"));
+        // macOS 菜单栏与任务栏显示的应用名，默认值是 “Avalonia Application”
+        Assert.Equal("PCL.Avalonia", Application.Current.Name);
     }
 
     [Fact]
