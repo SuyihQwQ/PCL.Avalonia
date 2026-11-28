@@ -144,7 +144,11 @@ Public Class MySkin
         Try
             '检查文件存在
             Address = Loader.Output
-            If String.IsNullOrEmpty(Address) Then Throw New Exception("皮肤加载器 " & Loader.Name & " 没有输出")
+            If String.IsNullOrEmpty(Address) Then
+                '加载器没有输出时退回默认皮肤，避免头像一直停在“加载中”
+                Logger.Warn($"皮肤加载器 {Loader.Name} 没有输出，改用默认皮肤")
+                Address = PathImage & "Skins/Steve.png"
+            End If
             If Not Address.StartsWithF(PathImage) AndAlso Not FileUtils.Exists(Address) Then Throw New FileNotFoundException("皮肤文件未找到", Address)
             '加载
             Dim Image As MyBitmap
