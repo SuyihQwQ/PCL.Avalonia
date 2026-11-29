@@ -12,10 +12,11 @@
 
 - **正式支持**：Windows、Linux（Wayland / X11）。**实验性支持**：macOS（可构建运行）、BSD（仅源码级，无官方 .NET/Avalonia 运行时包）。
 - 平台识别与能力开关集中在 `PCL/Modules/Base/ModPlatform.vb`：`IsWindows` / `IsLinux` / `IsMacOS` / `IsBSD`、`PlatformName`、`MinecraftOsName`（BSD 复用 `linux`）、`UserConfigHome`，以及 `SupportsRamOptimize` / `SupportsJavaLaunchWrapper` / `SupportsGpuPreference` / `CanCustomizeTheme`。新增平台相关功能时优先用这些属性，不要在页面里散写 `OperatingSystem.IsXxx`。
-- 路径布局：**数据与游戏文件夹都在家目录**，不再放在可执行文件旁（`GetWritableBasePath()` 默认返回 `ModPlatform.HomePath`）。
-  - 数据文件夹 `~/PCL.Avalonia/`，默认游戏文件夹 `~/.minecraft/`（Windows 为 `%USERPROFILE%` 下同名目录）。
-  - 非 Windows 的 `Registry.ini` 就在数据文件夹内（`PathConfigFolder` = `PathData`），Windows 仍用注册表。
-  - 已移除 `--working-dir` 参数；`ModBase.WorkingDirectoryOverride` 仅供测试使用。`GetLegacyBasePath()` 仅用于迁移旧便携布局（数据文件夹自动搬迁，旧 `.minecraft` 在家目录不存在时继续沿用）。
+- 路径布局：数据目录有**系统 / 便携 / 自定义**三种模式，由共享的 `PathConfig.ini`（`ModDataPath.SharedRoot` 下，键为可执行文件完整路径）决定，见 `PCL/Modules/Base/ModDataPath.vb`。
+  - 系统模式 `~/PCL.Avalonia/`、便携模式为程序旁（macOS 为 `.app` 父目录）、自定义模式为指定目录；目标不可写时回退系统模式。
+  - 首次运行无记录时：程序旁已有 `PCL.Avalonia/` → 便携模式；否则 `Program.AskStartupChoice` 弹窗询问（Windows MessageBox / zenity / kdialog / osascript）。
+  - **账号等 `Sources.Registry` 设置写在共享配置目录的 `Registry.ini`**（`PathConfigFolder` = `ModDataPath.SharedRoot`），所有实例共用登录状态；`Setup.ini` 与界面偏好跟随各数据目录。
+  - 已移除 `--working-dir` 参数与全部旧版布局迁移逻辑（不再兼容 exe 旁的旧数据目录搬迁）；`ModBase.WorkingDirectoryOverride` 仅供测试使用。
   - 测试通过 `PCL.Tests/TestBootstrap.cs` 的 `[ModuleInitializer]` 把工作目录指向临时目录，**不要在测试里读写真实 `~/PCL.Avalonia` 或 `~/.minecraft`**。
 - BSD：`Program.BuildAvaloniaApp` 显式使用 Avalonia X11 后端；Azul Zulu 自动下载禁用；Java 搜索 `/usr/local/openjdk*`、`/usr/local/*jdk*`、`/usr/pkg/java` 等；系统信息走 `sysctl`（CPU/内存/运行时间/桌面环境）。macOS：Avalonia 原生后端、`osascript` 错误提示、Java 搜索 `/Library/Java/...` 与 Homebrew/MacPorts、`sysctl`/`system_profiler` 系统信息。
 - 游戏窗口检测（`ModWatcher`）：Windows 用 user32；macOS 用 `PCL.Compat/MacWindowHelper.cs`（CoreGraphics `CGWindowListCopyWindowInfo`，只读所属进程与窗口层级，不需要屏幕录制权限）；其他平台用 X11（含 XWayland）。都不可用时退回日志进度与运行时长，发布时间未知的远古版本在 30 秒后兜底。

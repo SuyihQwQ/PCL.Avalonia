@@ -37,8 +37,8 @@ public class PortablePathTests {
         Assert.StartsWith(home, global::PCL.ModPlatform.DefaultMinecraftRoot);
         Assert.EndsWith("PCL.Avalonia" + System.IO.Path.DirectorySeparatorChar, global::PCL.ModPlatform.DefaultDataRoot);
         Assert.EndsWith(".minecraft" + System.IO.Path.DirectorySeparatorChar, global::PCL.ModPlatform.DefaultMinecraftRoot);
-        // 可执行文件目录不再作为默认位置
-        Assert.NotEqual(global::PCL.ModPlatform.DefaultDataRoot, global::PCL.ModBase.GetLegacyPathData());
+        // 系统模式的数据目录固定在家目录，便携模式由 PathConfig.ini 决定
+        Assert.Equal(global::PCL.ModPlatform.DefaultDataRoot, global::PCL.ModDataPath.SystemDataPath);
     }
 
     [Fact]

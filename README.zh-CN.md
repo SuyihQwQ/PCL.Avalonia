@@ -96,7 +96,17 @@ dotnet publish PCL/PCL.vbproj -c Release -r osx-x64 --self-contained true \
 - 设置：非 Windows 为 `~/PCL.Avalonia/Registry.ini`，Windows 为注册表 `HKCU\Software\PCL.Avalonia`
 - 临时文件：系统临时目录下的 `PCL/`
 
-启动器不再提供自定义数据目录的命令行参数。从旧版便携布局升级时，程序目录旁的 `PCL.Avalonia/` 会自动迁移到家目录；若家目录下还没有 `.minecraft` 而程序旁已有，则继续沿用旧游戏文件夹，避免找不到存档。
+数据目录有三种模式，记录在所有实例共用的 `PathConfig.ini` 里（Windows 为 `%APPDATA%\PCL.Avalonia\`，其他平台为 `~/.config/PCL.Avalonia/`），以可执行文件完整路径为键：
+
+| 模式 | 数据目录 |
+| --- | --- |
+| 系统模式 | `~/PCL.Avalonia/`（Windows 为 `%USERPROFILE%\PCL.Avalonia\`） |
+| 便携模式 | 程序所在文件夹旁的 `PCL.Avalonia/`（macOS 为 `.app` 的父目录） |
+| 自定义模式 | 自行填写的目录 |
+
+首次运行且 `PathConfig.ini` 中没有本实例记录时：程序旁已有 `PCL.Avalonia/` 则直接使用便携模式，否则弹窗询问使用系统模式还是便携模式。可在「设置 → 系统 → 数据目录」中修改，重启后生效。目标目录不可写时会自动回退到系统模式并记录日志。
+
+账号等设置（原版写入注册表的那部分）保存在共享配置目录的 `Registry.ini` 中，**所有实例共用同一个登录状态**；界面偏好等则跟随各自的数据目录。
 
 界面语言默认跟随系统，目前提供简体中文与英文。稳定版需先登录微软正版账号，快照版不强制。
 

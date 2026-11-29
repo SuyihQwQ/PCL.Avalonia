@@ -96,7 +96,17 @@ The launcher no longer writes data next to the executable (macOS `.app` bundles,
 - Settings: `~/PCL.Avalonia/Registry.ini` on non-Windows, `HKCU\Software\PCL.Avalonia` on Windows
 - Temporary files: `PCL/` under the system temp directory
 
-The launcher no longer offers a command-line option to relocate the data directory. When upgrading from the old portable layout, an exe-adjacent `PCL.Avalonia/` is migrated to the home directory automatically; if `~/.minecraft` does not exist yet but the old exe-adjacent one does, the old game folder is kept so existing saves stay visible.
+The data folder has three modes, recorded in a shared `PathConfig.ini` (under `%APPDATA%\PCL.Avalonia\` on Windows, `~/.config/PCL.Avalonia/` elsewhere) keyed by the full executable path:
+
+| Mode | Data folder |
+| --- | --- |
+| System | `~/PCL.Avalonia/` (`%USERPROFILE%\PCL.Avalonia\` on Windows) |
+| Portable | `PCL.Avalonia/` next to the program (parent of the `.app` on macOS) |
+| Custom | a folder of your choice |
+
+On first run without an entry: if a `PCL.Avalonia/` folder already exists next to the program, portable mode is used; otherwise the launcher asks whether to use system or portable mode. Change it in Settings → System → Data folder (restart required). An unwritable target falls back to system mode with a log entry.
+
+Account settings (the part upstream stores in the registry) live in the shared `Registry.ini`, so **all instances share one login**; UI preferences follow each data folder.
 
 The UI language follows the system language by default; Simplified Chinese and English are available. Stable builds require a genuine Microsoft account login first; snapshot builds do not.
 

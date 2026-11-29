@@ -69,47 +69,11 @@ Public Module ModBase
         Return ModPlatform.HomePath
     End Function
     ''' <summary>
-    ''' 旧版（便携布局）的基础目录：AppImage 所在目录或程序目录。
-    ''' 仅用于把旧数据迁移到家目录，不再作为默认写入位置。
-    ''' </summary>
-    Public Function GetLegacyBasePath() As String
-        Dim AppImage = Environment.GetEnvironmentVariable("APPIMAGE")
-        If Not String.IsNullOrEmpty(AppImage) Then
-            Dim Folder = Path.GetDirectoryName(AppImage)
-            If Not String.IsNullOrWhiteSpace(Folder) Then Return PathUtils.AddSlashSuffix(Folder)
-        End If
-        Return Paths.Base
-    End Function
-    ''' <summary>
     ''' 获取默认的数据文件夹路径，以 \ 结尾。
     ''' </summary>
     Public Function GetDefaultPathData() As String
         Return PathUtils.AddSlashSuffix(Path.Combine(GetWritableBasePath(), "PCL.Avalonia"))
     End Function
-    ''' <summary>
-    ''' 旧版便携布局的数据文件夹路径（程序或 AppImage 旁边），以 \ 结尾。
-    ''' </summary>
-    Public Function GetLegacyPathData() As String
-        Return PathUtils.AddSlashSuffix(Path.Combine(GetLegacyBasePath(), "PCL.Avalonia"))
-    End Function
-    ''' <summary>
-    ''' 把旧版便携布局的数据文件夹迁移到家目录。
-    ''' 仅在目标不存在、旧目录存在且不是同一目录时执行；迁移失败只记录日志，不影响启动。
-    ''' </summary>
-    Public Sub MigrateLegacyDataFolder(TargetFolder As String)
-        Try
-            If String.IsNullOrWhiteSpace(TargetFolder) Then Return
-            If DirectoryUtils.Exists(TargetFolder) Then Return
-            Dim Legacy As String = GetLegacyPathData()
-            If PathUtils.IsSame(Legacy, TargetFolder) Then Return
-            If Not DirectoryUtils.Exists(Legacy) Then Return
-            DirectoryUtils.Create(IO.Path.GetDirectoryName(TargetFolder.TrimEnd("\"c, "/"c)))
-            Logger.Info($"检测到旧版便携数据文件夹，正在迁移到家目录：{Legacy} → {TargetFolder}")
-            DirectoryUtils.Move(Legacy, TargetFolder)
-        Catch ex As Exception
-            Logger.Warn(ex, "迁移旧版数据文件夹失败，将继续使用新位置")
-        End Try
-    End Sub
     ''' <summary>
     ''' 是否允许在稳定版中跳过“必须登录正版账号”的强制校验。
     ''' 在数据文件夹的 Setup.ini 中写入 IReallyNeedOffline:True 即可开启；
@@ -141,16 +105,6 @@ Public Module ModBase
         End Get
     End Property
     ''' <summary>
-    ''' 旧版非 Windows 配置文件夹（XDG 配置目录下的 PCL.Avalonia/），仅用于迁移 Registry.ini。
-    ''' </summary>
-    Public ReadOnly Property LegacyPathConfigFolder As String
-        Get
-            Dim Root As String = ModPlatform.UserConfigHome
-            If String.IsNullOrWhiteSpace(Root) Then Return Nothing
-            Return PathUtils.AddSlashSuffix(Path.Combine(Root, "PCL.Avalonia"))
-        End Get
-    End Property
-    ''' <summary>
     ''' 非 Windows 下替代注册表的配置文件路径。
     ''' </summary>
     Public ReadOnly Property PathRegistryIni As String
@@ -159,34 +113,11 @@ Public Module ModBase
         End Get
     End Property
     ''' <summary>
-    ''' 把旧版本放在数据文件夹里的 Registry.ini 迁移到共享配置目录。
-    ''' 仅在目标不存在、旧文件存在时复制，保留旧文件以防回滚。
-    ''' </summary>
-    Public Sub MigrateRegistryToShared(SourceDataFolder As String)
-        Try
-            If OperatingSystem.IsWindows() Then Return
-            If String.IsNullOrWhiteSpace(SourceDataFolder) Then Return
-            Dim TargetFolder As String = ModDataPath.SharedRoot
-            Dim Target As String = Path.Combine(TargetFolder, "Registry.ini")
-            If FileUtils.Exists(Target) Then Return
-            Dim Legacy As String = Path.Combine(SourceDataFolder, "Registry.ini")
-            If Not FileUtils.Exists(Legacy) Then Return
-            DirectoryUtils.Create(TargetFolder)
-            FileUtils.Copy(Legacy, Target)
-            Logger.Info($"已将配置迁移到共享目录（账号等设置跨实例共用）：{Legacy} → {Target}")
-        Catch ex As Exception
-            Logger.Warn(ex, "迁移配置文件到共享目录失败")
-        End Try
-    End Sub
-
-    ''' <summary>
     ''' 创建数据文件夹并检查写入权限；无权限时抛出异常。
     ''' </summary>
     Public Sub EnsureDataPath()
         Dim Folder As String = GetDefaultPathData()
-        MigrateLegacyDataFolder(Folder)
         '账号等共享设置放在用户配置目录，跨实例共用（与原版注册表语义一致）
-        MigrateRegistryToShared(Folder)
         DirectoryUtils.Create(ModDataPath.SharedRoot)
         DirectoryUtils.Create(Path.Combine(Folder, "Pictures"))
         DirectoryUtils.Create(Path.Combine(Folder, "Musics"))
