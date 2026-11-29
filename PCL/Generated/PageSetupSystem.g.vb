@@ -38,6 +38,7 @@ Namespace Global.PCL
         Friend WithEvents BtnSystemSettingExp As PCL.MyButton
         Friend WithEvents BtnSystemSettingImp As PCL.MyButton
         Friend WithEvents CardNetProxy As PCL.MyCard
+        Friend WithEvents PanNetProxy As Avalonia.Controls.StackPanel
         Friend WithEvents RadioNetProxySystem As PCL.MyRadioBox
         Friend WithEvents RadioNetProxyNone As PCL.MyRadioBox
         Friend WithEvents RadioNetProxySocks5 As PCL.MyRadioBox
@@ -102,6 +103,8 @@ Namespace Global.PCL
             If BtnSystemSettingImp Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSystemSettingImp")
             CardNetProxy = FindControl(Of PCL.MyCard)("CardNetProxy")
             If CardNetProxy Is Nothing Then Throw New InvalidOperationException("找不到控件：CardNetProxy")
+            PanNetProxy = FindControl(Of Avalonia.Controls.StackPanel)("PanNetProxy")
+            If PanNetProxy Is Nothing Then Throw New InvalidOperationException("找不到控件：PanNetProxy")
             RadioNetProxySystem = FindControl(Of PCL.MyRadioBox)("RadioNetProxySystem")
             If RadioNetProxySystem Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioNetProxySystem")
             RadioNetProxyNone = FindControl(Of PCL.MyRadioBox)("RadioNetProxyNone")

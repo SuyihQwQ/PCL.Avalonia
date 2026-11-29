@@ -21,6 +21,8 @@ Public Class PageSetupSystem
         AniControlEnabled -= 1
 
         RefreshDataFolderPanel()
+        '网络代理卡片可折叠：折叠时只显示标题，展开后显示具体设置
+        CardNetProxy.SwapControl = PanNetProxy
         '代理类型变化时只在“SOCKS5/HTTP”下显示地址与认证输入框
         RefreshProxyPanel()
         For Each Radio In {RadioNetProxySystem, RadioNetProxyNone, RadioNetProxySocks5, RadioNetProxyHttp}

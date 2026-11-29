@@ -574,8 +574,22 @@ Public Class FormMain
     ''' 这里按滚动后的真实指针位置刷新一次，避免提示框一直停在原处。
     ''' </summary>
     Private Sub FormMain_PointerWheelChanged(sender As Object, e As PointerWheelEventArgs)
-        HideHoverTip()
-        ModHover.RefreshAfterScroll(Me, e.GetPosition(Me))
+        HideHoverTip(Immediate:=True)
+        Dim Pointer = e.GetPosition(Me)
+        LastMousePosition = Pointer
+        ModHover.RefreshAfterScroll(Me, Pointer)
+        '滚动时先收起悬停提示，但指针仍停在同一控件上：
+        '重新计时，停手约 100ms 后提示自动回来，不必再移动鼠标
+        Dim TipControl = FindToolTipControl(TryCast(Me.InputHitTest(Pointer), Visual))
+        If TipControl IsNot Nothing Then
+            HoverTipControl = TipControl
+            HoverTipObject = ToolTip.GetTip(TipControl)
+            HoverTipPointer = Pointer
+            If HoverTipObject IsNot Nothing Then
+                HoverTipTimer.Stop()
+                HoverTipTimer.Start()
+            End If
+        End If
     End Sub
 
     Private Sub ShowHoverTip()
@@ -616,10 +630,20 @@ Public Class FormMain
         Canvas.SetTop(BorderToolTip, Math.Clamp(Y, 8, Math.Max(8, Bounds.Height - Desired.Height - 8)))
     End Sub
 
-    Friend Sub HideHoverTip()
+    Friend Sub HideHoverTip(Optional Immediate As Boolean = False)
         HoverTipTimer.Stop()
         HoverTipControl = Nothing
         HoverTipObject = Nothing
+        If Immediate Then
+            '滚动等场景需要立刻收起：跳过淡出动画，否则动画结束回调会把刚重新显示的提示再关掉
+            AniStop("Form HoverTip")
+            HoverTipHiding = False
+            If BorderToolTip IsNot Nothing Then
+                BorderToolTip.Opacity = 0
+                BorderToolTip.IsVisible = False
+            End If
+            Return
+        End If
         If BorderToolTip Is Nothing OrElse Not BorderToolTip.IsVisible OrElse HoverTipHiding Then Return
         HoverTipHiding = True
         Dim Tip = BorderToolTip

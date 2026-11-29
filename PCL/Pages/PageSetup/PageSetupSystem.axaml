@@ -145,8 +145,8 @@
                     </Grid>
                 </Grid>
             </local:MyCard>
-            <local:MyCard x:Name="CardNetProxy" Margin="0,0,0,15" Title="{DynamicResource LangNetProxyTitle}">
-                <StackPanel Margin="25,40,25,20">
+            <local:MyCard x:Name="CardNetProxy" Margin="0,0,0,15" Title="{DynamicResource LangNetProxyTitle}" CanSwap="True" IsSwapped="True">
+                <StackPanel x:Name="PanNetProxy" Margin="25,40,25,20">
                     <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,10">
                         <TextBlock Text="{DynamicResource LangNetProxyMode}" VerticalAlignment="Center" Margin="0,0,20,0" />
                         <WrapPanel Grid.Column="1">

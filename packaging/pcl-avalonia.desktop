@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=PCL.Avalonia
+GenericName=Game Launcher
+GenericName[zh_CN]=游戏启动器
+Comment=An unofficial cross-platform version of the Plain Craft Launcher.
+Comment[zh_CN]=PCL的非官方跨平台版本。
+Exec=pcl-avalonia
+Icon=pcl-avalonia
+Terminal=false
+Categories=Game;
+StartupWMClass=PCL.Avalonia
