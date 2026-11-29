@@ -15,6 +15,7 @@ A third-party cross-platform port of [Plain Craft Launcher 2](https://github.com
 - Offline, Authlib-Injector, Nide and Microsoft login; skin management
 - Automatic Java detection and download (Azul Zulu), memory and JVM argument configuration
 - Network proxy (system / SOCKS5 / HTTP), bundled fonts, music player, themes and Chinese/English UI
+- Toolbox: system information card (fastfetch style), launch script export, Windows memory cleanup
 
 ## Clone and build
 
@@ -34,7 +35,7 @@ dotnet run --project PCL/PCL.vbproj
 - Requires the **.NET 10 SDK**; Linux needs a Wayland or X11 desktop, macOS uses the native backend
 - See "Platform notes" below for macOS / BSD build and runtime details
 - After changing an `x:Name` in `.axaml`, run `python3 tools/XamlGen/gen_fields.py` (Python 3 required)
-- Tests: `dotnet test PCL.Tests/PCL.Tests.csproj` (xunit.v3 + Avalonia.Headless, no display server needed)
+- Tests: `dotnet test PCL.Tests/PCL.Tests.csproj` (xunit.v3 + Avalonia.Headless, no display server needed, 311 cases)
 
 ## Publish self-contained builds
 
@@ -105,6 +106,8 @@ The UI language follows the system language by default; Simplified Chinese and E
 
 - Uses the fixed Totoro Blue theme per the PCL Repository Reasonable Use Guide; theme customization is disabled
 - Windows-only features are enabled: memory optimization, Java Launch Wrapper and system GPU preference
+- Toolbox → Utilities → Clean memory empties every process working set and the system file cache; without admin rights it relaunches itself elevated (same as upstream) and reports how much was freed
+- If writing the GPU preference fails, it also retries elevated and only warns when that fails too
 
 ### Linux
 
@@ -140,6 +143,11 @@ The UI language follows the system language by default; Simplified Chinese and E
 3. ConnectX-powered multiplayer support ([ConnectX](https://github.com/Corona-Studio/ConnectX))
 
 > Plans only; implementation has not started.
+
+## Debugging
+
+- Set `PCL_FORCE_APRIL=1` to trigger the April Fools easter egg (the launch button dodges the pointer) on any date, for testing
+- `ModeDebug` maps to Settings → System → Debug mode: enables Trace logging and the log panel on the launch page
 
 ## License and credits
 

@@ -15,6 +15,7 @@
 - 离线、Authlib-Injector、Nide 与微软正版登录，皮肤管理
 - Java 自动搜索与下载（Azul Zulu）、内存与 JVM 参数配置
 - 网络代理（系统代理 / SOCKS5 / HTTP）、内嵌字体、音乐播放器、主题与中英文界面
+- 百宝箱：系统信息卡片（fastfetch 风格）、启动脚本导出、Windows 内存清理
 
 ## 克隆与构建
 
@@ -34,7 +35,7 @@ dotnet run --project PCL/PCL.vbproj
 - 需要 **.NET 10 SDK**；Windows 无需额外依赖，Linux 需要 Wayland 或 X11 桌面，macOS 使用原生后端
 - macOS / BSD 的构建与运行说明见下文「平台说明」
 - 修改 `.axaml` 的 `x:Name` 后需运行 `python3 tools/XamlGen/gen_fields.py`（需要 Python 3）
-- 测试：`dotnet test PCL.Tests/PCL.Tests.csproj`（xunit.v3 + Avalonia.Headless，无需显示服务器）
+- 测试：`dotnet test PCL.Tests/PCL.Tests.csproj`（xunit.v3 + Avalonia.Headless，无需显示服务器，当前 311 个用例）
 
 ## 发布自包含版本
 
@@ -105,6 +106,8 @@ dotnet publish PCL/PCL.vbproj -c Release -r osx-x64 --self-contained true \
 
 - 按《PCL 存储库合理使用指南》固定龙猫蓝主题，禁用主题配色设置
 - 支持内存优化、Java Launch Wrapper、系统显卡首选项等 Windows 专属功能
+- 「百宝箱 → 实用工具 → 清理内存」会清空各进程工作集与系统文件缓存；没有管理员权限时会以管理员权限重启自身执行（与原版一致），完成后提示清理量
+- 显卡首选项写入失败时同样会尝试提权重试，失败才提示可能使用默认显卡
 
 ### Linux
 
@@ -140,6 +143,11 @@ dotnet publish PCL/PCL.vbproj -c Release -r osx-x64 --self-contained true \
 3. 添加由 [ConnectX](https://github.com/Corona-Studio/ConnectX) 提供的联机支持
 
 > 仅为规划，尚未开始实施。
+
+## 调试
+
+- 设置环境变量 `PCL_FORCE_APRIL=1` 可在任意日期触发愚人节彩蛋（启动按钮躲避鼠标），便于测试
+- `ModeDebug` 对应「设置 → 系统 → 调试模式」，开启后输出 Trace 日志并显示启动页日志面板
 
 ## 许可与致谢
 
