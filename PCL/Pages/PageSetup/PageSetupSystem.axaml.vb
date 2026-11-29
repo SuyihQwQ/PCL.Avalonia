@@ -122,9 +122,19 @@ Public Class PageSetupSystem
     Private Sub RefreshDataFolderPanel()
         Try
             Dim Entry = ModDataPath.ReadEntry()
+            '程序所在目录不可写时（例如安装在 /usr/bin）不能使用便携模式，直接禁用该选项
+            Dim PortableAvailable As Boolean = ModDataPath.IsWritable(ModDataPath.ExeBasePath)
+            RadioDataModePortable.IsEnabled = PortableAvailable
+            RadioDataModePortable.Opacity = If(PortableAvailable, 1, 0.45)
             AniControlEnabled += 1
             Select Case Entry.Mode
-                Case DataMode.Portable : RadioDataModePortable.SetChecked(True, False)
+                Case DataMode.Portable
+                    '记录是便携但目录已不可写（例如从可写位置移动到了 /usr/bin），显示为系统模式
+                    If PortableAvailable Then
+                        RadioDataModePortable.SetChecked(True, False)
+                    Else
+                        RadioDataModeSystem.SetChecked(True, False)
+                    End If
                 Case DataMode.Custom : RadioDataModeCustom.SetChecked(True, False)
                 Case Else : RadioDataModeSystem.SetChecked(True, False)
             End Select
@@ -154,6 +164,13 @@ Public Class PageSetupSystem
     Private Sub SaveDataFolderMode()
         Try
             If RadioDataModePortable.Checked Then
+                If Not ModDataPath.IsWritable(ModDataPath.ExeBasePath) Then
+                    Hint("程序所在目录不可写，无法使用便携模式", HintType.Red)
+                    AniControlEnabled += 1
+                    RadioDataModeSystem.SetChecked(True, True)
+                    AniControlEnabled -= 1
+                    Return
+                End If
                 ModDataPath.WriteEntry(DataMode.Portable)
             ElseIf RadioDataModeCustom.Checked Then
                 Dim Custom As String = If(TextDataFolderCustom.Text, "").Trim()

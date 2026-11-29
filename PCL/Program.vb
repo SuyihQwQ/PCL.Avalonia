@@ -17,6 +17,14 @@ Public Module Program
         Try
             Dim Resolved = ModDataPath.ResolveBasePath()
             If Resolved Is Nothing Then
+                '程序所在目录不可写时不可能便携，直接系统模式（包管理器安装场景）
+                If Not ModDataPath.IsWritable(ModDataPath.ExeBasePath) Then
+                    ModDataPath.WriteEntry(DataMode.System)
+                    Resolved = ModPlatform.HomePath
+                    Logger.Info($"程序所在目录不可写（{ModDataPath.ExeBasePath}），直接使用系统模式")
+                End If
+            End If
+            If Resolved Is Nothing Then
                 Dim UsePortable = AskStartupChoice(
                     "这是第一次运行 PCL.Avalonia。" & vbLf & vbLf &
                     "要把游戏数据、配置和日志保存在哪里？" & vbLf &

@@ -1,0 +1,6 @@
+# makepkg 产物不入库
+pkg/
+src/
+*.pkg.tar.*
+*.tar.xz
+*.tar.gz

@@ -1,0 +1,40 @@
+# Maintainer: Kyle Su <kylesu76@gmail.com>
+#
+# 说明：
+#   - 这是一个“预编译二进制”包：source 是 PCL.Avalonia 构建脚本产出的
+#     pcl-avalonia-<版本>-<架构>.tar.xz（内含 usr/bin/pcl-avalonia、桌面项、图标与许可文件）。
+#   - 安装到 /usr/bin 后目录不可写，启动器会自动使用“系统模式”，
+#     数据目录为 ~/PCL.Avalonia/，账号等共享设置位于 ~/.config/PCL.Avalonia/Registry.ini。
+#   - 可用 `updpkgsums` 在拿到正式 tarball 后刷新 sha256sums。
+
+pkgname=pcl-avalonia
+pkgver=14.2.3
+pkgrel=1
+pkgdesc='Plain Craft Launcher 2 的第三方跨平台移植版（Avalonia）'
+arch=('x86_64' 'aarch64')
+url='https://github.com/SuyihQwQ/PCL.Avalonia'
+license=('custom:PCL-Limited-Distribution' 'Apache-2.0')
+depends=('icu' 'fontconfig' 'freetype2' 'harfbuzz' 'libx11' 'libice' 'libsm' 'zlib' 'brotli')
+provides=('pcl-avalonia')
+conflicts=('pcl-avalonia-bin' 'pcl-avalonia-git')
+options=('!strip' '!debug')
+
+# 两个架构的载荷不同，分别声明（makepkg 只会取当前架构的那一组）
+source_x86_64=("${pkgname}-${pkgver}-x86_64.tar.xz")
+sha256sums_x86_64=('49dbab9d0bde25699c31bf7472e0891593a2425d7f742d29afd54a0d0dd2c991')
+source_aarch64=("${pkgname}-${pkgver}-aarch64.tar.xz")
+sha256sums_aarch64=('31dacf5563bd4470d632dac2783bd3d8f5b302a559b4ae3c761b712e41fdb620')
+
+package() {
+  install -dm755 "${pkgdir}/usr/bin"
+  install -m755 "${srcdir}/usr/bin/pcl-avalonia" "${pkgdir}/usr/bin/pcl-avalonia"
+
+  install -Dm644 "${srcdir}/usr/share/applications/pcl-avalonia.desktop" \
+    "${pkgdir}/usr/share/applications/pcl-avalonia.desktop"
+  install -Dm644 "${srcdir}/usr/share/icons/hicolor/256x256/apps/pcl-avalonia.png" \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/pcl-avalonia.png"
+
+  # 许可与第三方声明（PCL 有限分发许可要求随分发保留）
+  install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}"
+  cp -a "${srcdir}/usr/share/licenses/${pkgname}/." "${pkgdir}/usr/share/licenses/${pkgname}/"
+}
