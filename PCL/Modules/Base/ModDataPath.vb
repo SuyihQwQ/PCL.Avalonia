@@ -71,6 +71,20 @@ Public Module ModDataPath
     End Property
 
     ''' <summary>
+    ''' 记录用的键：启动器所在的文件夹（不含末尾分隔符）。
+    ''' 用文件夹而不是可执行文件路径，升级替换可执行文件后仍然沿用同一条记录。
+    ''' </summary>
+    Public ReadOnly Property EntryKey As String
+        Get
+            Try
+                Return ExeBasePath.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
+            Catch
+                Return ExeBasePath
+            End Try
+        End Get
+    End Property
+
+    ''' <summary>
     ''' 可执行文件旁边的基础目录（AppImage 为文件所在目录，macOS 为 .app 的父目录）。
     ''' </summary>
     Public ReadOnly Property ExeBasePath As String
@@ -134,7 +148,7 @@ Public Module ModDataPath
         Try
             Dim FileName As String = PathConfigFile
             If Not File.Exists(FileName) Then Return (DataMode.Undecided, Nothing)
-            Dim Key As String = EncodeKey(ExeIdentity)
+            Dim Key As String = EncodeKey(EntryKey)
             For Each Line In File.ReadLines(FileName)
                 Dim Trimmed = Line.Trim()
                 If Trimmed = "" OrElse Trimmed.StartsWith("#") Then Continue For
@@ -156,71 +170,7 @@ Public Module ModDataPath
         End Try
     End Function
 
-    ''' <summary>
-    ''' 读取 PathConfig.ini 中的全部记录（键为解码后的可执行文件路径）。
-    ''' </summary>
-    Public Function ReadAllEntries() As List(Of (ExePath As String, Mode As DataMode, CustomPath As String))
-        Dim Result As New List(Of (ExePath As String, Mode As DataMode, CustomPath As String))
-        Try
-            Dim FileName As String = PathConfigFile
-            If Not File.Exists(FileName) Then Return Result
-            For Each Line In File.ReadLines(FileName)
-                Dim Trimmed = Line.Trim()
-                If Trimmed = "" OrElse Trimmed.StartsWith("#") Then Continue For
-                Dim Index As Integer = Trimmed.IndexOf(":"c)
-                If Index <= 0 Then Continue For
-                Dim Key As String = Trimmed.Substring(0, Index)
-                Dim Value As String = Trimmed.Substring(Index + 1)
-                Dim Mode As DataMode = DataMode.Undecided
-                Dim CustomPath As String = Nothing
-                If Value.Equals("Portable", StringComparison.OrdinalIgnoreCase) Then
-                    Mode = DataMode.Portable
-                ElseIf Value.Equals("System", StringComparison.OrdinalIgnoreCase) Then
-                    Mode = DataMode.System
-                ElseIf Value.StartsWith("Custom:", StringComparison.OrdinalIgnoreCase) Then
-                    Mode = DataMode.Custom
-                    CustomPath = Value.Substring("Custom:".Length)
-                End If
-                If Mode = DataMode.Undecided Then Continue For
-                Result.Add((If(Key = "*", "*", DecodeKey(Key)), Mode, CustomPath))
-            Next
-        Catch ex As Exception
-            Logger.Warn(ex, "读取数据目录配置列表失败")
-        End Try
-        Return Result
-    End Function
-
-    ''' <summary>
-    ''' 写入一条默认记录（键为 *），供找不到本实例记录时兜底。
-    ''' </summary>
-    Public Sub WriteDefaultEntry(Mode As DataMode, Optional CustomPath As String = Nothing)
-        Try
-            Dim FileName As String = PathConfigFile
-            DirectoryUtils.Create(SharedRoot)
-            Dim Lines As New List(Of String)
-            If File.Exists(FileName) Then
-                For Each Line In File.ReadLines(FileName)
-                    Dim Trimmed = Line.Trim()
-                    If Trimmed = "" OrElse Trimmed.StartsWith("#") Then Continue For
-                    If Trimmed.StartsWith("*:", StringComparison.Ordinal) Then Continue For
-                    Lines.Add(Line)
-                Next
-            End If
-            Dim Value As String
-            Select Case Mode
-                Case DataMode.System : Value = "System"
-                Case DataMode.Portable : Value = "Portable"
-                Case DataMode.Custom : Value = "Custom:" & If(CustomPath, "")
-                Case Else : Return
-            End Select
-            Lines.Add("*:" & Value)
-            FileUtils.Write(FileName, String.Join(vbLf, Lines) & vbLf)
-        Catch ex As Exception
-            Logger.Warn(ex, "写入默认数据目录记录失败")
-        End Try
-    End Sub
-
-    ''' <summary>
+ ''' <summary>
     ''' 写入本实例的数据目录模式（覆盖同一可执行文件的旧记录）。
     ''' </summary>
     Public Sub WriteEntry(Mode As DataMode, Optional CustomPath As String = Nothing)
@@ -228,7 +178,7 @@ Public Module ModDataPath
             Dim FileName As String = PathConfigFile
             DirectoryUtils.Create(SharedRoot)
             Dim Lines As New List(Of String)
-            Dim Key As String = EncodeKey(ExeIdentity)
+            Dim Key As String = EncodeKey(EntryKey)
             If File.Exists(FileName) Then
                 For Each Line In File.ReadLines(FileName)
                     Dim Trimmed = Line.Trim()
@@ -247,7 +197,7 @@ Public Module ModDataPath
             End Select
             Lines.Add(Key & ":" & Value)
             FileUtils.Write(FileName, String.Join(vbLf, Lines) & vbLf)
-            Logger.Info($"已记录数据目录模式：{Mode}{If(Mode = DataMode.Custom, "（" & CustomPath & "）", "")}")
+            Logger.Info($"已记录数据目录模式：{Mode}{If(Mode = DataMode.Custom, " -> " & CustomPath, "")}（键：{EntryKey}）")
         Catch ex As Exception
             Logger.Warn(ex, "写入数据目录配置失败")
         End Try
@@ -275,7 +225,9 @@ Public Module ModDataPath
     End Function
 
     ''' <summary>
-    ''' 解析本次运行的数据基础目录。返回 Nothing 表示需要询问用户（首次启动且没有便携目录）。
+    ''' 解析本次运行的数据基础目录。返回 Nothing 表示需要询问用户。
+    ''' 流程：PathConfig 有本目录的记录则按记录；没有记录时，启动器所在文件夹旁已有
+    ''' PCL.Avalonia 就用便携模式；所在目录不可写则直接用系统模式；都不满足才返回 Nothing。
     ''' </summary>
     Public Function ResolveBasePath() As String
         Dim Entry = ReadEntry()
@@ -291,83 +243,22 @@ Public Module ModDataPath
                 Logger.Warn($"自定义目录不可写，回退到系统模式：{Entry.CustomPath}")
                 Return ModPlatform.HomePath
             Case Else
-                '没有本实例的记录：程序旁边已有数据文件夹就视为便携模式
+                '没有记录：启动器所在文件夹旁已有数据文件夹就视为便携模式
                 If DirectoryUtils.Exists(PortableDataPath) Then
                     WriteEntry(DataMode.Portable)
-                    Logger.Info("检测到程序旁已存在数据文件夹，使用便携模式")
+                    Logger.Info("检测到启动器所在文件夹旁已有数据文件夹，使用便携模式")
                     Return ExeBasePath
                 End If
-                '同一目录下的其它实例已有记录时直接沿用（应对符号链接/版本化路径导致的路径变化）
-                Dim Inherited = TryInheritFromSameDirectory()
-                If Inherited IsNot Nothing Then Return Inherited
-                '全局默认记录
-                Dim DefaultEntry = ReadAllEntries().FirstOrDefault(Function(e) e.ExePath = "*")
-                If DefaultEntry.Mode <> DataMode.Undecided Then
-                    Dim DefaultPath = ApplyMode(DefaultEntry.Mode, DefaultEntry.CustomPath, WriteBack:=True)
-                    If DefaultPath IsNot Nothing Then
-                        Logger.Info($"沿用默认数据目录记录：{DefaultEntry.Mode}")
-                        Return DefaultPath
-                    End If
-                End If
-                '程序所在目录不可写时不可能便携，直接系统模式，不再询问用户
+                '所在目录不可写时不可能便携，直接系统模式，不再询问
                 If Not IsWritable(ExeBasePath) Then
                     WriteEntry(DataMode.System)
-                    Logger.Info($"程序所在目录不可写（{ExeBasePath}），直接使用系统模式")
+                    Logger.Info($"启动器所在目录不可写（{ExeBasePath}），直接使用系统模式")
                     Return ModPlatform.HomePath
                 End If
                 Return Nothing
         End Select
     End Function
-
 #End Region
 
-
-    ''' <summary>
-    ''' 按给定模式得到实际目录；不可写时返回 Nothing。WriteBack 为 True 时把该模式写成本实例记录。
-    ''' </summary>
-    Private Function ApplyMode(Mode As DataMode, CustomPath As String, Optional WriteBack As Boolean = False) As String
-        Select Case Mode
-            Case DataMode.System
-                If WriteBack Then WriteEntry(DataMode.System)
-                Return ModPlatform.HomePath
-            Case DataMode.Portable
-                If Not IsWritable(ExeBasePath) Then Return Nothing
-                If WriteBack Then WriteEntry(DataMode.Portable)
-                Return ExeBasePath
-            Case DataMode.Custom
-                If String.IsNullOrWhiteSpace(CustomPath) OrElse Not IsWritable(CustomPath) Then Return Nothing
-                If WriteBack Then WriteEntry(DataMode.Custom, CustomPath)
-                Return PathUtils.AddSlashSuffix(CustomPath)
-            Case Else
-                Return Nothing
-        End Select
-    End Function
-
-    ''' <summary>
-    ''' 找不到本实例记录时，尝试沿用同一目录下其它实例的记录（升级换文件名/符号链接场景）。
-    ''' </summary>
-    Private Function TryInheritFromSameDirectory() As String
-        Try
-            Dim Folder As String = ExeBasePath
-            For Each Entry In ReadAllEntries()
-                If Entry.ExePath = "*" Then Continue For
-                Dim EntryFolder As String
-                Try
-                    EntryFolder = PathUtils.AddSlashSuffix(IO.Path.GetDirectoryName(Entry.ExePath))
-                Catch
-                    Continue For
-                End Try
-                If Not String.Equals(EntryFolder, Folder, StringComparison.Ordinal) Then Continue For
-                Dim Resolved = ApplyMode(Entry.Mode, Entry.CustomPath, WriteBack:=True)
-                If Resolved IsNot Nothing Then
-                    Logger.Info($"沿用同目录下其它实例的数据目录记录：{Entry.ExePath} → {Entry.Mode}")
-                    Return Resolved
-                End If
-            Next
-        Catch ex As Exception
-            Logger.Warn(ex, "沿用同目录数据目录记录失败")
-        End Try
-        Return Nothing
-    End Function
 
 End Module

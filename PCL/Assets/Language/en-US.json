@@ -2095,13 +2095,12 @@
   "LangNetProxyPassword": "Password",
   "LangNetProxyOptional": "Optional",
   "LangPageSetupSystemDataFolder": "Data folder",
-  "LangPageSetupSystemDataFolderSystem": "System (user folder)",
-  "LangPageSetupSystemDataFolderPortable": "Portable (next to the program)",
+  "LangPageSetupSystemDataFolderSystem": "System",
+  "LangPageSetupSystemDataFolderPortable": "Portable",
   "LangPageSetupSystemDataFolderCustom": "Custom",
   "LangPageSetupSystemDataFolderCustomHint": "Full path of the data folder",
-  "LangPageSetupSystemDataFolderTip": "Restart the launcher for changes to take effect. Account settings are shared between all instances.",
-  "LangPageSetupSystemDataFolderOpen": "Open data folder",
-  "LangPageSetupSystemDataFolderToolTip": "The data folder stores settings, logs and download caches. System: inside your user folder; Portable: next to the program; Custom: any writable folder. Restart the launcher for changes to take effect.",
-  "LangPageSetupSystemDataFolderPortableToolTip": "Portable keeps data next to the program so it travels with a USB drive or modpack. Unavailable when the program folder is not writable.",
-  "LangPageSetupSystemDataFolderCustomToolTip": "Custom mode points at any writable folder, e.g. another disk or a synced folder."
+  "LangPageSetupSystemDataFolderToolTip": "The data folder stores settings, logs and download caches. Restart the launcher for changes to take effect.",
+  "LangPageSetupSystemDataFolderPortableToolTip": "Data lives next to the launcher so it travels with a USB drive or modpack. Unavailable when that folder is not writable.",
+  "LangPageSetupSystemDataFolderCustomToolTip": "Point at any writable folder, for example another disk or a synced folder.",
+  "LangPageSetupSystemDataFolderSystemToolTip": "Data lives in your user folder, independent of where the launcher is installed. Best for system-wide installs."
 }

@@ -111,7 +111,7 @@
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderToolTip}" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
                             <local:MyRadioBox x:Name="RadioDataModeSystem" Text="{DynamicResource LangPageSetupSystemDataFolderSystem}"
-                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderToolTip}" />
+                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderSystemToolTip}" />
                             <local:MyRadioBox x:Name="RadioDataModePortable" Text="{DynamicResource LangPageSetupSystemDataFolderPortable}"
                                               ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderPortableToolTip}" />
                             <local:MyRadioBox x:Name="RadioDataModeCustom" Text="{DynamicResource LangPageSetupSystemDataFolderCustom}"

@@ -2095,13 +2095,12 @@
   "LangNetProxyPassword": "密码",
   "LangNetProxyOptional": "可选",
   "LangPageSetupSystemDataFolder": "数据目录",
-  "LangPageSetupSystemDataFolderSystem": "系统模式（用户目录）",
-  "LangPageSetupSystemDataFolderPortable": "便携模式（程序旁边）",
+  "LangPageSetupSystemDataFolderSystem": "系统模式",
+  "LangPageSetupSystemDataFolderPortable": "便携模式",
   "LangPageSetupSystemDataFolderCustom": "自定义",
   "LangPageSetupSystemDataFolderCustomHint": "填写数据目录的完整路径",
-  "LangPageSetupSystemDataFolderTip": "修改后需要重启启动器才能生效；账号等设置在所有实例之间共用。",
-  "LangPageSetupSystemDataFolderOpen": "打开数据目录",
-  "LangPageSetupSystemDataFolderToolTip": "数据目录用于保存配置、日志与下载缓存。系统模式：保存在用户目录；便携模式：保存在程序所在文件夹旁；自定义：指定任意可写目录。修改后需要重启启动器生效。",
-  "LangPageSetupSystemDataFolderPortableToolTip": "便携模式把数据放在程序旁边，方便随 U 盘或整合包一起携带；程序所在目录不可写时该选项不可用。",
-  "LangPageSetupSystemDataFolderCustomToolTip": "自定义模式可以指定任意可写目录，适合把数据放到其他磁盘或同步盘。"
+  "LangPageSetupSystemDataFolderToolTip": "数据目录用于保存配置、日志与下载缓存。修改后需要重启启动器生效。",
+  "LangPageSetupSystemDataFolderPortableToolTip": "数据保存在启动器所在文件夹旁，方便随 U 盘或整合包一起携带。启动器所在目录不可写时不可用。",
+  "LangPageSetupSystemDataFolderCustomToolTip": "指定任意可写目录，适合把数据放到其他磁盘或同步盘。",
+  "LangPageSetupSystemDataFolderSystemToolTip": "数据保存在用户目录，与启动器安装位置无关，适合安装到系统目录的情况。"
 }

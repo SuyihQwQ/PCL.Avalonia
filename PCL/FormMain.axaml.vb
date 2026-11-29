@@ -482,7 +482,8 @@ Public Class FormMain
     Private ShowAnimationScheduled As Boolean
 
     '自定义提示框：直接跟随鼠标绘制，避免系统 ToolTip 位置计算带来的偏移
-    Private HoverRefreshQueued As Boolean
+    Private HoverScrollTracking As Boolean
+    Private HoverScrollStable As Integer
     Private HoverTipControl As Control
     Private HoverTipObject As Object
     Private HoverTipPointer As Point
@@ -517,6 +518,7 @@ Public Class FormMain
 
     Private Sub FormMain_PointerMoved(sender As Object, e As PointerEventArgs)
         LastMousePosition = e.GetPosition(Me)
+        StopHoverScrollTracking()
         '拖动滑块等捕获指针的操作期间，指针移到其他控件也不显示悬停提示；
         '文本框、按钮等点击也会捕获指针，但这些场景下悬停提示应当保持（与原版一致）
         PointerCaptureActive = IsDragCapture(e.Pointer.Captured)
@@ -566,54 +568,74 @@ Public Class FormMain
     End Sub
 
     Private Sub FormMain_PointerExited(sender As Object, e As PointerEventArgs)
+        StopHoverScrollTracking()
         PointerCaptureActive = False
         HideHoverTip()
     End Sub
 
-    ''' <summary>
-    ''' 滚动滚轮时指针位置没有变化，悬停提示与悬停高亮不会自动失效，
-    ''' 这里按滚动后的真实指针位置刷新一次，避免提示框一直停在原处。
-    ''' </summary>
     Private Sub FormMain_PointerWheelChanged(sender As Object, e As PointerWheelEventArgs)
         LastMousePosition = e.GetPosition(Me)
-        '滚动会改变内容位置，指针的命中目标要等这一轮布局更新后才准确，
-        '因此延后到 Loaded 优先级统一刷新，并合并同一帧内的多次滚动
-        If HoverRefreshQueued Then Return
-        HoverRefreshQueued = True
-        Dispatcher.UIThread.Post(Sub()
-                                     HoverRefreshQueued = False
-                                     RefreshHoverAfterScroll()
-                                 End Sub, DispatcherPriority.Loaded)
+        ModHover.RefreshAfterScroll(Me, LastMousePosition)
+        '滚动可能带动画（MyScrollViewer 是平滑滚动），布局会连续变化，
+        '因此订阅 LayoutUpdated，在每一次布局更新后按新的命中结果刷新悬停提示，
+        '直到位置稳定下来；期间指针没动，不需要额外计时器
+        HoverScrollStable = 0
+        If Not HoverScrollTracking Then
+            HoverScrollTracking = True
+            AddHandler LayoutUpdated, AddressOf FormMain_LayoutUpdated
+        End If
+        RefreshHoverAfterScroll()
+    End Sub
+
+    Private Sub FormMain_LayoutUpdated(sender As Object, e As EventArgs)
+        If Not HoverScrollTracking Then Return
+        RefreshHoverAfterScroll()
     End Sub
 
     ''' <summary>
-    ''' 滚动后按新的命中结果刷新悬停提示：同一控件只跟随位置以免闪烁，
+    ''' 停止滚动期间的悬停跟踪。
+    ''' </summary>
+    Private Sub StopHoverScrollTracking()
+        HoverScrollStable = 0
+        If Not HoverScrollTracking Then Return
+        HoverScrollTracking = False
+        RemoveHandler LayoutUpdated, AddressOf FormMain_LayoutUpdated
+    End Sub
+
+    ''' <summary>
+    ''' 滚动后按当前命中结果刷新悬停提示：同一控件只跟随位置以免闪烁，
     ''' 换了控件或滚出提示区才收起并重新计时。
     ''' </summary>
     Private Sub RefreshHoverAfterScroll()
         Try
             Dim Pointer As Point = LastMousePosition
-            ModHover.RefreshAfterScroll(Me, Pointer)
             Dim TipControl = FindToolTipControl(TryCast(Me.InputHitTest(Pointer), Visual))
             If TipControl IsNot Nothing AndAlso TipControl Is HoverTipControl Then
                 HoverTipPointer = Pointer
                 If BorderToolTip.IsVisible Then PositionHoverTip(Pointer)
-                Return
+            Else
+                HideHoverTip(Immediate:=True)
+                If TipControl IsNot Nothing Then
+                    HoverTipControl = TipControl
+                    HoverTipObject = ToolTip.GetTip(TipControl)
+                    HoverTipPointer = Pointer
+                    If HoverTipObject IsNot Nothing Then
+                        HoverTipTimer.Stop()
+                        HoverTipTimer.Start()
+                    End If
+                End If
             End If
-            HideHoverTip(Immediate:=True)
-            If TipControl Is Nothing Then Return
-            HoverTipControl = TipControl
-            HoverTipObject = ToolTip.GetTip(TipControl)
-            HoverTipPointer = Pointer
-            If HoverTipObject IsNot Nothing Then
-                HoverTipTimer.Stop()
-                HoverTipTimer.Start()
+            '连续两次命中结果一致就认为滚动结束，停止跟踪，避免动画期间一直做命中测试
+            If TipControl Is HoverTipControl Then
+                HoverScrollStable += 1
+                If HoverScrollStable >= 3 Then StopHoverScrollTracking()
+            Else
+                HoverScrollStable = 0
             End If
         Catch ex As Exception
             Logger.Warn(ex, "滚动后刷新悬停提示失败")
         End Try
     End Sub
-
     Private Sub ShowHoverTip()
         HoverTipTimer.Stop()
         '计时器触发前可能已开始拖动或展开下拉菜单
@@ -682,6 +704,7 @@ Public Class FormMain
     End Sub
 
     Private Sub FormMain_Closed(sender As Object, e As EventArgs)
+        StopHoverScrollTracking()
         HoverTipTimer.Stop()
         AniStop("Form HoverTip")
         HoverTipHiding = False
