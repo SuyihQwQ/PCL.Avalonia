@@ -22,10 +22,10 @@ public class PortablePathTests {
     [Fact]
     public void Linux_registry_values_are_stored_in_user_config_folder() {
         if (OperatingSystem.IsWindows()) return;
-        // 非 Windows 下配置统一存放在数据文件夹内（家目录下的 PCL.Avalonia/）
-        Assert.Equal(global::PCL.ModBase.PathData, global::PCL.ModBase.PathConfigFolder);
-        Assert.Equal(System.IO.Path.Combine(global::PCL.ModBase.PathData, "Registry.ini"), global::PCL.ModBase.PathRegistryIni);
-        // 数据文件夹跟随可写基础目录（默认家目录，测试中被覆盖为临时目录）
+        // 账号等设置要与原版注册表语义一致：所有实例共用，因此放在用户配置目录而不是数据文件夹
+        Assert.Equal(global::PCL.ModDataPath.SharedRoot, global::PCL.ModBase.PathConfigFolder);
+        Assert.Equal(System.IO.Path.Combine(global::PCL.ModDataPath.SharedRoot, "Registry.ini"), global::PCL.ModBase.PathRegistryIni);
+        // 数据文件夹仍跟随可写基础目录（默认家目录，测试中被覆盖为临时目录）
         Assert.StartsWith(global::PCL.ModBase.GetWritableBasePath(), global::PCL.ModBase.PathData);
     }
 

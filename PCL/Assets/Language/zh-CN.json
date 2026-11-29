@@ -2093,5 +2093,12 @@
   "LangNetProxyPort": "端口",
   "LangNetProxyUsername": "用户名",
   "LangNetProxyPassword": "密码",
-  "LangNetProxyOptional": "可选"
+  "LangNetProxyOptional": "可选",
+  "LangPageSetupSystemDataFolder": "数据目录",
+  "LangPageSetupSystemDataFolderSystem": "系统模式（用户目录）",
+  "LangPageSetupSystemDataFolderPortable": "便携模式（程序旁边）",
+  "LangPageSetupSystemDataFolderCustom": "自定义",
+  "LangPageSetupSystemDataFolderCustomHint": "填写数据目录的完整路径",
+  "LangPageSetupSystemDataFolderTip": "修改后需要重启启动器才能生效；账号等设置在所有实例之间共用。",
+  "LangPageSetupSystemDataFolderOpen": "打开数据目录"
 }

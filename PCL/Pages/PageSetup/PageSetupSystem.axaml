@@ -6,6 +6,21 @@
     PanScroll="PanBack">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
+            <local:MyCard Margin="0,15" Title="{DynamicResource LangPageSetupSystemDataFolder}">
+                <StackPanel Margin="25,37,25,15" x:Name="PanDataFolder">
+                    <StackPanel Orientation="Horizontal" Spacing="18">
+                        <local:MyRadioBox x:Name="RadioDataModeSystem" Text="{DynamicResource LangPageSetupSystemDataFolderSystem}" />
+                        <local:MyRadioBox x:Name="RadioDataModePortable" Text="{DynamicResource LangPageSetupSystemDataFolderPortable}" />
+                        <local:MyRadioBox x:Name="RadioDataModeCustom" Text="{DynamicResource LangPageSetupSystemDataFolderCustom}" />
+                    </StackPanel>
+                    <Grid x:Name="PanDataFolderCustom" IsVisible="False" Margin="0,10,0,0" ColumnDefinitions="*,Auto">
+                        <local:MyTextBox x:Name="TextDataFolderCustom" HintText="{DynamicResource LangPageSetupSystemDataFolderCustomHint}" />
+                        <local:MyButton x:Name="BtnDataFolderBrowse" Grid.Column="1" Text="{DynamicResource LangPageSetupSystemDataFolderOpen}" Margin="8,0,0,0" Height="30" Padding="12,0" />
+                    </Grid>
+                    <TextBlock Text="{DynamicResource LangPageSetupSystemDataFolderTip}" Margin="0,10,0,0" FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+                    <local:MyButton x:Name="BtnDataFolderOpen" Text="{DynamicResource LangPageSetupSystemDataFolderOpen}" Margin="0,10,0,0" Height="30" Padding="12,0" HorizontalAlignment="Left" />
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard Margin="0,15" Title="{DynamicResource LangModMinecraftDialogNewVersionBtnDownload}">
                 <StackPanel Margin="25,37,25,15">
                     <Grid>

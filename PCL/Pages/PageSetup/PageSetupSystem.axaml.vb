@@ -20,6 +20,7 @@ Public Class PageSetupSystem
         SliderLoad()
         AniControlEnabled -= 1
 
+        RefreshDataFolderPanel()
         '代理类型变化时只在“SOCKS5/HTTP”下显示地址与认证输入框
         RefreshProxyPanel()
         For Each Radio In {RadioNetProxySystem, RadioNetProxyNone, RadioNetProxySocks5, RadioNetProxyHttp}
@@ -113,6 +114,78 @@ Public Class PageSetupSystem
         If PanNetProxyCustom Is Nothing Then Return
         Dim Type As Integer = Settings.Get(Of Integer)("NetProxyType")
         PanNetProxyCustom.IsVisible = Type >= 2
+    End Sub
+
+
+    '数据目录设置（不走 Settings，因为它是决定数据目录位置本身的前置配置）
+
+    Private Sub RefreshDataFolderPanel()
+        Try
+            Dim Entry = ModDataPath.ReadEntry()
+            AniControlEnabled += 1
+            Select Case Entry.Mode
+                Case DataMode.Portable : RadioDataModePortable.SetChecked(True, False)
+                Case DataMode.Custom : RadioDataModeCustom.SetChecked(True, False)
+                Case Else : RadioDataModeSystem.SetChecked(True, False)
+            End Select
+            TextDataFolderCustom.Text = If(Entry.Mode = DataMode.Custom, If(Entry.CustomPath, ""), ModDataPath.PortableDataPath)
+            PanDataFolderCustom.IsVisible = Entry.Mode = DataMode.Custom
+            AniControlEnabled -= 1
+        Catch ex As Exception
+            Logger.Warn(ex, "刷新数据目录设置失败")
+        End Try
+    End Sub
+
+    Private Sub RadioDataMode_Check(sender As Object, e As RouteEventArgs) Handles RadioDataModeSystem.Check, RadioDataModePortable.Check, RadioDataModeCustom.Check
+        If AniControlEnabled <> 0 Then Return
+        PanDataFolderCustom.IsVisible = RadioDataModeCustom.Checked
+        If RadioDataModeCustom.Checked Then
+            If String.IsNullOrWhiteSpace(TextDataFolderCustom.Text) Then TextDataFolderCustom.Text = PathData
+            Return '自定义路径在失焦或点击保存时再写入
+        End If
+        SaveDataFolderMode()
+    End Sub
+
+    Private Sub TextDataFolderCustom_Change(sender As Object, e As RoutedEventArgs)
+        If AniControlEnabled <> 0 OrElse Not RadioDataModeCustom.Checked Then Return
+        SaveDataFolderMode()
+    End Sub
+
+    Private Sub SaveDataFolderMode()
+        Try
+            If RadioDataModePortable.Checked Then
+                ModDataPath.WriteEntry(DataMode.Portable)
+            ElseIf RadioDataModeCustom.Checked Then
+                Dim Custom As String = If(TextDataFolderCustom.Text, "").Trim()
+                If Custom = "" Then Return
+                If Not IO.Path.IsPathRooted(Custom) Then
+                    Hint("自定义目录需要填写完整路径", HintType.Red)
+                    Return
+                End If
+                ModDataPath.WriteEntry(DataMode.Custom, Custom)
+            Else
+                ModDataPath.WriteEntry(DataMode.System)
+            End If
+            Hint("数据目录设置已保存，重启启动器后生效", HintType.Blue)
+        Catch ex As Exception
+            Logger.Warn(ex, "保存数据目录设置失败")
+            Hint("保存数据目录设置失败：" & ex.Message, HintType.Red)
+        End Try
+    End Sub
+
+    Private Sub BtnDataFolderOpen_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnDataFolderOpen.Click
+        OpenExplorer(PathData)
+    End Sub
+
+    Private Sub BtnDataFolderBrowse_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnDataFolderBrowse.Click
+        Try
+            Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, PathData).FirstOrDefault
+            If String.IsNullOrWhiteSpace(Selected) Then Return
+            TextDataFolderCustom.Text = Selected
+            RadioDataModeCustom.SetChecked(True, True)
+        Catch ex As Exception
+            Logger.Warn(ex, "选择数据目录失败")
+        End Try
     End Sub
 
 End Class

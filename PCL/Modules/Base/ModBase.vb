@@ -57,12 +57,15 @@ Public Module ModBase
     ''' </summary>
     Public WorkingDirectoryOverride As String = ""
     ''' <summary>
-    ''' 可写的基础目录：优先使用覆盖目录（测试用），其次为用户家目录。
-    ''' 可执行文件所在目录（含 AppImage 挂载目录、macOS .app 包内）不再作为默认位置，
-    ''' 避免只读安装路径导致的“没有对当前文件夹的权限”错误。
+    ''' 启动时解析出的基础目录（系统模式为家目录、便携模式为程序旁、自定义模式为用户指定目录）。
+    ''' </summary>
+    Friend BasePathResolved As String = ""
+    ''' <summary>
+    ''' 可写的基础目录：优先使用覆盖目录（测试用），其次为启动时解析的结果，最后回退家目录。
     ''' </summary>
     Public Function GetWritableBasePath() As String
         If Not String.IsNullOrWhiteSpace(WorkingDirectoryOverride) Then Return PathUtils.AddSlashSuffix(WorkingDirectoryOverride)
+        If Not String.IsNullOrWhiteSpace(BasePathResolved) Then Return PathUtils.AddSlashSuffix(BasePathResolved)
         Return ModPlatform.HomePath
     End Function
     ''' <summary>
@@ -132,8 +135,9 @@ Public Module ModBase
     ''' </summary>
     Public ReadOnly Property PathConfigFolder As String
         Get
-            '非 Windows 下配置统一放在数据文件夹内，避免设置分散在多个目录
-            Return PathData
+            '与原版注册表语义一致：这类设置（账号缓存等）在所有实例之间共享，
+            '因此放在用户配置目录而不是各实例自己的数据文件夹
+            Return ModDataPath.SharedRoot
         End Get
     End Property
     ''' <summary>
@@ -155,24 +159,23 @@ Public Module ModBase
         End Get
     End Property
     ''' <summary>
-    ''' 把旧版非 Windows 的 Registry.ini（XDG 配置目录）迁移到数据文件夹。
-    ''' 仅在目标文件不存在、旧文件存在时复制，保留旧文件以防回滚。
+    ''' 把旧版本放在数据文件夹里的 Registry.ini 迁移到共享配置目录。
+    ''' 仅在目标不存在、旧文件存在时复制，保留旧文件以防回滚。
     ''' </summary>
-    Public Sub MigrateLegacyRegistry(TargetFolder As String)
+    Public Sub MigrateRegistryToShared(SourceDataFolder As String)
         Try
             If OperatingSystem.IsWindows() Then Return
-            If String.IsNullOrWhiteSpace(TargetFolder) Then Return
+            If String.IsNullOrWhiteSpace(SourceDataFolder) Then Return
+            Dim TargetFolder As String = ModDataPath.SharedRoot
             Dim Target As String = Path.Combine(TargetFolder, "Registry.ini")
             If FileUtils.Exists(Target) Then Return
-            Dim LegacyFolder As String = LegacyPathConfigFolder
-            If String.IsNullOrWhiteSpace(LegacyFolder) Then Return
-            Dim Legacy As String = Path.Combine(LegacyFolder, "Registry.ini")
+            Dim Legacy As String = Path.Combine(SourceDataFolder, "Registry.ini")
             If Not FileUtils.Exists(Legacy) Then Return
             DirectoryUtils.Create(TargetFolder)
             FileUtils.Copy(Legacy, Target)
-            Logger.Info($"已将旧版配置文件迁移到数据文件夹：{Legacy} → {Target}")
+            Logger.Info($"已将配置迁移到共享目录（账号等设置跨实例共用）：{Legacy} → {Target}")
         Catch ex As Exception
-            Logger.Warn(ex, "迁移旧版配置文件失败")
+            Logger.Warn(ex, "迁移配置文件到共享目录失败")
         End Try
     End Sub
 
@@ -182,12 +185,32 @@ Public Module ModBase
     Public Sub EnsureDataPath()
         Dim Folder As String = GetDefaultPathData()
         MigrateLegacyDataFolder(Folder)
-        MigrateLegacyRegistry(Folder)
+        '账号等共享设置放在用户配置目录，跨实例共用（与原版注册表语义一致）
+        MigrateRegistryToShared(Folder)
+        DirectoryUtils.Create(ModDataPath.SharedRoot)
         DirectoryUtils.Create(Path.Combine(Folder, "Pictures"))
         DirectoryUtils.Create(Path.Combine(Folder, "Musics"))
         CheckPermissionWithException(Folder)
         PathData = Folder
+        Logger.Info($"当前数据目录：{Folder}（{DescribeDataMode()}）")
     End Sub
+
+    ''' <summary>
+    ''' 当前数据目录模式的描述文本，用于日志与设置页。
+    ''' </summary>
+    Public Function DescribeDataMode() As String
+        Try
+            Dim Entry = ModDataPath.ReadEntry()
+            Select Case Entry.Mode
+                Case DataMode.System : Return "系统模式"
+                Case DataMode.Portable : Return "便携模式"
+                Case DataMode.Custom : Return "自定义模式：" & Entry.CustomPath
+                Case Else : Return "未记录"
+            End Select
+        Catch
+            Return "未知"
+        End Try
+    End Function
     ''' <summary>
     ''' 读取注册表值；非 Windows 平台从用户配置目录下的 Registry.ini 读取。
     ''' </summary>

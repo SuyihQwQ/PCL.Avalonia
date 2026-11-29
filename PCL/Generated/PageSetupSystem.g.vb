@@ -16,6 +16,14 @@ Namespace Global.PCL
 
         Friend WithEvents PanBack As PCL.MyScrollViewer
         Friend WithEvents PanMain As Avalonia.Controls.StackPanel
+        Friend WithEvents PanDataFolder As Avalonia.Controls.StackPanel
+        Friend WithEvents RadioDataModeSystem As PCL.MyRadioBox
+        Friend WithEvents RadioDataModePortable As PCL.MyRadioBox
+        Friend WithEvents RadioDataModeCustom As PCL.MyRadioBox
+        Friend WithEvents PanDataFolderCustom As Avalonia.Controls.Grid
+        Friend WithEvents TextDataFolderCustom As PCL.MyTextBox
+        Friend WithEvents BtnDataFolderBrowse As PCL.MyButton
+        Friend WithEvents BtnDataFolderOpen As PCL.MyButton
         Friend WithEvents ComboDownloadSource As PCL.MyComboBox
         Friend WithEvents ComboDownloadVersion As PCL.MyComboBox
         Friend WithEvents SliderDownloadThread As PCL.MySlider
@@ -50,6 +58,22 @@ Namespace Global.PCL
             If PanBack Is Nothing Then Throw New InvalidOperationException("找不到控件：PanBack")
             PanMain = FindControl(Of Avalonia.Controls.StackPanel)("PanMain")
             If PanMain Is Nothing Then Throw New InvalidOperationException("找不到控件：PanMain")
+            PanDataFolder = FindControl(Of Avalonia.Controls.StackPanel)("PanDataFolder")
+            If PanDataFolder Is Nothing Then Throw New InvalidOperationException("找不到控件：PanDataFolder")
+            RadioDataModeSystem = FindControl(Of PCL.MyRadioBox)("RadioDataModeSystem")
+            If RadioDataModeSystem Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModeSystem")
+            RadioDataModePortable = FindControl(Of PCL.MyRadioBox)("RadioDataModePortable")
+            If RadioDataModePortable Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModePortable")
+            RadioDataModeCustom = FindControl(Of PCL.MyRadioBox)("RadioDataModeCustom")
+            If RadioDataModeCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModeCustom")
+            PanDataFolderCustom = FindControl(Of Avalonia.Controls.Grid)("PanDataFolderCustom")
+            If PanDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：PanDataFolderCustom")
+            TextDataFolderCustom = FindControl(Of PCL.MyTextBox)("TextDataFolderCustom")
+            If TextDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：TextDataFolderCustom")
+            BtnDataFolderBrowse = FindControl(Of PCL.MyButton)("BtnDataFolderBrowse")
+            If BtnDataFolderBrowse Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDataFolderBrowse")
+            BtnDataFolderOpen = FindControl(Of PCL.MyButton)("BtnDataFolderOpen")
+            If BtnDataFolderOpen Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDataFolderOpen")
             ComboDownloadSource = FindControl(Of PCL.MyComboBox)("ComboDownloadSource")
             If ComboDownloadSource Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboDownloadSource")
             ComboDownloadVersion = FindControl(Of PCL.MyComboBox)("ComboDownloadVersion")

@@ -2093,5 +2093,12 @@
   "LangNetProxyPort": "Port",
   "LangNetProxyUsername": "Username",
   "LangNetProxyPassword": "Password",
-  "LangNetProxyOptional": "Optional"
+  "LangNetProxyOptional": "Optional",
+  "LangPageSetupSystemDataFolder": "Data folder",
+  "LangPageSetupSystemDataFolderSystem": "System (user folder)",
+  "LangPageSetupSystemDataFolderPortable": "Portable (next to the program)",
+  "LangPageSetupSystemDataFolderCustom": "Custom",
+  "LangPageSetupSystemDataFolderCustomHint": "Full path of the data folder",
+  "LangPageSetupSystemDataFolderTip": "Restart the launcher for changes to take effect. Account settings are shared between all instances.",
+  "LangPageSetupSystemDataFolderOpen": "Open data folder"
 }

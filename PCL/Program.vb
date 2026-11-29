@@ -13,6 +13,29 @@ Public Module Program
         If args.Length > 0 AndAlso (args(0) = "--gpu" OrElse args(0) = "--memory") Then
             Environment.Exit(RunInternalCommand(args))
         End If
+        '决定数据目录：PathConfig.ini 里没有记录时，程序旁有数据文件夹就用便携模式，否则询问用户
+        Try
+            Dim Resolved = ModDataPath.ResolveBasePath()
+            If Resolved Is Nothing Then
+                Dim UsePortable = AskStartupChoice(
+                    "这是第一次运行 PCL.Avalonia。" & vbLf & vbLf &
+                    "要把游戏数据、配置和日志保存在哪里？" & vbLf &
+                    "· 便携模式：程序所在文件夹旁边的 PCL.Avalonia" & vbLf &
+                    "· 系统模式：用户目录（" & ModDataPath.SystemDataPath & "）",
+                    "选择数据目录")
+                ModDataPath.WriteEntry(If(UsePortable, DataMode.Portable, DataMode.System))
+                Resolved = If(UsePortable, ModDataPath.ExeBasePath, ModPlatform.HomePath)
+                If Not ModDataPath.IsWritable(Resolved) Then
+                    Logger.Warn($"选择的目录不可写，回退到系统模式：{Resolved}")
+                    ModDataPath.WriteEntry(DataMode.System)
+                    Resolved = ModPlatform.HomePath
+                End If
+            End If
+            BasePathResolved = Resolved
+        Catch ex As Exception
+            Logger.Warn(ex, "解析数据目录失败，回退到系统模式")
+            BasePathResolved = ModPlatform.HomePath
+        End Try
         Try
             EnsureDataPath()
         Catch ex As Exception
@@ -97,6 +120,69 @@ Public Module Program
             ShowLinuxStartupMessage(Text, Title)
         End If
     End Sub
+
+    ''' <summary>
+    ''' 启动阶段的是/否询问，返回 True 表示选择“是”（便携模式）。
+    ''' 没有可用的图形工具时返回 False，即使用系统模式。
+    ''' </summary>
+    Private Function AskStartupChoice(Text As String, Title As String) As Boolean
+        Console.Error.WriteLine(Text)
+        If OperatingSystem.IsWindows() Then
+            'MB_YESNO | MB_ICONQUESTION | MB_TOPMOST，返回 6 表示“是”
+            Return MessageBoxW(IntPtr.Zero, Text, Title, &H4UI Or &H20UI Or &H40000UI) = 6
+        ElseIf OperatingSystem.IsMacOS() Then
+            Try
+                Dim Script As String = "display dialog " & QuoteAppleScript(Text) & " with title " & QuoteAppleScript(Title) &
+                    " buttons {" & QuoteAppleScript("系统模式") & ", " & QuoteAppleScript("便携模式") & "} default button " &
+                    QuoteAppleScript("系统模式") & " with icon caution"
+                Dim Info As New ProcessStartInfo("/usr/bin/osascript") With {
+                    .UseShellExecute = False,
+                    .CreateNoWindow = True,
+                    .RedirectStandardOutput = True}
+                Info.ArgumentList.Add("-e")
+                Info.ArgumentList.Add(Script)
+                Using Proc = Process.Start(Info)
+                    If Proc Is Nothing Then Return False
+                    Dim Output = Proc.StandardOutput.ReadToEnd()
+                    Proc.WaitForExit(60000)
+                    Return Proc.ExitCode = 0 AndAlso Output.Contains("便携模式")
+                End Using
+            Catch ex As Exception
+                Console.Error.WriteLine($"显示选择对话框失败：{ex.Message}")
+                Return False
+            End Try
+        Else
+            For Each Tool In {"zenity", "kdialog"}
+                Try
+                    Dim Info As New ProcessStartInfo(Tool) With {.UseShellExecute = False, .CreateNoWindow = True}
+                    If Tool = "zenity" Then
+                        Info.ArgumentList.Add("--question")
+                        Info.ArgumentList.Add("--title=" & Title)
+                        Info.ArgumentList.Add("--text=" & Text)
+                        Info.ArgumentList.Add("--ok-label=便携模式")
+                        Info.ArgumentList.Add("--cancel-label=系统模式")
+                    Else
+                        Info.ArgumentList.Add("--title")
+                        Info.ArgumentList.Add(Title)
+                        Info.ArgumentList.Add("--yesno")
+                        Info.ArgumentList.Add(Text)
+                        Info.ArgumentList.Add("--yes-label")
+                        Info.ArgumentList.Add("便携模式")
+                        Info.ArgumentList.Add("--no-label")
+                        Info.ArgumentList.Add("系统模式")
+                    End If
+                    Using Proc = Process.Start(Info)
+                        If Proc Is Nothing Then Continue For
+                        Proc.WaitForExit()
+                        If Proc.ExitCode = 0 Then Return True
+                        If Proc.ExitCode = 1 Then Return False
+                    End Using
+                Catch
+                End Try
+            Next
+            Return False
+        End If
+    End Function
 
     ''' <summary>
     ''' macOS 使用 osascript 弹出原生警告框；失败时只把错误输出到标准错误。
