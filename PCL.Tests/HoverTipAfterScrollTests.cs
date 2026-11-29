@@ -146,3 +146,41 @@ public class HoverTipAfterScrollTests {
     private static void MoveTo(Window window, Control c) =>
         window.MouseMove(Center(window, c), RawInputModifiers.None);
 }
+
+public class HoverTipScrollEventTests {
+    /// <summary>
+    /// ScrollViewer 的 Offset 变化（滚动动画每帧都会改）必须驱动悬停提示刷新，
+    /// 不能只靠滚轮事件，否则上下滚动表现会不一致。
+    /// </summary>
+    [AvaloniaFact]
+    public void Scroll_offset_change_refreshes_hover_tip() {
+        var window = new global::PCL.FormMain { Width = 900, Height = 600 };
+        var oldFrm = global::PCL.ModMain.FrmMain;
+        try {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var frm = global::PCL.ModMain.FrmMain!;
+            frm.PageChange(new global::PCL.FormMain.PageStackData { Page = global::PCL.FormMain.PageType.Setup });
+            for (var i = 0; i < 80; i++) { global::PCL.ModAnimation.AniTimer(16); Dispatcher.UIThread.RunJobs(); }
+
+            var scroller = window.GetVisualDescendants().OfType<global::PCL.MyScrollViewer>().FirstOrDefault();
+            Assert.True(scroller is not null && scroller.ScrollBarMaximum.Y > 0, "设置页应可滚动");
+
+            // 造一个“提示属于别的控件”的状态，滚动后必须被重新计算
+            var ctlField = typeof(global::PCL.FormMain).GetField("HoverTipControl", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            var anyTip = window.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => ToolTip.GetTip(c) is not null);
+            Assert.NotNull(anyTip);
+            ctlField.SetValue(frm, anyTip);
+            frm.LastMousePosition = new Point(2, 2); // 左上角，肯定没有提示控件
+
+            scroller.Offset = new Vector(0, Math.Min(80, scroller.ScrollBarMaximum.Y));
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Null(ctlField.GetValue(frm));
+            Assert.False(frm.BorderToolTip.IsVisible);
+        } finally {
+            window.Close();
+            global::PCL.ModMain.FrmMain = oldFrm;
+        }
+    }
+}

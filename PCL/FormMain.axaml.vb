@@ -458,6 +458,8 @@ Public Class FormMain
         MyBase.AddHandler(InputElement.PointerMovedEvent, AddressOf FormMain_PointerMoved, RoutingStrategies.Tunnel, True)
         MyBase.AddHandler(InputElement.PointerExitedEvent, AddressOf FormMain_PointerExited, RoutingStrategies.Tunnel, True)
         MyBase.AddHandler(InputElement.PointerWheelChangedEvent, AddressOf FormMain_PointerWheelChanged, RoutingStrategies.Tunnel, True)
+        '滚动过程中持续刷新悬停提示（Offset 变化不一定会触发布局更新）
+        MyBase.AddHandler(ScrollViewer.ScrollChangedEvent, AddressOf FormMain_ScrollChanged, RoutingStrategies.Bubble, True)
         '与原版一致：点击（包括右键打开菜单）时关闭悬停提示，点击输入框以外的地方退出输入状态
         MyBase.AddHandler(InputElement.PointerPressedEvent,
             Sub(sender, e)
@@ -473,8 +475,8 @@ Public Class FormMain
         HoverTipTimer = New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(100)}
         AddHandler HoverTipTimer.Tick, AddressOf HoverTipTimer_Tick
         '滚动结束后再保留一小段跟踪时间，覆盖平滑滚动动画的尾部
-        HoverScrollStopTimer = New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(600)}
-        AddHandler HoverScrollStopTimer.Tick, Sub() StopHoverScrollTracking()
+        HoverScrollStopTimer = New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(350)}
+        AddHandler HoverScrollStopTimer.Tick, Sub() StopHoverScrollTracking(RefreshBeforeStop:=True)
         AddHandler Closed, AddressOf FormMain_Closed
         HadSplashOnStart = FrmStart IsNot Nothing
         Opacity = 0
@@ -599,11 +601,27 @@ Public Class FormMain
     End Sub
 
     ''' <summary>
+    ''' 平滑滚动通过动画修改 ScrollViewer 的 Offset，这个过程不一定触发布局更新，
+    ''' 所以还要直接监听 ScrollChanged，滚动过程中持续刷新悬停提示。
+    ''' </summary>
+    Private Sub FormMain_ScrollChanged(sender As Object, e As ScrollChangedEventArgs)
+        '不依赖滚动跟踪状态：Offset 变化时无条件按当前指针位置刷新一次，
+        '避免跟踪窗口提前结束导致上下滚动表现不一致
+        If e.OffsetDelta.Y = 0 AndAlso e.OffsetDelta.X = 0 Then Return
+        '滚动动画每帧都会改 Offset，这里每帧都刷新，并把退订时间往后推，
+        '这样动画有多长都能覆盖到，不依赖固定时长
+        HoverScrollStopTimer.Stop()
+        HoverScrollStopTimer.Start()
+        RefreshHoverAfterScroll()
+    End Sub
+
+    ''' <summary>
     ''' 停止滚动期间的悬停跟踪。
     ''' </summary>
-    Private Sub StopHoverScrollTracking()
+    Private Sub StopHoverScrollTracking(Optional RefreshBeforeStop As Boolean = False)
         HoverScrollStopTimer.Stop()
         If Not HoverScrollTracking Then Return
+        If RefreshBeforeStop Then RefreshHoverAfterScroll()
         HoverScrollTracking = False
         RemoveHandler LayoutUpdated, AddressOf FormMain_LayoutUpdated
     End Sub
