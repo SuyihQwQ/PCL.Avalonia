@@ -26,6 +26,11 @@ Public Module ModDataPath
     ''' </summary>
     Public ReadOnly Property SharedRoot As String
         Get
+            '测试会设置 WorkingDirectoryOverride，此时共享配置也要落到临时目录，
+            '否则用例会读写真实的用户配置（账号、PathConfig 等）
+            If Not String.IsNullOrWhiteSpace(ModBase.WorkingDirectoryOverride) Then
+                Return PathUtils.AddSlashSuffix(Path.Combine(ModBase.WorkingDirectoryOverride, "Config", "PCL.Avalonia"))
+            End If
             Dim Root As String = ModPlatform.UserConfigHome
             If String.IsNullOrWhiteSpace(Root) Then Return PathUtils.AddSlashSuffix(Path.Combine(ModPlatform.HomePath, ".config"))
             Return PathUtils.AddSlashSuffix(Path.Combine(Root, "PCL.Avalonia"))

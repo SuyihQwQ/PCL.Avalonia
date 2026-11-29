@@ -487,6 +487,7 @@ Public Class FormMain
     Private ShowAnimationScheduled As Boolean
 
     '自定义提示框：直接跟随鼠标绘制，避免系统 ToolTip 位置计算带来的偏移
+    Private HoverTipMeasuredText As String
     Private HoverScrollTracking As Boolean
     Private ReadOnly HoverScrollStopTimer As DispatcherTimer
     Private HoverTipControl As Control
@@ -605,9 +606,10 @@ Public Class FormMain
     ''' 所以还要直接监听 ScrollChanged，滚动过程中持续刷新悬停提示。
     ''' </summary>
     Private Sub FormMain_ScrollChanged(sender As Object, e As ScrollChangedEventArgs)
-        '不依赖滚动跟踪状态：Offset 变化时无条件按当前指针位置刷新一次，
-        '避免跟踪窗口提前结束导致上下滚动表现不一致
+        'Offset 变化时刷新悬停提示，但只有“提示正在显示或已跟踪到控件”时才做，
+        '否则滚动过程中每帧都做命中测试会让滚动变卡
         If e.OffsetDelta.Y = 0 AndAlso e.OffsetDelta.X = 0 Then Return
+        If HoverTipControl Is Nothing AndAlso Not BorderToolTip.IsVisible Then Return
         '滚动动画每帧都会改 Offset，这里每帧都刷新，并把退订时间往后推，
         '这样动画有多长都能覆盖到，不依赖固定时长
         HoverScrollStopTimer.Stop()
@@ -669,6 +671,7 @@ Public Class FormMain
             HideHoverTip()
             Return
         End If
+        If LabToolTip.Text <> Text Then HoverTipMeasuredText = Nothing
         LabToolTip.Text = Text
         If Not BorderToolTip.IsVisible Then
             BorderToolTip.Opacity = 0
@@ -681,7 +684,11 @@ Public Class FormMain
     End Sub
 
     Private Sub PositionHoverTip(Pointer As Point)
-        BorderToolTip.Measure(New Size(380, Double.PositiveInfinity))
+        '仅在内容变化后重新测量；滚动时每帧 Measure 会反复触发布局，导致滚动不流畅
+        If HoverTipMeasuredText <> LabToolTip.Text Then
+            BorderToolTip.Measure(New Size(380, Double.PositiveInfinity))
+            HoverTipMeasuredText = LabToolTip.Text
+        End If
         Dim Desired = BorderToolTip.DesiredSize
         Dim X = Pointer.X + 16
         Dim Y = Pointer.Y + 20

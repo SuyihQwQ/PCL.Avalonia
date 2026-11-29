@@ -570,7 +570,40 @@ Public Module ModAnimation
         AniTimerInstance = New DispatcherTimer(DispatcherPriority.Render) With {.Interval = TimeSpan.FromMilliseconds(16)}
         AddHandler AniTimerInstance.Tick, AddressOf AniEngineTick
         AniTimerInstance.Start()
+        AniRequestFrame()
         Logger.Info("动画计时器开始")
+    End Sub
+
+
+    ''' <summary>
+    ''' 动画是否正在用渲染帧驱动。渲染帧与显示器刷新同步，滚动等动画比固定 16ms 定时器更平滑；
+    ''' 定时器仍保留，用于渲染帧停摆时（窗口隐藏、headless 测试）继续推进动画。
+    ''' </summary>
+    Private AniFramePending As Boolean
+    Private ReadOnly AniFrameDisabled As Boolean = Environment.GetEnvironmentVariable("PCL_DISABLE_RENDER_FRAMES") = "1"
+
+    ''' <summary>
+    ''' 请求下一个渲染帧来推进动画。没有可用窗口时什么也不做，交给 DispatcherTimer。
+    ''' </summary>
+    Public Sub AniRequestFrame()
+        '测试环境里由用例自己推进 AniTimer，不能再叠加渲染帧，否则动画会多推进
+        If AniFrameDisabled Then Return
+        If AniFramePending Then Return
+        Dim Top = TryCast(FrmMain, TopLevel)
+        If Top Is Nothing Then Return
+        Try
+            AniFramePending = True
+            Top.RequestAnimationFrame(AddressOf AniFrameTick)
+        Catch ex As Exception
+            AniFramePending = False
+            Logger.Warn(ex, "请求渲染帧失败")
+        End Try
+    End Sub
+
+    Private Sub AniFrameTick(Time As TimeSpan)
+        AniFramePending = False
+        AniEngineTick(Nothing, EventArgs.Empty)
+        If AniRunning Then AniRequestFrame()
     End Sub
 
     Private Sub AniEngineTick(sender As Object, e As EventArgs)
@@ -587,6 +620,8 @@ Public Module ModAnimation
             End If
             AniCount = 0
             AniTimer(DeltaTime * AniSpeed)
+            '窗口就绪后切到渲染帧驱动，滚动等动画会更平滑
+            AniRequestFrame()
         Catch ex As Exception
             Logger.Error(ex, "动画帧执行失败", LogBehavior.AlertThenCrash)
         End Try
