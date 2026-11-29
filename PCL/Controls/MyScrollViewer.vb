@@ -24,17 +24,14 @@ Public Class MyScrollViewer
 
     Public Sub New()
         AddHandler ScrollChanged, AddressOf MyScrollViewer_ScrollChanged
+        '与原版 PreviewMouseWheel 一致：在隧道路由阶段截获滚轮。
+        '否则内部的 ScrollContentPresenter 会先按默认的 50px 无动画跳转处理，滚轮一次只走一小段
+        MyBase.AddHandler(PointerWheelChangedEvent, AddressOf MyScrollViewer_PreviewWheel, RoutingStrategies.Tunnel, True)
     End Sub
 
-    Protected Overrides Sub OnPointerWheelChanged(e As PointerWheelEventArgs)
-        If e.Delta.Y = 0 OrElse Bounds.Height = 0 OrElse ScrollBarMaximum.Y = 0 Then
-            MyBase.OnPointerWheelChanged(e)
-            Return
-        End If
-        If IsInsideScrollableControl(e.Source) Then
-            MyBase.OnPointerWheelChanged(e)
-            Return
-        End If
+    Private Sub MyScrollViewer_PreviewWheel(sender As Object, e As PointerWheelEventArgs)
+        If e.Delta.Y = 0 OrElse Bounds.Height = 0 OrElse ScrollBarMaximum.Y = 0 Then Return
+        If IsInsideScrollableControl(e.Source) Then Return
         e.Handled = True
         PerformVerticalOffsetDelta(-e.Delta.Y * 120) 'Avalonia 每格为 1，WPF 为 120，保持与原版相同的滚动距离
     End Sub
@@ -42,9 +39,19 @@ Public Class MyScrollViewer
     Private Shared Function IsInsideScrollableControl(Source As Object) As Boolean
         Dim Ctrl = TryCast(Source, Control)
         If Ctrl Is Nothing Then Return False
+        '下拉框展开时的弹层是独立窗口，其中的滚轮不应该滚动页面
+        Dim Top = TopLevel.GetTopLevel(Ctrl)
+        If Top IsNot Nothing AndAlso TypeOf Top Is PopupRoot Then Return True
         If TypeOf Ctrl Is ComboBox Then Return DirectCast(Ctrl, ComboBox).IsDropDownOpen
         If TypeOf Ctrl Is TextBox Then Return DirectCast(Ctrl, TextBox).AcceptsReturn
         If TypeOf Ctrl Is ComboBoxItem Then Return True
+        '命中元素本身可能不是这几种控件，向上找一层
+        Dim Parent = Ctrl.Parent
+        Do While Parent IsNot Nothing
+            If TypeOf Parent Is ComboBox Then Return DirectCast(Parent, ComboBox).IsDropDownOpen
+            If TypeOf Parent Is ComboBoxItem Then Return True
+            Parent = TryCast(Parent, Control)?.Parent
+        Loop
         Return False
     End Function
 
