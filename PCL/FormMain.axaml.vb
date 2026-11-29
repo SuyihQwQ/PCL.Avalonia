@@ -472,6 +472,9 @@ Public Class FormMain
             Sub(sender, e) PointerCaptureActive = False, RoutingStrategies.Tunnel, True)
         HoverTipTimer = New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(100)}
         AddHandler HoverTipTimer.Tick, AddressOf HoverTipTimer_Tick
+        '滚动结束后再保留一小段跟踪时间，覆盖平滑滚动动画的尾部
+        HoverScrollStopTimer = New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(600)}
+        AddHandler HoverScrollStopTimer.Tick, Sub() StopHoverScrollTracking()
         AddHandler Closed, AddressOf FormMain_Closed
         HadSplashOnStart = FrmStart IsNot Nothing
         Opacity = 0
@@ -483,7 +486,7 @@ Public Class FormMain
 
     '自定义提示框：直接跟随鼠标绘制，避免系统 ToolTip 位置计算带来的偏移
     Private HoverScrollTracking As Boolean
-    Private HoverScrollStable As Integer
+    Private ReadOnly HoverScrollStopTimer As DispatcherTimer
     Private HoverTipControl As Control
     Private HoverTipObject As Object
     Private HoverTipPointer As Point
@@ -579,11 +582,14 @@ Public Class FormMain
         '滚动可能带动画（MyScrollViewer 是平滑滚动），布局会连续变化，
         '因此订阅 LayoutUpdated，在每一次布局更新后按新的命中结果刷新悬停提示，
         '直到位置稳定下来；期间指针没动，不需要额外计时器
-        HoverScrollStable = 0
         If Not HoverScrollTracking Then
             HoverScrollTracking = True
             AddHandler LayoutUpdated, AddressOf FormMain_LayoutUpdated
         End If
+        '平滑滚动动画可能持续好几百毫秒，跟踪要保持到动画结束，
+        '因此用一个延时计时器退订，而不是靠“命中结果稳定”
+        HoverScrollStopTimer.Stop()
+        HoverScrollStopTimer.Start()
         RefreshHoverAfterScroll()
     End Sub
 
@@ -596,7 +602,7 @@ Public Class FormMain
     ''' 停止滚动期间的悬停跟踪。
     ''' </summary>
     Private Sub StopHoverScrollTracking()
-        HoverScrollStable = 0
+        HoverScrollStopTimer.Stop()
         If Not HoverScrollTracking Then Return
         HoverScrollTracking = False
         RemoveHandler LayoutUpdated, AddressOf FormMain_LayoutUpdated
@@ -624,13 +630,6 @@ Public Class FormMain
                         HoverTipTimer.Start()
                     End If
                 End If
-            End If
-            '连续两次命中结果一致就认为滚动结束，停止跟踪，避免动画期间一直做命中测试
-            If TipControl Is HoverTipControl Then
-                HoverScrollStable += 1
-                If HoverScrollStable >= 3 Then StopHoverScrollTracking()
-            Else
-                HoverScrollStable = 0
             End If
         Catch ex As Exception
             Logger.Warn(ex, "滚动后刷新悬停提示失败")
