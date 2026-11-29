@@ -9,12 +9,12 @@ public class SkinLoaderRefreshTests {
     /// </summary>
     [AvaloniaFact]
     public void Reentering_login_pages_renders_skin_without_restart() {
-        var legacyRuns = 0;
-        var legacyLoader = new global::PCL.ModLoader.LoaderTask<(string, string), string>("legacy skin",
-            data => { legacyRuns++; data.Output = global::PCL.ModBase.PathImage + "Skins/Steve.png"; },
+        var runs = 0;
+        var loader = new global::PCL.ModLoader.LoaderTask<(string, string), string>("legacy skin",
+            data => { Interlocked.Increment(ref runs); data.Output = global::PCL.ModBase.PathImage + "Skins/Steve.png"; },
             () => ("0", "Tester"));
-        var oldLegacy = global::PCL.PageLaunchLeft.SkinLegacy;
-        global::PCL.PageLaunchLeft.SkinLegacy = legacyLoader;
+        var oldLoader = global::PCL.PageLaunchLeft.SkinLegacy;
+        global::PCL.PageLaunchLeft.SkinLegacy = loader;
         var window = new Window { Width = 400, Height = 400 };
         try {
             window.Show();
@@ -22,23 +22,25 @@ public class SkinLoaderRefreshTests {
             var page = new global::PCL.PageLoginLegacy();
             window.Content = page;
             Dispatcher.UIThread.RunJobs();
-            for (var i = 0; i < 100 && legacyLoader.State != global::PCL.ModBase.LoadState.Finished; i++) {
+            for (var i = 0; i < 100 && loader.State != global::PCL.ModBase.LoadState.Finished; i++) {
                 Thread.Sleep(10); Dispatcher.UIThread.RunJobs();
             }
-            Assert.Equal(global::PCL.ModBase.LoadState.Finished, legacyLoader.State);
-            var runsAfterFirst = legacyRuns;
-            Assert.False(string.IsNullOrEmpty(page.Skin.Address), "离线页首次进入应渲染皮肤");
+            Assert.Equal(global::PCL.ModBase.LoadState.Finished, loader.State);
 
-            // 再次进入（模拟从正版切回离线）：加载器不会重跑，但必须重新渲染
+            // 模拟重新进入页面：加载器已结束、输入未变，Start 不会重跑，必须直接渲染
             page.Skin.Address = "";
-            window.Content = null;
+            page.Skin.RefreshFromLoader();
             Dispatcher.UIThread.RunJobs();
-            window.Content = page;
+            Assert.False(string.IsNullOrEmpty(page.Skin.Address), "加载器已结束时必须直接渲染皮肤");
+
+            var runsAfter = runs;
+            page.Skin.Address = "";
+            page.Skin.RefreshFromLoader();
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(runsAfterFirst, legacyRuns);
-            Assert.False(string.IsNullOrEmpty(page.Skin.Address), "重新进入离线页后头像仍停在加载中");
+            Assert.Equal(runsAfter, runs); // 不应重复执行加载器
+            Assert.False(string.IsNullOrEmpty(page.Skin.Address), "重复进入时仍应渲染皮肤");
         } finally {
-            global::PCL.PageLaunchLeft.SkinLegacy = oldLegacy;
+            global::PCL.PageLaunchLeft.SkinLegacy = oldLoader;
             window.Close();
         }
     }

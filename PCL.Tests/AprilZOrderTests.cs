@@ -14,6 +14,8 @@ public class AprilZOrderTests {
     /// </summary>
     [AvaloniaFact]
     public void April_mode_raises_left_panel_above_pages() {
+        var oldFrmMain = global::PCL.ModMain.FrmMain;
+        var oldLaunchLeft = global::PCL.ModMain.FrmLaunchLeft;
         var window = new global::PCL.FormMain { Width = 900, Height = 600 };
         var oldGiveup = global::PCL.ModMain.IsAprilGiveup;
         try {
@@ -35,6 +37,8 @@ public class AprilZOrderTests {
             global::PCL.ModMain.IsAprilGiveup = oldGiveup;
             EnabledField.SetValue(null, false);
             window.Close();
+            global::PCL.ModMain.FrmMain = oldFrmMain;
+            global::PCL.ModMain.FrmLaunchLeft = oldLaunchLeft;
         }
     }
 }

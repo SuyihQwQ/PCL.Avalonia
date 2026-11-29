@@ -16,6 +16,8 @@ public class AprilFoolsTests {
     /// </summary>
     [AvaloniaFact]
     public void April_fools_button_escapes_from_pointer() {
+        var oldFrmMain = global::PCL.ModMain.FrmMain;
+        var oldLaunchLeft = global::PCL.ModMain.FrmLaunchLeft;
         var window = new global::PCL.FormMain { Width = 900, Height = 600 };
         var oldGiveup = global::PCL.ModMain.IsAprilGiveup;
         try {
@@ -44,6 +46,8 @@ public class AprilFoolsTests {
             global::PCL.ModMain.IsAprilGiveup = oldGiveup;
             ForceEnable(false);
             window.Close();
+            global::PCL.ModMain.FrmMain = oldFrmMain;
+            global::PCL.ModMain.FrmLaunchLeft = oldLaunchLeft;
         }
     }
 
