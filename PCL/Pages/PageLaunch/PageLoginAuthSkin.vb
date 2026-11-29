@@ -18,6 +18,7 @@ Public Class PageLoginAuthSkin
     ''' 刷新页面显示的所有信息。
     ''' </summary>
     Public Sub Reload(KeepInput As Boolean) Implements ILoginPage.Reload
+        Skin.RefreshFromLoader()
         TextName.Text = Settings.Get(Of String)("CacheAuthName")
         TextEmail.Text = Settings.Get(Of String)("CacheAuthUsername")
         TextEmail.IsVisible = Not Settings.Get(Of Boolean)("UiLauncherEmail")

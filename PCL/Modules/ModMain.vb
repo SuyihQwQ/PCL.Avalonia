@@ -555,30 +555,57 @@ Public Module ModMain
             '回到边界
             Dim Relative = LaunchLeft.BtnLaunch.TranslatePoint(New Point(0, 0), Main.PanForm)
             If Relative IsNot Nothing Then
+                Dim FormWidth As Double = Main.PanForm.Bounds.Width
+                Dim FormHeight As Double = Main.PanForm.Bounds.Height
                 If Relative.Value.X < -ButtonWidth * 2 Then
-                    LaunchLeft.AprilPosTrans.X += Main.PanForm.Bounds.Width + ButtonWidth * 2
+                    '离开左边界：从右侧回来，并给一个反向速度
+                    LaunchLeft.AprilPosTrans.X += FormWidth + ButtonWidth * 2
                     AprilSpeed = New Vector(AprilSpeed.X - 80, AprilSpeed.Y)
-                ElseIf Relative.Value.X > Main.PanForm.Bounds.Width Then
-                    LaunchLeft.AprilPosTrans.X -= Main.PanForm.Bounds.Width + ButtonWidth * 2
+                    If Relative.Value.Y < 0 Then
+                        LaunchLeft.AprilPosTrans.Y += ButtonHeight * 2.5
+                    ElseIf Relative.Value.Y > FormHeight - ButtonHeight * 2 Then
+                        LaunchLeft.AprilPosTrans.Y -= ButtonHeight * 2.5
+                    End If
+                ElseIf Relative.Value.X > FormWidth Then
+                    LaunchLeft.AprilPosTrans.X -= FormWidth + ButtonWidth * 2
                     AprilSpeed = New Vector(AprilSpeed.X + 80, AprilSpeed.Y)
-                End If
-                If Relative.Value.Y < -ButtonHeight * 2 Then
-                    LaunchLeft.AprilPosTrans.Y += Main.PanForm.Bounds.Height + ButtonHeight * 2
+                    If Relative.Value.Y < 0 Then
+                        LaunchLeft.AprilPosTrans.Y += ButtonHeight * 2.5
+                    ElseIf Relative.Value.Y > FormHeight - ButtonHeight * 2 Then
+                        LaunchLeft.AprilPosTrans.Y -= ButtonHeight * 2.5
+                    End If
+                ElseIf Relative.Value.Y < -ButtonHeight * 2 Then
+                    LaunchLeft.AprilPosTrans.Y += FormHeight + ButtonHeight * 2
                     AprilSpeed = New Vector(AprilSpeed.X, AprilSpeed.Y - 25)
-                ElseIf Relative.Value.Y > Main.PanForm.Bounds.Height Then
-                    LaunchLeft.AprilPosTrans.Y -= Main.PanForm.Bounds.Height + ButtonHeight * 2
+                    If Relative.Value.X < 0 Then
+                        LaunchLeft.AprilPosTrans.X += ButtonWidth * 2
+                    ElseIf Relative.Value.X > FormWidth - ButtonWidth * 2 Then
+                        LaunchLeft.AprilPosTrans.X -= ButtonWidth * 2
+                    End If
+                ElseIf Relative.Value.Y > FormHeight Then
+                    LaunchLeft.AprilPosTrans.Y -= FormHeight + ButtonHeight * 2
                     AprilSpeed = New Vector(AprilSpeed.X, AprilSpeed.Y + 25)
+                    If Relative.Value.X < 0 Then
+                        LaunchLeft.AprilPosTrans.X += ButtonWidth * 2
+                    ElseIf Relative.Value.X > FormWidth - ButtonWidth * 2 Then
+                        LaunchLeft.AprilPosTrans.X -= ButtonWidth * 2
+                    End If
                 End If
             End If
 
             '移动
-            Dim Speed As Vector = Vector.Add(Vector.Multiply(AprilSpeed, 0.8), Acc)
-            Dim SpeedValue As Double = Math.Min(60, Speed.Length)
-            If SpeedValue < 0.01 Then Return
-            Speed = Vector.Multiply(Speed, SpeedValue / Speed.Length)
+            '必须把阻尼后的速度写回 AprilSpeed：原版用的是 Static 变量，赋值会保留；
+            '只累加边界回弹的速度而不阻尼会让速度无上限增长，按钮就再也停不下来
+            AprilSpeed = Vector.Add(Vector.Multiply(AprilSpeed, 0.8), Acc)
+            Dim SpeedValue As Double = Math.Min(60, AprilSpeed.Length)
+            If SpeedValue < 0.01 Then
+                AprilSpeed = New Vector(0, 0)
+                Return
+            End If
+            AprilSpeed = Vector.Multiply(AprilSpeed, SpeedValue / AprilSpeed.Length)
             AprilDifficultiedDistance += SpeedValue
-            LaunchLeft.AprilPosTrans.X += Speed.X
-            LaunchLeft.AprilPosTrans.Y += Speed.Y
+            LaunchLeft.AprilPosTrans.X += AprilSpeed.X
+            LaunchLeft.AprilPosTrans.Y += AprilSpeed.Y
 
             '大小改变
             LaunchLeft.AprilScaleTrans.ScaleX = (1 - (Math.Abs(Direction.X) - Math.Abs(Direction.Y)) * (SpeedValue / 160)).Clamp(0.2, 1.8)
@@ -591,11 +618,12 @@ Public Module ModMain
             AprilGiveUpDistance += SpeedValue
             If AprilGiveUpDistance > 2500 Then
                 AprilGiveUpDistance = 0
+                '走语言资源，中英文都能正确显示
                 Select Case RandomInteger(0, 3)
-                    Case 0 : Hint("放弃吧！只需要点一下右下角的小白旗……", HintType.Red)
-                    Case 1 : Hint("看到右下角的那面小白旗了吗？", HintType.Red)
-                    Case 2 : Hint("这里建议点一下右下角的小白旗投降呢.jpg", HintType.Red)
-                    Case 3 : Hint("右下角的小白旗永远等着你……", HintType.Red)
+                    Case 0 : Hint(Localization.GetText("LangModMainAprilFoolTipA"), HintType.Red)
+                    Case 1 : Hint(Localization.GetText("LangModMainAprilFoolTipB"), HintType.Red)
+                    Case 2 : Hint(Localization.GetText("LangModMainAprilFoolTipC"), HintType.Red)
+                    Case 3 : Hint(Localization.GetText("LangModMainAprilFoolTipD"), HintType.Red)
                 End Select
             End If
         Catch ex As Exception

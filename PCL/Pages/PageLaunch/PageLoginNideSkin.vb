@@ -18,6 +18,7 @@ Public Class PageLoginNideSkin
     ''' 刷新页面显示的所有信息。
     ''' </summary>
     Public Sub Reload(KeepInput As Boolean) Implements ILoginPage.Reload
+        Skin.RefreshFromLoader()
         TextName.Text = Settings.Get(Of String)("CacheNideName")
         TextEmail.Text = Settings.Get(Of String)("CacheNideUsername")
         TextEmail.IsVisible = Not Settings.Get(Of Boolean)("UiLauncherEmail")

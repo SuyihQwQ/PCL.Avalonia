@@ -11,7 +11,8 @@ Public Class PageLoginLegacy
     End Sub
 
     Private Sub PageLoginLegacy_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
-        Skin.Loader.Start()
+        '加载器在输入未变化且已结束时不会重新执行，必须直接渲染，否则头像会一直停在“加载中”
+        Skin.RefreshFromLoader()
     End Sub
 
     Public IsReloaded As Boolean = False
@@ -20,6 +21,7 @@ Public Class PageLoginLegacy
     ''' 刷新页面显示的所有信息。
     ''' </summary>
     Public Sub Reload(KeepInput As Boolean) Implements ILoginPage.Reload
+        Skin.RefreshFromLoader()
         If KeepInput AndAlso IsReloaded Then '避免第一次就以 KeepInput 的方式加载，导致文本框里没东西
             '保留输入，只刷新下拉框列表
             Dim Input As String = ComboName.Text?.Trim
