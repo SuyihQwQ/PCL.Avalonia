@@ -8,13 +8,13 @@ namespace PCL.Tests;
 public class HoverTipAfterScrollTests {
     private static readonly Type FrmType = typeof(global::PCL.FormMain);
     private static readonly MethodInfo HideMethod = FrmType.GetMethod("HideHoverTip", BindingFlags.Instance | BindingFlags.NonPublic)!;
+    private static readonly MethodInfo RefreshMethod = FrmType.GetMethod("RefreshHoverAfterScroll", BindingFlags.Instance | BindingFlags.NonPublic)!;
     private static readonly FieldInfo ControlField = FrmType.GetField("HoverTipControl", BindingFlags.Instance | BindingFlags.NonPublic)!;
     private static readonly FieldInfo TimerField = FrmType.GetField("HoverTipTimer", BindingFlags.Instance | BindingFlags.NonPublic)!;
     private static readonly FieldInfo HidingField = FrmType.GetField("HoverTipHiding", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
     /// <summary>
-    /// 滚动时的“立即收起”必须跳过淡出动画：否则动画结束回调会把刚重新显示的提示又关掉，
-    /// 表现为滚动后提示再也不出现。
+    /// 滚动时的“立即收起”必须跳过淡出动画，否则动画结束回调会把刚重新显示的提示关掉。
     /// </summary>
     [AvaloniaFact]
     public void Immediate_hide_skips_fade_animation() {
@@ -27,8 +27,8 @@ public class HoverTipAfterScrollTests {
             frm.BorderToolTip.IsVisible = true;
             frm.BorderToolTip.Opacity = 1;
             HideMethod.Invoke(frm, new object[] { true });
-            Assert.False(frm.BorderToolTip.IsVisible, "立即收起应立即隐藏");
-            Assert.False((bool)HidingField.GetValue(frm)!, "立即收起不应留下淡出状态");
+            Assert.False(frm.BorderToolTip.IsVisible);
+            Assert.False((bool)HidingField.GetValue(frm)!);
         } finally {
             window.Close();
             global::PCL.ModMain.FrmMain = oldFrm;
@@ -36,10 +36,10 @@ public class HoverTipAfterScrollTests {
     }
 
     /// <summary>
-    /// 滚轮滚动后指针仍在带提示的控件上时，必须重新计时，停手后提示自动回来，无需移动鼠标。
+    /// 指针停在同一个带提示的控件上滚动时，提示只跟随位置，不重新隐藏再显示（否则会闪烁）。
     /// </summary>
     [AvaloniaFact]
-    public void Hover_tip_is_rearmed_after_scrolling() {
+    public void Scrolling_on_same_control_keeps_tip_visible() {
         var window = new global::PCL.FormMain { Width = 900, Height = 600 };
         var oldFrm = global::PCL.ModMain.FrmMain;
         try {
@@ -49,23 +49,56 @@ public class HoverTipAfterScrollTests {
             frm.PageChange(new global::PCL.FormMain.PageStackData { Page = global::PCL.FormMain.PageType.Setup });
             for (var i = 0; i < 80; i++) { global::PCL.ModAnimation.AniTimer(16); Dispatcher.UIThread.RunJobs(); }
 
-            var target = window.GetVisualDescendants().OfType<Control>()
-                .FirstOrDefault(c => ToolTip.GetTip(c) is not null && c.Bounds.Width > 20 && c.Bounds.Height > 10);
+            var target = FindTipControl(window);
             Assert.NotNull(target);
-            var center = target!.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window);
-            Assert.True(center.HasValue);
-            window.MouseMove(center!.Value, RawInputModifiers.None);
+            MoveTo(window, target!);
+            // 先把提示显示出来（headless 下 DispatcherTimer 不触发，直接调用刷新逻辑模拟计时器到点）
+            frm.BorderToolTip.IsVisible = true;
+            ControlField.SetValue(frm, target);
             Dispatcher.UIThread.RunJobs();
 
-            window.MouseWheel(center.Value, new Vector(0, -1));
+            // 滚动：同一控件应保持可见
+            window.MouseWheel(Center(window, target!), new Vector(0, -1));
+            RefreshMethod.Invoke(frm, null);
             Dispatcher.UIThread.RunJobs();
-
-            Assert.NotNull(ControlField.GetValue(frm));
-            var timer = (DispatcherTimer)TimerField.GetValue(frm)!;
-            Assert.True(timer.IsEnabled, "指针仍在带提示的控件上时应重新计时，停手后提示自动恢复");
+            Assert.True(frm.BorderToolTip.IsVisible, "同一控件滚动时不应闪烁");
         } finally {
             window.Close();
             global::PCL.ModMain.FrmMain = oldFrm;
         }
     }
+
+    /// <summary>
+    /// 滚动后指针下的控件变了（内容被滚走）时，悬停提示必须收起，不能一直挂在原处。
+    /// </summary>
+    [AvaloniaFact]
+    public void Scrolling_away_hides_tip() {
+        var window = new global::PCL.FormMain { Width = 900, Height = 600 };
+        var oldFrm = global::PCL.ModMain.FrmMain;
+        try {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var frm = global::PCL.ModMain.FrmMain!;
+            frm.BorderToolTip.IsVisible = true;
+            // 模拟“指针下已不是原控件”：控件置空 + 指针位置没有提示
+            ControlField.SetValue(frm, null);
+            frm.LastMousePosition = new Point(2, 2);
+            RefreshMethod.Invoke(frm, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(frm.BorderToolTip.IsVisible, "滚出提示区后应立刻收起");
+        } finally {
+            window.Close();
+            global::PCL.ModMain.FrmMain = oldFrm;
+        }
+    }
+
+    private static Control? FindTipControl(Visual root) =>
+        root.GetVisualDescendants().OfType<Control>()
+            .FirstOrDefault(c => ToolTip.GetTip(c) is not null && c.Bounds.Width > 20 && c.Bounds.Height > 10);
+
+    private static Point Center(Visual root, Control c) =>
+        c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), root) ?? default;
+
+    private static void MoveTo(Window window, Control c) =>
+        window.MouseMove(Center(window, c), RawInputModifiers.None);
 }

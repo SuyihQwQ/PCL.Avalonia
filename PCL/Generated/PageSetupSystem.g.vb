@@ -16,14 +16,6 @@ Namespace Global.PCL
 
         Friend WithEvents PanBack As PCL.MyScrollViewer
         Friend WithEvents PanMain As Avalonia.Controls.StackPanel
-        Friend WithEvents PanDataFolder As Avalonia.Controls.StackPanel
-        Friend WithEvents RadioDataModeSystem As PCL.MyRadioBox
-        Friend WithEvents RadioDataModePortable As PCL.MyRadioBox
-        Friend WithEvents RadioDataModeCustom As PCL.MyRadioBox
-        Friend WithEvents PanDataFolderCustom As Avalonia.Controls.Grid
-        Friend WithEvents TextDataFolderCustom As PCL.MyTextBox
-        Friend WithEvents BtnDataFolderBrowse As PCL.MyButton
-        Friend WithEvents BtnDataFolderOpen As PCL.MyButton
         Friend WithEvents ComboDownloadSource As PCL.MyComboBox
         Friend WithEvents ComboDownloadVersion As PCL.MyComboBox
         Friend WithEvents SliderDownloadThread As PCL.MySlider
@@ -34,9 +26,15 @@ Namespace Global.PCL
         Friend WithEvents CheckUpdateRelease As PCL.MyCheckBox
         Friend WithEvents CheckUpdateSnapshot As PCL.MyCheckBox
         Friend WithEvents CheckHelpChinese As PCL.MyCheckBox
+        Friend WithEvents PanLauncherSettings As Avalonia.Controls.StackPanel
+        Friend WithEvents RadioDataModeSystem As PCL.MyRadioBox
+        Friend WithEvents RadioDataModePortable As PCL.MyRadioBox
+        Friend WithEvents RadioDataModeCustom As PCL.MyRadioBox
+        Friend WithEvents PanDataFolderCustom As Avalonia.Controls.Grid
+        Friend WithEvents TextDataFolderCustom As PCL.MyTextBox
+        Friend WithEvents BtnDataFolderPick As PCL.MyButton
         Friend WithEvents TextSystemCache As PCL.MyTextBox
-        Friend WithEvents BtnSystemSettingExp As PCL.MyButton
-        Friend WithEvents BtnSystemSettingImp As PCL.MyButton
+        Friend WithEvents BtnSystemCachePick As PCL.MyButton
         Friend WithEvents CardNetProxy As PCL.MyCard
         Friend WithEvents PanNetProxy As Avalonia.Controls.StackPanel
         Friend WithEvents RadioNetProxySystem As PCL.MyRadioBox
@@ -59,22 +57,6 @@ Namespace Global.PCL
             If PanBack Is Nothing Then Throw New InvalidOperationException("找不到控件：PanBack")
             PanMain = FindControl(Of Avalonia.Controls.StackPanel)("PanMain")
             If PanMain Is Nothing Then Throw New InvalidOperationException("找不到控件：PanMain")
-            PanDataFolder = FindControl(Of Avalonia.Controls.StackPanel)("PanDataFolder")
-            If PanDataFolder Is Nothing Then Throw New InvalidOperationException("找不到控件：PanDataFolder")
-            RadioDataModeSystem = FindControl(Of PCL.MyRadioBox)("RadioDataModeSystem")
-            If RadioDataModeSystem Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModeSystem")
-            RadioDataModePortable = FindControl(Of PCL.MyRadioBox)("RadioDataModePortable")
-            If RadioDataModePortable Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModePortable")
-            RadioDataModeCustom = FindControl(Of PCL.MyRadioBox)("RadioDataModeCustom")
-            If RadioDataModeCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModeCustom")
-            PanDataFolderCustom = FindControl(Of Avalonia.Controls.Grid)("PanDataFolderCustom")
-            If PanDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：PanDataFolderCustom")
-            TextDataFolderCustom = FindControl(Of PCL.MyTextBox)("TextDataFolderCustom")
-            If TextDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：TextDataFolderCustom")
-            BtnDataFolderBrowse = FindControl(Of PCL.MyButton)("BtnDataFolderBrowse")
-            If BtnDataFolderBrowse Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDataFolderBrowse")
-            BtnDataFolderOpen = FindControl(Of PCL.MyButton)("BtnDataFolderOpen")
-            If BtnDataFolderOpen Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDataFolderOpen")
             ComboDownloadSource = FindControl(Of PCL.MyComboBox)("ComboDownloadSource")
             If ComboDownloadSource Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboDownloadSource")
             ComboDownloadVersion = FindControl(Of PCL.MyComboBox)("ComboDownloadVersion")
@@ -95,12 +77,24 @@ Namespace Global.PCL
             If CheckUpdateSnapshot Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckUpdateSnapshot")
             CheckHelpChinese = FindControl(Of PCL.MyCheckBox)("CheckHelpChinese")
             If CheckHelpChinese Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckHelpChinese")
+            PanLauncherSettings = FindControl(Of Avalonia.Controls.StackPanel)("PanLauncherSettings")
+            If PanLauncherSettings Is Nothing Then Throw New InvalidOperationException("找不到控件：PanLauncherSettings")
+            RadioDataModeSystem = FindControl(Of PCL.MyRadioBox)("RadioDataModeSystem")
+            If RadioDataModeSystem Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModeSystem")
+            RadioDataModePortable = FindControl(Of PCL.MyRadioBox)("RadioDataModePortable")
+            If RadioDataModePortable Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModePortable")
+            RadioDataModeCustom = FindControl(Of PCL.MyRadioBox)("RadioDataModeCustom")
+            If RadioDataModeCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModeCustom")
+            PanDataFolderCustom = FindControl(Of Avalonia.Controls.Grid)("PanDataFolderCustom")
+            If PanDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：PanDataFolderCustom")
+            TextDataFolderCustom = FindControl(Of PCL.MyTextBox)("TextDataFolderCustom")
+            If TextDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：TextDataFolderCustom")
+            BtnDataFolderPick = FindControl(Of PCL.MyButton)("BtnDataFolderPick")
+            If BtnDataFolderPick Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDataFolderPick")
             TextSystemCache = FindControl(Of PCL.MyTextBox)("TextSystemCache")
             If TextSystemCache Is Nothing Then Throw New InvalidOperationException("找不到控件：TextSystemCache")
-            BtnSystemSettingExp = FindControl(Of PCL.MyButton)("BtnSystemSettingExp")
-            If BtnSystemSettingExp Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSystemSettingExp")
-            BtnSystemSettingImp = FindControl(Of PCL.MyButton)("BtnSystemSettingImp")
-            If BtnSystemSettingImp Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSystemSettingImp")
+            BtnSystemCachePick = FindControl(Of PCL.MyButton)("BtnSystemCachePick")
+            If BtnSystemCachePick Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSystemCachePick")
             CardNetProxy = FindControl(Of PCL.MyCard)("CardNetProxy")
             If CardNetProxy Is Nothing Then Throw New InvalidOperationException("找不到控件：CardNetProxy")
             PanNetProxy = FindControl(Of Avalonia.Controls.StackPanel)("PanNetProxy")

@@ -482,6 +482,7 @@ Public Class FormMain
     Private ShowAnimationScheduled As Boolean
 
     '自定义提示框：直接跟随鼠标绘制，避免系统 ToolTip 位置计算带来的偏移
+    Private HoverRefreshQueued As Boolean
     Private HoverTipControl As Control
     Private HoverTipObject As Object
     Private HoverTipPointer As Point
@@ -574,14 +575,33 @@ Public Class FormMain
     ''' 这里按滚动后的真实指针位置刷新一次，避免提示框一直停在原处。
     ''' </summary>
     Private Sub FormMain_PointerWheelChanged(sender As Object, e As PointerWheelEventArgs)
-        HideHoverTip(Immediate:=True)
-        Dim Pointer = e.GetPosition(Me)
-        LastMousePosition = Pointer
-        ModHover.RefreshAfterScroll(Me, Pointer)
-        '滚动时先收起悬停提示，但指针仍停在同一控件上：
-        '重新计时，停手约 100ms 后提示自动回来，不必再移动鼠标
-        Dim TipControl = FindToolTipControl(TryCast(Me.InputHitTest(Pointer), Visual))
-        If TipControl IsNot Nothing Then
+        LastMousePosition = e.GetPosition(Me)
+        '滚动会改变内容位置，指针的命中目标要等这一轮布局更新后才准确，
+        '因此延后到 Loaded 优先级统一刷新，并合并同一帧内的多次滚动
+        If HoverRefreshQueued Then Return
+        HoverRefreshQueued = True
+        Dispatcher.UIThread.Post(Sub()
+                                     HoverRefreshQueued = False
+                                     RefreshHoverAfterScroll()
+                                 End Sub, DispatcherPriority.Loaded)
+    End Sub
+
+    ''' <summary>
+    ''' 滚动后按新的命中结果刷新悬停提示：同一控件只跟随位置以免闪烁，
+    ''' 换了控件或滚出提示区才收起并重新计时。
+    ''' </summary>
+    Private Sub RefreshHoverAfterScroll()
+        Try
+            Dim Pointer As Point = LastMousePosition
+            ModHover.RefreshAfterScroll(Me, Pointer)
+            Dim TipControl = FindToolTipControl(TryCast(Me.InputHitTest(Pointer), Visual))
+            If TipControl IsNot Nothing AndAlso TipControl Is HoverTipControl Then
+                HoverTipPointer = Pointer
+                If BorderToolTip.IsVisible Then PositionHoverTip(Pointer)
+                Return
+            End If
+            HideHoverTip(Immediate:=True)
+            If TipControl Is Nothing Then Return
             HoverTipControl = TipControl
             HoverTipObject = ToolTip.GetTip(TipControl)
             HoverTipPointer = Pointer
@@ -589,7 +609,9 @@ Public Class FormMain
                 HoverTipTimer.Stop()
                 HoverTipTimer.Start()
             End If
-        End If
+        Catch ex As Exception
+            Logger.Warn(ex, "滚动后刷新悬停提示失败")
+        End Try
     End Sub
 
     Private Sub ShowHoverTip()

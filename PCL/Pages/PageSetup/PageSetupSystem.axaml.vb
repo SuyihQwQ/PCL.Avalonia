@@ -100,14 +100,6 @@ Public Class PageSetupSystem
 
 #Region "导出 / 导入设置"
 
-    Private Sub BtnSystemSettingExp_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemSettingExp.Click
-        Hint("该功能尚在开发中！")
-    End Sub
-
-    Private Sub BtnSystemSettingImp_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemSettingImp.Click
-        Hint("该功能尚在开发中！")
-    End Sub
-
 #End Region
 
 
@@ -192,11 +184,17 @@ Public Class PageSetupSystem
         End Try
     End Sub
 
-    Private Sub BtnDataFolderOpen_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnDataFolderOpen.Click
-        OpenExplorer(PathData)
+    Private Sub BtnSystemCachePick_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemCachePick.Click
+        Try
+            Dim Selected As String = Dialogs.SelectFolder("选择缓存文件夹", If(TextSystemCache.Text, PathTemp)).FirstOrDefault
+            If String.IsNullOrWhiteSpace(Selected) Then Return
+            TextSystemCache.Text = Selected
+        Catch ex As Exception
+            Logger.Warn(ex, "选择缓存文件夹失败")
+        End Try
     End Sub
 
-    Private Sub BtnDataFolderBrowse_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnDataFolderBrowse.Click
+    Private Sub BtnDataFolderPick_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnDataFolderPick.Click
         Try
             Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, PathData).FirstOrDefault
             If String.IsNullOrWhiteSpace(Selected) Then Return

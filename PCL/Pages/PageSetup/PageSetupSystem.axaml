@@ -6,21 +6,6 @@
     PanScroll="PanBack">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
-            <local:MyCard Margin="0,15" Title="{DynamicResource LangPageSetupSystemDataFolder}">
-                <StackPanel Margin="25,37,25,15" x:Name="PanDataFolder">
-                    <StackPanel Orientation="Horizontal" Spacing="18">
-                        <local:MyRadioBox x:Name="RadioDataModeSystem" Text="{DynamicResource LangPageSetupSystemDataFolderSystem}" />
-                        <local:MyRadioBox x:Name="RadioDataModePortable" Text="{DynamicResource LangPageSetupSystemDataFolderPortable}" />
-                        <local:MyRadioBox x:Name="RadioDataModeCustom" Text="{DynamicResource LangPageSetupSystemDataFolderCustom}" />
-                    </StackPanel>
-                    <Grid x:Name="PanDataFolderCustom" IsVisible="False" Margin="0,10,0,0" ColumnDefinitions="*,Auto">
-                        <local:MyTextBox x:Name="TextDataFolderCustom" HintText="{DynamicResource LangPageSetupSystemDataFolderCustomHint}" />
-                        <local:MyButton x:Name="BtnDataFolderBrowse" Grid.Column="1" Text="{DynamicResource LangPageSetupSystemDataFolderOpen}" Margin="8,0,0,0" Height="30" Padding="12,0" />
-                    </Grid>
-                    <TextBlock Text="{DynamicResource LangPageSetupSystemDataFolderTip}" Margin="0,10,0,0" FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-                    <local:MyButton x:Name="BtnDataFolderOpen" Text="{DynamicResource LangPageSetupSystemDataFolderOpen}" Margin="0,10,0,0" Height="30" Padding="12,0" HorizontalAlignment="Left" />
-                </StackPanel>
-            </local:MyCard>
             <local:MyCard Margin="0,15" Title="{DynamicResource LangModMinecraftDialogNewVersionBtnDownload}">
                 <StackPanel Margin="25,37,25,15">
                     <Grid>
@@ -119,31 +104,42 @@
                 </Grid>
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="{DynamicResource LangPageSetupSystemSystem}">
-                <Grid Margin="25,40,25,20">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
-                        <ColumnDefinition Width="1*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="28" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageSetupSystemSystemCacheFolder}" Margin="0,0,25,0" />
-                    <local:MyTextBox x:Name="TextSystemCache" Grid.Row="0" Grid.Column="1" local:SettingService.Key="SystemSystemCache" ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}" HintText="{DynamicResource LangPageSetupLaunchLaunchWindowSizeDefault}">
-                        <local:MyTextBox.ValidateRules>
-                            <local:ValidateNullable />
-                            <local:ValidateFolderPath UseMinecraftCharCheck="False" />
-                        </local:MyTextBox.ValidateRules>
-                    </local:MyTextBox>
-                    <Grid Height="35" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
-                        </Grid.ColumnDefinitions>
-                        <local:MyButton Grid.Column="0" x:Name="BtnSystemSettingExp" MinWidth="140" Text="{DynamicResource LangPageSetupSystemExportSettings}" Padding="13,0" Margin="0,0,20,0" />
-                        <local:MyButton Grid.Column="1" x:Name="BtnSystemSettingImp" MinWidth="140" Text="{DynamicResource LangPageSetupSystemImportSettings}" Padding="13,0" Margin="0,0,20,0" />
+                <StackPanel Margin="25,40,25,20" x:Name="PanLauncherSettings">
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="28,Auto,12,28">
+                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left"
+                                   Text="{DynamicResource LangPageSetupSystemDataFolder}" Margin="0,0,25,0"
+                                   ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderToolTip}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+                            <local:MyRadioBox x:Name="RadioDataModeSystem" Text="{DynamicResource LangPageSetupSystemDataFolderSystem}"
+                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderToolTip}" />
+                            <local:MyRadioBox x:Name="RadioDataModePortable" Text="{DynamicResource LangPageSetupSystemDataFolderPortable}"
+                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderPortableToolTip}" />
+                            <local:MyRadioBox x:Name="RadioDataModeCustom" Text="{DynamicResource LangPageSetupSystemDataFolderCustom}"
+                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderCustomToolTip}" />
+                        </StackPanel>
+                        <Grid x:Name="PanDataFolderCustom" Grid.Row="1" Grid.ColumnSpan="2" IsVisible="False" Margin="0,6,0,0"
+                              ColumnDefinitions="*,Auto">
+                            <local:MyTextBox x:Name="TextDataFolderCustom" HintText="{DynamicResource LangPageSetupSystemDataFolderCustomHint}" />
+                            <local:MyButton x:Name="BtnDataFolderPick" Grid.Column="1" Text="{DynamicResource LangModBaseSelectFolder}"
+                                            Margin="8,0,0,0" Height="30" Padding="12,0" />
+                        </Grid>
+                        <TextBlock Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                   Text="{DynamicResource LangPageSetupSystemSystemCacheFolder}" Margin="0,0,25,0"
+                                   ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}" />
+                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto">
+                            <local:MyTextBox x:Name="TextSystemCache" local:SettingService.Key="SystemSystemCache"
+                                             ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}"
+                                             HintText="{DynamicResource LangPageSetupLaunchLaunchWindowSizeDefault}">
+                                <local:MyTextBox.ValidateRules>
+                                    <local:ValidateNullable />
+                                    <local:ValidateFolderPath UseMinecraftCharCheck="False" />
+                                </local:MyTextBox.ValidateRules>
+                            </local:MyTextBox>
+                            <local:MyButton x:Name="BtnSystemCachePick" Grid.Column="1" Text="{DynamicResource LangModBaseSelectFolder}"
+                                            Margin="8,0,0,0" Height="30" Padding="12,0" />
+                        </Grid>
                     </Grid>
-                </Grid>
+                </StackPanel>
             </local:MyCard>
             <local:MyCard x:Name="CardNetProxy" Margin="0,0,0,15" Title="{DynamicResource LangNetProxyTitle}" CanSwap="True" IsSwapped="True">
                 <StackPanel x:Name="PanNetProxy" Margin="25,40,25,20">

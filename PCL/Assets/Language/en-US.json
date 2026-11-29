@@ -2100,5 +2100,8 @@
   "LangPageSetupSystemDataFolderCustom": "Custom",
   "LangPageSetupSystemDataFolderCustomHint": "Full path of the data folder",
   "LangPageSetupSystemDataFolderTip": "Restart the launcher for changes to take effect. Account settings are shared between all instances.",
-  "LangPageSetupSystemDataFolderOpen": "Open data folder"
+  "LangPageSetupSystemDataFolderOpen": "Open data folder",
+  "LangPageSetupSystemDataFolderToolTip": "The data folder stores settings, logs and download caches. System: inside your user folder; Portable: next to the program; Custom: any writable folder. Restart the launcher for changes to take effect.",
+  "LangPageSetupSystemDataFolderPortableToolTip": "Portable keeps data next to the program so it travels with a USB drive or modpack. Unavailable when the program folder is not writable.",
+  "LangPageSetupSystemDataFolderCustomToolTip": "Custom mode points at any writable folder, e.g. another disk or a synced folder."
 }
