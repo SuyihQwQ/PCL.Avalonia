@@ -22,8 +22,8 @@ pkgbase = pcl-avalonia
 	options = !strip
 	options = !debug
 	source_x86_64 = pcl-avalonia-14.2.3-x86_64.tar.xz
-	sha256sums_x86_64 = c63dace971fcf794522b90770d2f33acc8a7bcf0fbb24cea775952248f09ed78
+	sha256sums_x86_64 = 765e58fac14713cbea02b38251af7b713608b5460b1db522b100c40e7a8d0525
 	source_aarch64 = pcl-avalonia-14.2.3-aarch64.tar.xz
-	sha256sums_aarch64 = f577aa27fb6f43989655bedd51bfa864db6c32913bcff45abedcbe9a9aa135a2
+	sha256sums_aarch64 = 1728f603c1af2833c0e2d3a682527ea5d6086dbb38069284826f5cf9cdb39f77
 
 pkgname = pcl-avalonia
