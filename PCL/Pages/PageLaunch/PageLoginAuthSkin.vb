@@ -12,6 +12,10 @@ Public Class PageLoginAuthSkin
 
     Private Sub PageLoginAuthSkin_Loaded() Handles Me.Loaded
         Skin.RefreshFromLoader()
+        'XAML 里的默认文本是“加载中”，进入页面时必须同步一次名称
+        TextName.Text = Settings.Get(Of String)("CacheAuthName")
+        TextEmail.Text = Settings.Get(Of String)("CacheAuthUsername")
+        TextEmail.IsVisible = Not Settings.Get(Of Boolean)("UiLauncherEmail")
     End Sub
 
     ''' <summary>

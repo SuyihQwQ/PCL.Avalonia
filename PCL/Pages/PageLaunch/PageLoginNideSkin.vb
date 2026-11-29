@@ -12,6 +12,8 @@ Public Class PageLoginNideSkin
 
     Private Sub PageLoginNideSkin_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         Skin.RefreshFromLoader()
+        'XAML 里的默认文本是“加载中”，进入页面时必须同步一次名称
+        TextName.Text = Settings.Get(Of String)("CacheNideName")
     End Sub
 
     ''' <summary>

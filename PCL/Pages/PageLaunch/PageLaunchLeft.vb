@@ -49,6 +49,7 @@ Public Class PageLaunchLeft
         AprilTrans.Children.Add(AprilScaleTrans)
         AprilTrans.Children.Add(AprilPosTrans)
         PanLaunchBox.RenderTransform = AprilTrans
+        RefreshAprilZOrder()
         PanLaunchBox.RenderTransformOrigin = New RelativePoint(0.5, 0.5, RelativeUnit.Relative)
         ProgressLaunchingFinished = PanProgress.ColumnDefinitions(0)
         ProgressLaunchingUnfinished = PanProgress.ColumnDefinitions(1)
@@ -854,6 +855,19 @@ ExitRefresh:
         BtnLaunchState = -1
         RefreshPage(True, False, ForceReload:=True)
         RefreshButtonsUI()
+    End Sub
+
+    ''' <summary>
+    ''' 愚人节时启动按钮会飞出左侧面板，需要让左侧面板盖在右侧页面上方，否则按钮会被页面挡住。
+    ''' </summary>
+    Friend Sub RefreshAprilZOrder()
+        Try
+            If FrmMain Is Nothing OrElse FrmMain.PanMainLeft Is Nothing Then Return
+            'Avalonia 12 里 ZIndex 是 Visual 的直接属性，不是附加属性
+            FrmMain.PanMainLeft.ZIndex = If(IsAprilEnabled, 100, 0)
+        Catch ex As Exception
+            Logger.Warn(ex, "刷新愚人节图层顺序失败")
+        End Try
     End Sub
 
     '取消按钮
