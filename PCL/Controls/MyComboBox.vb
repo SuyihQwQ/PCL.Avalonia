@@ -286,9 +286,9 @@ Public Class MyComboBox
                 Popup.MinWidth = Bounds.Width
                 If TypeOf Popup.Child Is Control Then
                     Dim Child = DirectCast(Popup.Child, Control)
+                    '弹层是独立窗口，不继承主窗口透明度；不要取主窗口当前的 Opacity，
+                    '否则启动淡入过程中打开的弹层会定格在半透明状态
                     Dim TargetOpacity As Double = 1
-                    Dim Window = TryCast(TopLevel.GetTopLevel(Me), Window)
-                    If Window IsNot Nothing Then TargetOpacity = Window.Opacity
                     If AniControlEnabled = 0 Then
                         Child.Opacity = 0
                         AniStart(AaOpacity(Child, TargetOpacity, 150, , New AniEaseOutFluent), "MyComboBox Popup " & Uuid)

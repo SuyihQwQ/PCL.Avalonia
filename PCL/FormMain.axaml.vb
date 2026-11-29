@@ -480,7 +480,6 @@ Public Class FormMain
         AddHandler Closed, AddressOf FormMain_Closed
         HadSplashOnStart = FrmStart IsNot Nothing
         Opacity = 0
-        PanBack.Opacity = 0
     End Sub
 
     Private HadSplashOnStart As Boolean
@@ -752,7 +751,8 @@ Public Class FormMain
         McFolderListLoader.Start(0)
         AniStart()
         CloseSplash()
-        '兜底：某些平台可能不触发 Activated，也要保证界面最终显示
+        '原版在 Show 之后立刻播放展示动画；这里稍等一拍让窗口完成映射，Activated 仍作为兜底
+        AniStart({AaCode(AddressOf StartWindowShowAnimation, 60)}, "Form Show Delay")
         AniStart({AaCode(AddressOf StartWindowShowAnimation, 800)}, "Form Show Fallback")
         '首次启动或协议更新提示（与原版一致，仅桌面运行环境触发）
         If TypeOf Application.Current?.ApplicationLifetime Is IClassicDesktopStyleApplicationLifetime Then
@@ -835,22 +835,25 @@ Public Class FormMain
     Private ShowAnimationStarted As Boolean
 
     ''' <summary>
-    ''' 播放窗口淡入与位置、旋转回正动画。
+    ''' 播放窗口淡入与位置、旋转回正动画，参数与原版 Form Show 一致。
     ''' </summary>
     Private Sub StartWindowShowAnimation()
         If ShowAnimationStarted OrElse IsProgramEnding OrElse Not IsVisible Then Return
         ShowAnimationStarted = True
         AniResetClock()
         Dim TargetOpacity As Double = (Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4).Clamp(0, 1)
-        Opacity = TargetOpacity
-        PanBack.Opacity = 0
+        '与原版一致：淡入的是窗口本身，页面内容不再单独淡入
+        Opacity = 0
+        PanBack.Opacity = 1
         AniStart()
         AniStart({
-            AaOpacity(PanBack, 1, 500),
-            AaDouble(Sub(i) TransformPos.Y += i, -TransformPos.Y, 600, , New AniEaseOutBack(AniEasePower.Weak)),
-            AaDouble(Sub(i) TransformRotate.Angle += i, -TransformRotate.Angle, 500, , New AniEaseOutBack(AniEasePower.Weak)),
+            AaOpacity(Me, TargetOpacity, 250, 100),
+            AaDouble(Sub(i) TransformPos.Y += i, -TransformPos.Y, 600, 100, New AniEaseOutBack(AniEasePower.Weak)),
+            AaDouble(Sub(i) TransformRotate.Angle += i, -TransformRotate.Angle, 500, 100, New AniEaseOutBack(AniEasePower.Weak)),
             AaCode(
             Sub()
+                '兜底：个别平台不支持窗口级透明度动画，动画结束后强制回到目标值
+                Opacity = TargetOpacity
                 PanBack.RenderTransform = Nothing
                 Logger.Info("窗口加载完成")
             End Sub, , True)
@@ -865,7 +868,7 @@ Public Class FormMain
         If Splash Is Nothing Then Return
         FrmStart = Nothing
         AniStart({
-            AaDouble(Sub(i) Splash.Opacity += i, -Splash.Opacity, 400),
+            AaDouble(Sub(i) Splash.Opacity += i, -Splash.Opacity, CInt(400 / Math.Max(AniSpeed, 0.1))),
             AaCode(Sub() Splash.Close(), After:=True)
         }, "Splash Close")
     End Sub

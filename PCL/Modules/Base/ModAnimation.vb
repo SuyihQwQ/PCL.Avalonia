@@ -542,7 +542,8 @@ Public Module ModAnimation
 
     Private AniCount As Integer = 0
     Private AniFPSCounter As Integer = 0
-    Private AniFPSTimer As Long = 0
+    Private AniFPSTimer As Long
+    Private AniFPSLogTimer As Long = 0
     ''' <summary>
     ''' 当前的动画 FPS。
     ''' </summary>
@@ -580,14 +581,18 @@ Public Module ModAnimation
     ''' 定时器仍保留，用于渲染帧停摆时（窗口隐藏、headless 测试）继续推进动画。
     ''' </summary>
     Private AniFramePending As Boolean
-    Private ReadOnly AniFrameDisabled As Boolean = Environment.GetEnvironmentVariable("PCL_DISABLE_RENDER_FRAMES") = "1"
+    Private AniFrameDisabledCache As Boolean?
 
     ''' <summary>
     ''' 请求下一个渲染帧来推进动画。没有可用窗口时什么也不做，交给 DispatcherTimer。
     ''' </summary>
     Public Sub AniRequestFrame()
-        '测试环境里由用例自己推进 AniTimer，不能再叠加渲染帧，否则动画会多推进
-        If AniFrameDisabled Then Return
+        '测试环境里由用例自己推进 AniTimer，不能再叠加渲染帧，否则动画会多推进。
+        '惰性读取：模块静态初始化可能早于测试的 ModuleInitializer
+        If AniFrameDisabledCache Is Nothing Then
+            AniFrameDisabledCache = Environment.GetEnvironmentVariable("PCL_DISABLE_RENDER_FRAMES") = "1"
+        End If
+        If AniFrameDisabledCache.Value Then Return
         If AniFramePending Then Return
         Dim Top = TryCast(FrmMain, TopLevel)
         If Top Is Nothing Then Return
@@ -620,6 +625,11 @@ Public Module ModAnimation
             End If
             AniCount = 0
             AniTimer(DeltaTime * AniSpeed)
+            '调试模式下每 500ms 记录一次 FPS 与同帧动画数，便于判断卡顿来源
+            If ModeDebug AndAlso AniFPS > 0 AndAlso (GetTimeMs() - AniFPSLogTimer).Clamp(0, 100000) >= 500 Then
+                AniFPSLogTimer = GetTimeMs()
+                Logger.Info($"FPS {AniFPS}，动画 {AniCount}")
+            End If
             '窗口就绪后切到渲染帧驱动，滚动等动画会更平滑
             AniRequestFrame()
         Catch ex As Exception
