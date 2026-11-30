@@ -44,7 +44,8 @@
                                     </RepeatButton.Template>
                                 </RepeatButton>
                             </Track.IncreaseButton>
-                            <Thumb Foreground="{TemplateBinding Foreground}" MinHeight="8">
+                            <!-- 与原版一致：页面再长滑块也不会缩成一个点，保持可点击的最小长度 -->
+                            <Thumb Foreground="{TemplateBinding Foreground}" MinHeight="30">
                                 <Thumb.Template>
                                     <ControlTemplate>
                                         <Border Background="{DynamicResource ColorBrushSemiTransparent}" CornerRadius="2">
