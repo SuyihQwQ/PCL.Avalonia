@@ -22,7 +22,8 @@
             <StackPanel Grid.Row="1" Grid.RowSpan="2" x:Name="PanMain">
                 <local:MyHint x:Name="HintAlternative" Theme="Blue" Margin="0,0,0,15" />
                 <local:MyCard Margin="0,0,0,15" x:Name="CardFilter">
-                    <StackPanel x:Name="PanFilter" Margin="10,10,0,10" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Left" />
+                    <!-- 版本筛选可能有很多项，宽度不够时换行，避免最后几项被裁掉 -->
+                    <WrapPanel x:Name="PanFilter" Margin="10,10,0,10" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Left" />
                 </local:MyCard>
                 <StackPanel x:Name="PanResults" />
             </StackPanel>

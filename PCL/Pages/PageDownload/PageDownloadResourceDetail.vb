@@ -135,7 +135,7 @@ GroupDone:
             '转化为按钮
             For Each Version As String In Filters
                 Dim NewButton As New MyRadioButton With {
-                    .Text = Version, .Margin = New Thickness(2, 0, 2, 0), .ColorType = MyRadioButton.ColorState.Highlight}
+                    .Text = Version, .Margin = New Thickness(2, 0, 2, 4), .ColorType = MyRadioButton.ColorState.Highlight}
                 NewButton.LabText.Margin = New Thickness(-2, 0, 10, 0)
                 AddHandler NewButton.Check,
                 Sub(sender As MyRadioButton, raiseByMouse As Boolean)

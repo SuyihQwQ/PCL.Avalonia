@@ -23,7 +23,7 @@ Namespace Global.PCL
         Friend WithEvents PanMain As Avalonia.Controls.StackPanel
         Friend WithEvents HintAlternative As PCL.MyHint
         Friend WithEvents CardFilter As PCL.MyCard
-        Friend WithEvents PanFilter As Avalonia.Controls.StackPanel
+        Friend WithEvents PanFilter As Avalonia.Controls.WrapPanel
         Friend WithEvents PanResults As Avalonia.Controls.StackPanel
         Friend WithEvents PanLoad As PCL.MyCard
         Friend WithEvents Load As PCL.MyLoading
@@ -48,7 +48,7 @@ Namespace Global.PCL
             If HintAlternative Is Nothing Then Throw New InvalidOperationException("找不到控件：HintAlternative")
             CardFilter = FindControl(Of PCL.MyCard)("CardFilter")
             If CardFilter Is Nothing Then Throw New InvalidOperationException("找不到控件：CardFilter")
-            PanFilter = FindControl(Of Avalonia.Controls.StackPanel)("PanFilter")
+            PanFilter = FindControl(Of Avalonia.Controls.WrapPanel)("PanFilter")
             If PanFilter Is Nothing Then Throw New InvalidOperationException("找不到控件：PanFilter")
             PanResults = FindControl(Of Avalonia.Controls.StackPanel)("PanResults")
             If PanResults Is Nothing Then Throw New InvalidOperationException("找不到控件：PanResults")
