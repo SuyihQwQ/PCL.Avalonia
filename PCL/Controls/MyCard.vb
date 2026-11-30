@@ -6,6 +6,7 @@ Imports Path = Avalonia.Controls.Shapes.Path
 Public Class MyCard
     Inherits Grid
     Implements IHoverRefresh
+    Implements IHoverPointerRefresh
 
     '控件
     Private ReadOnly MainGrid As Grid
@@ -592,6 +593,25 @@ Public Class MyCard
         If _MainSwap Is Nothing Then Cursor = Nothing : Return
         Dim Pos As Double = If(e Is Nothing, 0, e.GetPosition(Me).Y)
         If _MainSwap.IsVisible AndAlso (IsSwapped OrElse (Pos <= SwapedHeight - 6 AndAlso Not (Pos = 0 AndAlso Not IsPointerOver))) Then
+            Cursor = New Cursor(StandardCursorType.Hand)
+        Else
+            Cursor = Nothing
+        End If
+    End Sub
+
+    ''' <summary>
+    ''' 滚动后指针没有移动，光标不会自动重算；这里按新的指针位置重新判断头部是否可点。
+    ''' </summary>
+    Public Sub RefreshHoverPointer(LocalPoint As Point, Hovered As Boolean) Implements IHoverPointerRefresh.RefreshHoverPointer
+        If _MainSwap Is Nothing Then
+            Cursor = Nothing
+            Return
+        End If
+        If Not Hovered Then
+            Cursor = Nothing
+            Return
+        End If
+        If _MainSwap.IsVisible AndAlso (IsSwapped OrElse LocalPoint.Y <= SwapedHeight - 6) Then
             Cursor = New Cursor(StandardCursorType.Hand)
         Else
             Cursor = Nothing

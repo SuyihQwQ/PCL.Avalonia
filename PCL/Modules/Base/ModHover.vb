@@ -1,10 +1,11 @@
 Imports Avalonia
 Imports Avalonia.Controls
+Imports Avalonia.Input
 Imports Avalonia.VisualTree
 
 ''' <summary>
 ''' 支持在滚动后按真实指针位置强制刷新悬停状态的控件。
-''' macOS 等平台滚动滚轮时不会重新计算指针悬停，导致高亮停留在滚动前的位置。
+''' 滚动滚轮时指针没有移动，系统不会重新计算悬停，导致高亮停留在滚动前的位置。
 ''' </summary>
 Public Interface IHoverRefresh
     ''' <summary>
@@ -13,10 +14,22 @@ Public Interface IHoverRefresh
     Sub RefreshHoverState(Hovered As Boolean)
 End Interface
 
+''' <summary>
+''' 悬停表现依赖指针在控件内的位置时（例如卡片头部可点击、需要切换光标）实现本接口。
+''' </summary>
+Public Interface IHoverPointerRefresh
+    ''' <summary>
+    ''' 滚动后按新的指针位置刷新与位置相关的悬停表现。
+    ''' </summary>
+    ''' <param name="LocalPoint">指针位置，已换算到该控件的坐标。</param>
+    ''' <param name="Hovered">指针是否位于该控件之内。</param>
+    Sub RefreshHoverPointer(LocalPoint As Point, Hovered As Boolean)
+End Interface
+
 Public Module ModHover
 
     ''' <summary>
-    ''' 滚动后按指针位置重新计算一次悬停状态。
+    ''' 滚动后按指针位置重新计算一次悬停状态，包括悬停高亮、光标与（由调用方处理的）悬停提示。
     ''' </summary>
     Public Sub RefreshAfterScroll(Root As InputElement, PositionInRoot As Point)
         If Root Is Nothing Then Return
@@ -27,11 +40,24 @@ Public Module ModHover
             Catch ex As Exception
                 Logger.Warn(ex, "滚动后命中测试失败")
             End Try
-            For Each Control In Root.GetVisualDescendants().OfType(Of Control)()
-                Dim Target = TryCast(Control, IHoverRefresh)
-                If Target Is Nothing Then Continue For
-                Target.RefreshHoverState(IsInside(Hit, Control))
-            Next
+            Try
+                For Each Control In Root.GetVisualDescendants().OfType(Of Control)()
+                    Try
+                        Dim Hovered As Boolean = IsInside(Hit, Control)
+                        Dim HoverTarget = TryCast(Control, IHoverRefresh)
+                        HoverTarget?.RefreshHoverState(Hovered)
+                        Dim PointerTarget = TryCast(Control, IHoverPointerRefresh)
+                        If PointerTarget IsNot Nothing Then
+                            Dim Local As Point? = Root.TranslatePoint(PositionInRoot, Control)
+                            PointerTarget.RefreshHoverPointer(If(Local, New Point(0, 0)), Hovered)
+                        End If
+                    Catch ex As Exception
+                        Logger.Warn(ex, "滚动后刷新单个控件的悬停状态失败")
+                    End Try
+                Next
+            Catch ex As Exception
+                Logger.Warn(ex, "滚动后刷新控件悬停状态失败")
+            End Try
         Catch ex As Exception
             Logger.Warn(ex, "滚动后刷新悬停状态失败")
         End Try
