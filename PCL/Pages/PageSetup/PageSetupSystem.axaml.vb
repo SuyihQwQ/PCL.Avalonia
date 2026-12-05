@@ -122,7 +122,7 @@ Public Class PageSetupSystem
             RadioDataModePortable.Opacity = If(PortableAvailable, 1, 0.45)
             AniControlEnabled += 1
             Select Case Entry.Mode
-                Case DataMode.Portable
+                Case DataMode.SingleInstance
                     '记录是便携但目录已不可写（例如从可写位置移动到了 /usr/bin），显示为系统模式
                     If PortableAvailable Then
                         RadioDataModePortable.SetChecked(True, False)
@@ -165,7 +165,7 @@ Public Class PageSetupSystem
                     AniControlEnabled -= 1
                     Return
                 End If
-                ModDataPath.WriteEntry(DataMode.Portable)
+                ModDataPath.WriteEntry(DataMode.SingleInstance)
             ElseIf RadioDataModeCustom.Checked Then
                 Dim Custom As String = If(TextDataFolderCustom.Text, "").Trim()
                 If Custom = "" Then Return
@@ -175,7 +175,7 @@ Public Class PageSetupSystem
                 End If
                 ModDataPath.WriteEntry(DataMode.Custom, Custom)
             Else
-                ModDataPath.WriteEntry(DataMode.System)
+                ModDataPath.WriteEntry(DataMode.GlobalMode)
             End If
             Hint("数据目录设置已保存，重启启动器后生效", HintType.Blue)
         Catch ex As Exception

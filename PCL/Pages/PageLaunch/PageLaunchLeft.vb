@@ -776,7 +776,6 @@ Finish:
         End If
         '实际的启动
         If BtnLaunch.Text = "启动游戏" Then
-            If Not FormMain.RequirePremiumLogin() Then Return
             McLaunchStart()
         ElseIf BtnLaunch.Text = "下载游戏" Then
             FrmMain.PageChange(FormMain.PageType.Download, FormMain.PageSubType.DownloadInstall)

@@ -313,25 +313,4 @@ public class HoverAndOfflineTests {
         Assert.IsAssignableFrom<IImageBrushSource>(brush.Source);
     }
 
-    [AvaloniaFact]
-    public void Offline_flag_is_read_from_setup_ini() {
-        var oldPathData = global::PCL.ModBase.PathData;
-        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PCL-flag-" + Guid.NewGuid().ToString("N"));
-        System.IO.Directory.CreateDirectory(dir);
-        try {
-            global::PCL.ModBase.PathData = dir + System.IO.Path.DirectorySeparatorChar;
-            Assert.False(global::PCL.ModBase.IsOfflineModeAllowed(), "没有 Setup.ini 时不应开启");
-
-            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "Setup.ini"), "IReallyNeedOffline:True" + System.Environment.NewLine);
-            Assert.True(global::PCL.ModBase.IsOfflineModeAllowed(), "Setup.ini 中写 IReallyNeedOffline:True 应开启");
-
-            var ini = System.IO.Path.Combine(dir, "Setup.ini");
-            System.IO.File.WriteAllText(ini, "IReallyNeedOffline:0" + System.Environment.NewLine);
-            global::PCL.ModBase.IniClearCache(ini);
-            Assert.False(global::PCL.ModBase.IsOfflineModeAllowed(), "0 应视为关闭");
-        } finally {
-            global::PCL.ModBase.PathData = oldPathData;
-            try { System.IO.Directory.Delete(dir, true); } catch { }
-        }
     }
-}

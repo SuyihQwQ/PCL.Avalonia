@@ -14,11 +14,11 @@ public class DataModeTests {
         System.IO.Directory.CreateDirectory(temp);
         try {
             // 用临时目录替换 SharedRoot 不可行（只读属性），这里直接验证真实文件行为
-            global::PCL.ModDataPath.WriteEntry(global::PCL.DataMode.System);
-            Assert.Equal(global::PCL.DataMode.System, global::PCL.ModDataPath.ReadEntry().Mode);
+            global::PCL.ModDataPath.WriteEntry(global::PCL.DataMode.GlobalMode);
+            Assert.Equal(global::PCL.DataMode.GlobalMode, global::PCL.ModDataPath.ReadEntry().Mode);
 
-            global::PCL.ModDataPath.WriteEntry(global::PCL.DataMode.Portable);
-            Assert.Equal(global::PCL.DataMode.Portable, global::PCL.ModDataPath.ReadEntry().Mode);
+            global::PCL.ModDataPath.WriteEntry(global::PCL.DataMode.SingleInstance);
+            Assert.Equal(global::PCL.DataMode.SingleInstance, global::PCL.ModDataPath.ReadEntry().Mode);
 
             var custom = System.IO.Path.Combine(temp, "data");
             global::PCL.ModDataPath.WriteEntry(global::PCL.DataMode.Custom, custom);
@@ -26,7 +26,7 @@ public class DataModeTests {
             Assert.Equal(global::PCL.DataMode.Custom, entry.Mode);
             Assert.Equal(custom, entry.CustomPath);
         } finally {
-            try { System.IO.File.Delete(global::PCL.ModDataPath.PathConfigFile); } catch { }
+            try { System.IO.File.Delete(global::PCL.ModDataPath.ConfigPathFile); } catch { }
             try { System.IO.Directory.Delete(temp, true); } catch { }
         }
     }
@@ -39,7 +39,7 @@ public class DataModeTests {
         Assert.Equal(global::PCL.ModDataPath.SharedRoot, global::PCL.ModBase.PathConfigFolder);
         Assert.NotEqual(global::PCL.ModBase.PathData, global::PCL.ModBase.PathConfigFolder);
         Assert.Contains("PCL.Avalonia", global::PCL.ModDataPath.SharedRoot);
-        Assert.EndsWith("PathConfig.ini", global::PCL.ModDataPath.PathConfigFile);
+        Assert.EndsWith("ConfigPath.ini", global::PCL.ModDataPath.ConfigPathFile);
     }
 
     [Fact]

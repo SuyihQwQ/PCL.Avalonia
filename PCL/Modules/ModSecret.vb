@@ -9,8 +9,7 @@ Friend Module ModSecret
     '注册表位置
     Public Const RegFolder As String = "PCL.Avalonia"
     '用于微软登录的 ClientId。main 分支直接写入源码。
-    '临时：内部测试期间借用 PrismLauncher 的 Client ID，正式发布前必须换回自己的
-    Public ReadOnly OAuthClientId As String = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"
+    Public ReadOnly OAuthClientId As String = "47959447-c8ad-4158-be87-83d64f9c205c"
     'CurseForge API Key 在构建时通过 PCL_CURSEFORGE_API_KEY 注入；未注入时为空并只走 MCIM 镜像。
     Public ReadOnly CurseForgeAPIKey As String = PCLBuildSecrets.InjectedCurseForgeAPIKey
     '用于匿名数据收集的腾讯云日志服务上报 URL，形如 https://{region}.cls.tencentcs.com/track?topic_id={topic_id}

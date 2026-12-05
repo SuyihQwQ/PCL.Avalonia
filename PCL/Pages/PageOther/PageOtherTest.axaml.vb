@@ -18,6 +18,8 @@ Public Class PageOtherTest
     Private Sub PageOtherTest_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         ApplySystemInfoLanguageFallbacks()
         RefreshSystemInfo()
+        '内存清理依赖 Windows API，其他平台置灰
+        BtnMemoryOptimize.IsEnabled = ModPlatform.SupportsRamOptimize
     End Sub
 
     ''' <summary>

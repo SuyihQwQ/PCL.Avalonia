@@ -608,6 +608,9 @@ Public Class FormMain
         'Offset 变化时刷新悬停提示，但只有“提示正在显示或已跟踪到控件”时才做，
         '否则滚动过程中每帧都做命中测试会让滚动变卡
         If e.OffsetDelta.Y = 0 AndAlso e.OffsetDelta.X = 0 Then Return
+        '悬停高亮与光标必须每帧跟着滚动刷新，否则滚动后高亮会卡在原来的控件上
+        ModHover.RefreshAfterScroll(Me, LastMousePosition)
+        '提示框的刷新只在有提示时进行，避免空闲滚动做额外工作
         If HoverTipControl Is Nothing AndAlso Not BorderToolTip.IsVisible Then Return
         '滚动动画每帧都会改 Offset，这里每帧都刷新，并把退订时间往后推，
         '这样动画有多长都能覆盖到，不依赖固定时长
@@ -683,18 +686,23 @@ Public Class FormMain
     End Sub
 
     Private Sub PositionHoverTip(Pointer As Point)
-        '仅在内容变化后重新测量；滚动时每帧 Measure 会反复触发布局，导致滚动不流畅
-        If HoverTipMeasuredText <> LabToolTip.Text Then
+        '仅在内容变化或尚未测量时重新测量；滚动时每帧 Measure 会反复触发布局，导致滚动不流畅。
+        '注意 DesiredSize 为空时必须重新测量，否则翻转到另一侧的计算会失效，提示会被窗口裁掉
+        If HoverTipMeasuredText <> LabToolTip.Text OrElse BorderToolTip.DesiredSize.Width <= 0 Then
             BorderToolTip.Measure(New Size(380, Double.PositiveInfinity))
             HoverTipMeasuredText = LabToolTip.Text
         End If
         Dim Desired = BorderToolTip.DesiredSize
+        '窗体内容区有 8px 边距，提示要限制在这个范围内，否则会被 BorderForm 裁掉
+        Const Margin As Double = 12
+        Dim AreaWidth As Double = Math.Max(1, Bounds.Width - Margin * 2)
+        Dim AreaHeight As Double = Math.Max(1, Bounds.Height - Margin * 2)
         Dim X = Pointer.X + 16
         Dim Y = Pointer.Y + 20
-        If X + Desired.Width > Bounds.Width - 8 Then X = Pointer.X - Desired.Width - 12
-        If Y + Desired.Height > Bounds.Height - 8 Then Y = Pointer.Y - Desired.Height - 12
-        Canvas.SetLeft(BorderToolTip, Math.Clamp(X, 8, Math.Max(8, Bounds.Width - Desired.Width - 8)))
-        Canvas.SetTop(BorderToolTip, Math.Clamp(Y, 8, Math.Max(8, Bounds.Height - Desired.Height - 8)))
+        If X + Desired.Width > Bounds.Width - Margin Then X = Pointer.X - Desired.Width - 12
+        If Y + Desired.Height > Bounds.Height - Margin Then Y = Pointer.Y - Desired.Height - 12
+        Canvas.SetLeft(BorderToolTip, Math.Clamp(X, Margin, Math.Max(Margin, Bounds.Width - Desired.Width - Margin)))
+        Canvas.SetTop(BorderToolTip, Math.Clamp(Y, Margin, Math.Max(Margin, Bounds.Height - Desired.Height - Margin)))
     End Sub
 
     Friend Sub HideHoverTip(Optional Immediate As Boolean = False)
@@ -761,36 +769,11 @@ Public Class FormMain
     End Sub
 
     ''' <summary>
-    ''' 启动检查：先确认用户协议，再要求至少登录一个微软正版账号。
+    ''' 启动检查：只确认用户协议。正版校验已按原版移除，改为在启动游戏时提示购买正版。
     ''' </summary>
     Private Shared Sub CheckStartupRequirements()
         CheckEula()
-        If IsProgramEnding Then Return
-        RequirePremiumLogin()
     End Sub
-
-    ''' <summary>
-    ''' 确认用户已登录过至少一个微软正版账号；否则提示登录，用户拒绝时退出程序。
-    ''' 仅稳定版强制校验；快照版与未配置 Client ID 的构建跳过。
-    ''' </summary>
-    Public Shared Function RequirePremiumLogin() As Boolean
-        If BuildType <> BuildTypes.Release Then Return True
-        '在数据文件夹的 Setup.ini 中写 IReallyNeedOffline:True 可跳过强制正版登录（仍保留原版的购买提示）
-        If IsOfflineModeAllowed() Then Return True
-        If String.IsNullOrEmpty(OAuthClientId) Then Return True
-        If PageLoginMs.HasLoggedInAccount() Then Return True
-        Dim Result As Integer = MyMsgBox(
-            Localization.GetText("LangDialogPremiumRequiredContent"),
-            Localization.GetText("LangDialogPremiumRequiredTitle"),
-            Localization.GetText("LangDialogBtnLogin"),
-            Localization.GetText("LangDialogBtnExit"))
-        If Result = 1 Then
-            NavigateToMicrosoftLogin()
-        Else
-            RunInUi(Sub() FrmMain?.EndProgram(False))
-        End If
-        Return False
-    End Function
 
     ''' <summary>
     ''' 跳转到启动页的微软正版登录界面。

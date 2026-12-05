@@ -75,25 +75,6 @@ Public Module ModBase
         Return PathUtils.AddSlashSuffix(Path.Combine(GetWritableBasePath(), "PCL.Avalonia"))
     End Function
     ''' <summary>
-    ''' 是否允许在稳定版中跳过“必须登录正版账号”的强制校验。
-    ''' 在数据文件夹的 Setup.ini 中写入 IReallyNeedOffline:True 即可开启；
-    ''' 开启后仍会按原版逻辑在启动若干次后提示购买正版，直到登录正版账号（HintBuy）为止。
-    ''' </summary>
-    Public Function IsOfflineModeAllowed() As Boolean
-        Try
-            Dim Raw As String = ReadIni("Setup", "IReallyNeedOffline", "").Trim()
-            Select Case Raw.ToLowerInvariant()
-                Case "true", "1", "yes", "on"
-                    Return True
-                Case Else
-                    Return False
-            End Select
-        Catch ex As Exception
-            Logger.Warn(ex, "读取 IReallyNeedOffline 设置失败")
-            Return False
-        End Try
-    End Function
-    ''' <summary>
     ''' 非 Windows 下替代注册表的配置文件夹：macOS 为 ~/Library/Application Support，
     ''' 其他类 Unix（Linux / BSD）为 XDG 配置目录。
     ''' </summary>
@@ -133,8 +114,8 @@ Public Module ModBase
         Try
             Dim Entry = ModDataPath.ReadEntry()
             Select Case Entry.Mode
-                Case DataMode.System : Return "系统模式"
-                Case DataMode.Portable : Return "便携模式"
+                Case DataMode.GlobalMode : Return "系统模式"
+                Case DataMode.SingleInstance : Return "便携模式"
                 Case DataMode.Custom : Return "自定义模式：" & Entry.CustomPath
                 Case Else : Return "未记录"
             End Select

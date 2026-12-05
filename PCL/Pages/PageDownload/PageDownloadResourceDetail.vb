@@ -86,6 +86,9 @@ Public Class PageDownloadResourceDetail
     Private VersionFilter As String
     Private GroupedDrop As Boolean '是否按 Drop 筛选（1.21 / 1.20 / 1.19 / ...）而非小版本号（1.21.1 / 1.21 / 1.20.4 / ...）
     Private GroupedOld As Boolean '是否折叠远古版本为一个选项
+    Private ShowAllFilters As Boolean
+    Private AllFilterNames As New List(Of String)()
+    Private ShownFilters As New List(Of String)()
     '筛选类型相同的结果（Modrinth 会返回 Mod、服务端插件、数据包混合的列表）
     Private Function GetResults() As List(Of ResourceVersion)
         Dim Results As List(Of ResourceVersion) = ResourceFileLoader.Output
@@ -102,27 +105,36 @@ Public Class PageDownloadResourceDetail
     Private Sub Load_OnFinish()
         Dim Results = GetResults()
 
-        '初始化筛选器
-        Dim Filters As List(Of String) = Nothing
+        '初始化筛选器：固定显示“全部 + 最新四个大版本 + 若干经典版本 + 远古版 + 更多”，
+        '避免条目过多时挤满卡片
+        Dim AllFilters As List(Of String) = Nothing
         Dim UpdateFilters =
         Sub()
-            Filters = Results.SelectMany(Function(v) v.GameVersions).Select(Function(v) GetGroupedVersionName(v, GroupedDrop, GroupedOld)).
+            AllFilters = Results.SelectMany(Function(v) v.GameVersions).Select(Function(v) GetGroupedVersionName(v, True, True)).
                 Distinct.OrderByDescending(Function(s) s, Comparer(Of String).Create(Function(x, y) McUtils.CompareVersion(x, y))).ToList
         End Sub
-
-        '确定分组方式
-        GroupedDrop = False : GroupedOld = False
-        UpdateFilters()
-        If Filters.Count < 9 Then GoTo GroupDone
-        GroupedDrop = True : GroupedOld = False
-        UpdateFilters()
-        If Filters.Count < 9 Then GoTo GroupDone
-        GroupedDrop = False : GroupedOld = True
-        UpdateFilters()
-        If Filters.Count < 9 Then GoTo GroupDone
         GroupedDrop = True : GroupedOld = True
         UpdateFilters()
-GroupDone:
+
+        '优先显示固定版本（存在才显示）
+        Const PinnedVersions As String = "1.21|1.20|1.16|1.12|1.8|1.7"
+        Dim Shown As New List(Of String)
+        Dim Latest As Integer = 0
+        For Each Version In AllFilters
+            If Version = "远古版" OrElse Version = "快照版" OrElse Version = "其他" Then Continue For
+            If Latest < 4 Then
+                Shown.Add(Version)
+                Latest += 1
+                Continue For
+            End If
+            If PinnedVersions.Split("|"c).Contains(Version) AndAlso Not Shown.Contains(Version) Then Shown.Add(Version)
+        Next
+        For Each Special In {"快照版", "远古版", "其他"}
+            If AllFilters.Contains(Special) Then Shown.Add(Special)
+        Next
+        '去重并保持顺序
+        Dim Filters As List(Of String) = Shown.Distinct().ToList()
+        Dim HasMore As Boolean = AllFilters.Any(Function(v) Not Filters.Contains(v))
 
         'UI 化筛选器
         PanFilter.Children.Clear()
@@ -139,11 +151,28 @@ GroupDone:
                 NewButton.LabText.Margin = New Thickness(-2, 0, 10, 0)
                 AddHandler NewButton.Check,
                 Sub(sender As MyRadioButton, raiseByMouse As Boolean)
+                    If sender.Text = "更多" Then
+                        '展开全部版本，并保持当前筛选
+                        ShowAllFilters = True
+                        AppendMoreFilterButtons()
+                        Return
+                    End If
                     VersionFilter = If(sender.Text = "全部", Nothing, sender.Text)
                     UpdateFilterResult()
                 End Sub
                 PanFilter.Children.Add(NewButton)
             Next
+            If HasMore AndAlso Not ShowAllFilters Then
+                Dim MoreButton As New MyRadioButton With {
+                    .Text = "更多", .Margin = New Thickness(2, 0, 2, 4), .ColorType = MyRadioButton.ColorState.Highlight}
+                MoreButton.LabText.Margin = New Thickness(-2, 0, 10, 0)
+                AddHandler MoreButton.Check,
+                Sub(sender As MyRadioButton, raiseByMouse As Boolean)
+                    ShowAllFilters = True
+                    AppendMoreFilterButtons()
+                End Sub
+                PanFilter.Children.Add(MoreButton)
+            End If
             '自动选择
             Dim ToCheck As MyRadioButton = Nothing
             If TargetVersion <> "" Then
@@ -290,6 +319,32 @@ GroupDone:
         Stack.Children.Add(New ContentControl With {.Height = 18})
         Stack.Tag = Nothing
     End Sub
+    ''' <summary>
+    ''' 点“更多”后把剩余版本追加到筛选条，避免重新构建整页。
+    ''' </summary>
+    Private Sub AppendMoreFilterButtons()
+        Try
+            For Each Child In PanFilter.Children.OfType(Of MyRadioButton)().ToList()
+                If Child.Text = "更多" Then PanFilter.Children.Remove(Child)
+            Next
+            For Each Version In AllFilterNames
+                If ShownFilters.Contains(Version) Then Continue For
+                ShownFilters.Add(Version)
+                Dim NewButton As New MyRadioButton With {
+                    .Text = Version, .Margin = New Thickness(2, 0, 2, 4), .ColorType = MyRadioButton.ColorState.Highlight}
+                NewButton.LabText.Margin = New Thickness(-2, 0, 10, 0)
+                AddHandler NewButton.Check,
+                Sub(sender As MyRadioButton, raiseByMouse As Boolean)
+                    VersionFilter = If(sender.Text = "全部", Nothing, sender.Text)
+                    UpdateFilterResult()
+                End Sub
+                PanFilter.Children.Add(NewButton)
+            Next
+        Catch ex As Exception
+            Logger.Warn(ex, "展开全部版本筛选失败")
+        End Try
+    End Sub
+
     Private Function GetGroupedVersionName(Name As String, GroupedByDrop As Boolean, FoldOld As Boolean) As String
         Dim Drop = McVersion.VersionToDrop(Name)
         If Name Is Nothing Then

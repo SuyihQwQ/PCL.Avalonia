@@ -13,37 +13,25 @@ Public Module Program
         If args.Length > 0 AndAlso (args(0) = "--gpu" OrElse args(0) = "--memory") Then
             Environment.Exit(RunInternalCommand(args))
         End If
-        '决定数据目录：PathConfig.ini 里没有记录时，程序旁有数据文件夹就用便携模式，否则询问用户
+        '决定数据目录：ConfigPath.ini 有记录就按记录，没有记录时能写程序目录就用单实例，否则用全局。
+        '启动阶段不再询问用户；两者都不可用时提示无法创建配置文件并退出。
         Try
-            Dim Resolved = ModDataPath.ResolveBasePath()
-            If Resolved Is Nothing Then
-                '程序所在目录不可写时不可能便携，直接系统模式（包管理器安装场景）
-                If Not ModDataPath.IsWritable(ModDataPath.ExeBasePath) Then
-                    ModDataPath.WriteEntry(DataMode.System)
-                    Resolved = ModPlatform.HomePath
-                    Logger.Info($"程序所在目录不可写（{ModDataPath.ExeBasePath}），直接使用系统模式")
-                End If
-            End If
-            If Resolved Is Nothing Then
-                Dim UsePortable = AskStartupChoice(
-                    "这是第一次运行 PCL.Avalonia。" & vbLf & vbLf &
-                    "要把游戏数据、配置和日志保存在哪里？" & vbLf &
-                    "· 便携模式：程序所在文件夹旁边的 PCL.Avalonia" & vbLf &
-                    "· 系统模式：用户目录（" & ModDataPath.SystemDataPath & "）",
-                    "选择数据目录")
-                ModDataPath.WriteEntry(If(UsePortable, DataMode.Portable, DataMode.System))
-                Resolved = If(UsePortable, ModDataPath.ExeBasePath, ModPlatform.HomePath)
-                If Not ModDataPath.IsWritable(Resolved) Then
-                    Logger.Warn($"选择的目录不可写，回退到系统模式：{Resolved}")
-                    ModDataPath.WriteEntry(DataMode.System)
-                    Resolved = ModPlatform.HomePath
-                End If
-            End If
-            BasePathResolved = Resolved
+            BasePathResolved = ModDataPath.ResolveBasePath()
         Catch ex As Exception
-            Logger.Warn(ex, "解析数据目录失败，回退到系统模式")
-            BasePathResolved = ModPlatform.HomePath
+            Logger.Warn(ex, "解析数据目录失败")
+            BasePathResolved = Nothing
         End Try
+        If String.IsNullOrWhiteSpace(BasePathResolved) Then
+            Dim Message As String =
+                "PCL.Avalonia 无法创建和读取配置文件。" & vbLf & vbLf &
+                "已尝试以下位置：" & vbLf &
+                "· 启动器所在文件夹：" & ModDataPath.ExeBasePath & vbLf &
+                "· 用户目录：" & ModDataPath.SystemDataPath & vbLf & vbLf &
+                "请检查这些位置的写入权限，或把启动器放到有写入权限的目录后重试。"
+            Logger.Error(Message)
+            ShowStartupError(ModDataPath.SystemDataPath, New IOException(Message))
+            Environment.Exit(4)
+        End If
         Try
             EnsureDataPath()
         Catch ex As Exception

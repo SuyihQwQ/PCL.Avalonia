@@ -50,12 +50,15 @@
                     </Viewbox>
                 </Grid>
             </local:MyCard>
-            <local:MyCard Title="实用工具" Margin="0,15">
+            <local:MyCard Title="{DynamicResource LangPageOtherTestUtility}" Margin="0,15">
                 <StackPanel Margin="25,38,23,15">
-                    <local:MyButton x:Name="BtnDetectChinaUser" Text="检测你是不是中国用户" Height="35" HorizontalAlignment="Left" Padding="13,0,13,0" />
-                    <local:MyButton x:Name="BtnMemoryOptimize" Text="清理内存" Height="35" Margin="0,8,0,0"
-                                    HorizontalAlignment="Left" Padding="13,0,13,0"
-                                    ToolTip.Tip="清理各进程的工作集与系统文件缓存，需要管理员权限，仅 Windows 可用" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <local:MyButton x:Name="BtnDetectChinaUser" Text="{DynamicResource LangPageOtherTestDetectChinaUser}" Height="35"
+                                        Padding="13,0,13,0" VerticalAlignment="Top" />
+                        <local:MyButton x:Name="BtnMemoryOptimize" Text="{DynamicResource LangPageOtherTestMemoryOptimize}" Height="35"
+                                        Padding="13,0,13,0" VerticalAlignment="Top"
+                                        ToolTip.Tip="{DynamicResource LangPageOtherTestMemoryOptimizeToolTip}" />
+                    </StackPanel>
                 </StackPanel>
             </local:MyCard>
         </StackPanel>
