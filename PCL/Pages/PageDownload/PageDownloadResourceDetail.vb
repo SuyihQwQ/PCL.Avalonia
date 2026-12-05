@@ -137,58 +137,14 @@ Public Class PageDownloadResourceDetail
         Dim HasMore As Boolean = AllFilters.Any(Function(v) Not Filters.Contains(v))
 
         'UI 化筛选器
-        PanFilter.Children.Clear()
-        If Filters.Count < 2 Then
-            CardFilter.IsVisible = False
-            VersionFilter = Nothing
-        Else
-            CardFilter.IsVisible = True
-            Filters.Insert(0, "全部")
-            '转化为按钮
-            For Each Version As String In Filters
-                Dim NewButton As New MyRadioButton With {
-                    .Text = Version, .Margin = New Thickness(2, 0, 2, 4), .ColorType = MyRadioButton.ColorState.Highlight}
-                NewButton.LabText.Margin = New Thickness(-2, 0, 10, 0)
-                AddHandler NewButton.Check,
-                Sub(sender As MyRadioButton, raiseByMouse As Boolean)
-                    If sender.Text = "更多" Then
-                        '展开全部版本，并保持当前筛选
-                        ShowAllFilters = True
-                        AppendMoreFilterButtons()
-                        Return
-                    End If
-                    VersionFilter = If(sender.Text = "全部", Nothing, sender.Text)
-                    UpdateFilterResult()
-                End Sub
-                PanFilter.Children.Add(NewButton)
-            Next
-            If HasMore AndAlso Not ShowAllFilters Then
-                Dim MoreButton As New MyRadioButton With {
-                    .Text = "更多", .Margin = New Thickness(2, 0, 2, 4), .ColorType = MyRadioButton.ColorState.Highlight}
-                MoreButton.LabText.Margin = New Thickness(-2, 0, 10, 0)
-                AddHandler MoreButton.Check,
-                Sub(sender As MyRadioButton, raiseByMouse As Boolean)
-                    ShowAllFilters = True
-                    AppendMoreFilterButtons()
-                End Sub
-                PanFilter.Children.Add(MoreButton)
+        Dim InitialSelection As String = Nothing
+        If TargetVersion <> "" Then
+            Dim TargetFile = Results.FirstOrDefault(Function(v) v.GameVersions.Contains(TargetVersion))
+            If TargetFile IsNot Nothing Then
+                InitialSelection = GetGroupedVersionName(TargetVersion, GroupedDrop, GroupedOld)
             End If
-            '自动选择
-            Dim ToCheck As MyRadioButton = Nothing
-            If TargetVersion <> "" Then
-                Dim TargetFile = Results.FirstOrDefault(Function(v) v.GameVersions.Contains(TargetVersion))
-                If TargetFile IsNot Nothing Then
-                    Dim TargetGroup = GetGroupedVersionName(TargetVersion, GroupedDrop, GroupedOld)
-                    For Each Button As MyRadioButton In PanFilter.Children
-                        If Button.Text <> TargetGroup Then Continue For
-                        ToCheck = Button
-                        Exit For
-                    Next
-                End If
-            End If
-            If ToCheck Is Nothing Then ToCheck = PanFilter.Children(0)
-            ToCheck.Checked = True
         End If
+        BuildFilterBar(InitialSelection)
 
         '更新筛选结果（文件列表 UI 化）
         UpdateFilterResult()
@@ -320,30 +276,57 @@ Public Class PageDownloadResourceDetail
         Stack.Tag = Nothing
     End Sub
     ''' <summary>
-    ''' 点“更多”后把剩余版本追加到筛选条，避免重新构建整页。
+    ''' 按当前 AllFilterNames / ShowAllFilters 重建筛选条。
+    ''' 点击“更多”时整体重建而不是就地增删子控件，避免在 Check 事件里改动可视树导致条目丢失。
     ''' </summary>
-    Private Sub AppendMoreFilterButtons()
-        Try
-            For Each Child In PanFilter.Children.OfType(Of MyRadioButton)().ToList()
-                If Child.Text = "更多" Then PanFilter.Children.Remove(Child)
-            Next
-            For Each Version In AllFilterNames
-                If ShownFilters.Contains(Version) Then Continue For
-                ShownFilters.Add(Version)
-                Dim NewButton As New MyRadioButton With {
-                    .Text = Version, .Margin = New Thickness(2, 0, 2, 4), .ColorType = MyRadioButton.ColorState.Highlight}
-                NewButton.LabText.Margin = New Thickness(-2, 0, 10, 0)
-                AddHandler NewButton.Check,
-                Sub(sender As MyRadioButton, raiseByMouse As Boolean)
-                    VersionFilter = If(sender.Text = "全部", Nothing, sender.Text)
-                    UpdateFilterResult()
-                End Sub
-                PanFilter.Children.Add(NewButton)
-            Next
-        Catch ex As Exception
-            Logger.Warn(ex, "展开全部版本筛选失败")
-        End Try
+    Private Sub BuildFilterBar(Optional SelectVersion As String = Nothing)
+        PanFilter.Children.Clear()
+        Dim Names As New List(Of String)
+        If ShowAllFilters Then
+            Names.AddRange(AllFilterNames)
+        Else
+            Names.AddRange(ShownFilters)
+        End If
+        If Names.Count < 2 Then
+            CardFilter.IsVisible = False
+            VersionFilter = Nothing
+            Return
+        End If
+        CardFilter.IsVisible = True
+        Names.Insert(0, "全部")
+        Dim HasMore As Boolean = Not ShowAllFilters AndAlso AllFilterNames.Any(Function(v) Not ShownFilters.Contains(v))
+        For Each Version As String In Names
+            PanFilter.Children.Add(CreateFilterButton(Version, Version))
+        Next
+        If HasMore Then PanFilter.Children.Add(CreateFilterButton("更多", "更多"))
+        '选中项：优先恢复指定版本，否则“全部”
+        Dim ToCheck As MyRadioButton = Nothing
+        If Not String.IsNullOrEmpty(SelectVersion) Then
+            ToCheck = PanFilter.Children.OfType(Of MyRadioButton)().FirstOrDefault(Function(b) b.Text = SelectVersion)
+        End If
+        If ToCheck Is Nothing Then ToCheck = PanFilter.Children.OfType(Of MyRadioButton)().FirstOrDefault()
+        If ToCheck IsNot Nothing Then ToCheck.Checked = True
     End Sub
+
+    Private Function CreateFilterButton(Text As String, Tag As String) As MyRadioButton
+        Dim NewButton As New MyRadioButton With {
+            .Text = Text, .Margin = New Thickness(2, 0, 2, 0), .ColorType = MyRadioButton.ColorState.Highlight}
+        NewButton.LabText.Margin = New Thickness(-2, 0, 10, 0)
+        AddHandler NewButton.Check,
+        Sub(sender As MyRadioButton, raiseByMouse As Boolean)
+            If Not raiseByMouse Then Return
+            If Tag = "更多" Then
+                '整体重建，延后到事件处理完之后执行
+                ShowAllFilters = True
+                Dim Current = If(VersionFilter, "全部")
+                Dispatcher.UIThread.Post(Sub() BuildFilterBar(Current))
+                Return
+            End If
+            VersionFilter = If(Tag = "全部", Nothing, Tag)
+            UpdateFilterResult()
+        End Sub
+        Return NewButton
+    End Function
 
     Private Function GetGroupedVersionName(Name As String, GroupedByDrop As Boolean, FoldOld As Boolean) As String
         Dim Drop = McVersion.VersionToDrop(Name)

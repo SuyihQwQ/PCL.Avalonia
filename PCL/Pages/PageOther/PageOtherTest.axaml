@@ -51,15 +51,13 @@
                 </Grid>
             </local:MyCard>
             <local:MyCard Title="{DynamicResource LangPageOtherTestUtility}" Margin="0,15">
-                <StackPanel Margin="25,38,23,15">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <local:MyButton x:Name="BtnDetectChinaUser" Text="{DynamicResource LangPageOtherTestDetectChinaUser}" Height="35"
-                                        Padding="13,0,13,0" VerticalAlignment="Top" />
-                        <local:MyButton x:Name="BtnMemoryOptimize" Text="{DynamicResource LangPageOtherTestMemoryOptimize}" Height="35"
-                                        Padding="13,0,13,0" VerticalAlignment="Top"
-                                        ToolTip.Tip="{DynamicResource LangPageOtherTestMemoryOptimizeToolTip}" />
-                    </StackPanel>
-                </StackPanel>
+                <WrapPanel Margin="25,30,25,20">
+                    <local:MyButton x:Name="BtnDetectChinaUser" Text="{DynamicResource LangPageOtherTestDetectChinaUser}"
+                                    MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" />
+                    <local:MyButton x:Name="BtnMemoryOptimize" Text="{DynamicResource LangPageOtherTestMemoryOptimize}"
+                                    MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35"
+                                    ToolTip.Tip="{DynamicResource LangPageOtherTestMemoryOptimizeToolTip}" />
+                </WrapPanel>
             </local:MyCard>
         </StackPanel>
     </local:MyScrollViewer>

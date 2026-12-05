@@ -130,7 +130,7 @@
                                    Text="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncement}" Margin="0,10,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
                         <Grid Grid.Row="4" Grid.Column="1" Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <local:MyComboBox x:Name="ComboNoticeLevel" Margin="0,0,8,0" Height="28" HorizontalAlignment="Stretch"
+                        <local:MyComboBox x:Name="ComboNoticeLevel" Margin="0" Height="28" HorizontalAlignment="Stretch"
                                           local:SettingService.Key="HintNotice">
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementA}"
                                                   ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
