@@ -86,9 +86,9 @@ Public Module ModNotice
     ''' <summary>
     ''' 在启动时用弹窗显示公告（与原版一致），每次运行只弹一次。
     ''' </summary>
-    Public Sub ShowNoticeDialog(Optional Force As Boolean = False)
+    Public Sub ShowNoticeDialog(Optional Force As Boolean = False, Optional Items As List(Of NoticeItem) = Nothing)
         If _DialogShown AndAlso Not Force Then Return
-        Dim Items = GetVisibleNotices()
+        If Items Is Nothing Then Items = GetVisibleNotices()
         If Items.Count = 0 Then Return
         _DialogShown = True
         RunInUi(
@@ -109,9 +109,15 @@ Public Module ModNotice
     ''' </summary>
     Public Sub ShowNoticeDialogOnce()
         Try
-            If Settings.Get(Of Boolean)("NoticeShown") Then Return
-            ShowNoticeDialog()
-            Settings.Set("NoticeShown", True)
+            Dim Shown As String = Settings.Get(Of String)("NoticeShownIds")
+            Dim ShownSet As New HashSet(Of String)(Shown.Split("|"c, StringSplitOptions.RemoveEmptyEntries))
+            Dim NewItems = GetVisibleNotices().Where(Function(n) n.Id = "" OrElse Not ShownSet.Contains(n.Id)).ToList()
+            If NewItems.Count = 0 Then Return
+            ShowNoticeDialog(Force:=True, Items:=NewItems)
+            For Each Entry In NewItems
+                If Entry.Id <> "" Then ShownSet.Add(Entry.Id)
+            Next
+            Settings.Set("NoticeShownIds", String.Join("|", ShownSet))
         Catch ex As Exception
             Logger.Warn(ex, "显示启动器公告失败")
         End Try
