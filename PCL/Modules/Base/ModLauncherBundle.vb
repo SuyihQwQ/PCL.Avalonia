@@ -52,7 +52,9 @@ Public Module ModLauncherBundle
     Public Function GetDownloadUrl(AssetName As String) As String
         Dim Raw As String = $"https://github.com/{RepoOwner}/{RepoName}/releases/download/v{VersionBaseName}-Snapshot/{AssetName}"
         Dim Proxy As String = Settings.Get(Of String)("SystemGhProxy").Trim()
-        If Proxy = "" Then Return Raw
+        '留空表示直连 GitHub；"off" 或 "-" 也视为直连，方便临时关闭
+        If Proxy = "" OrElse Proxy = "off" OrElse Proxy = "-" Then Return Raw
+        If Not Proxy.StartsWith("http", StringComparison.OrdinalIgnoreCase) Then Proxy = "https://" & Proxy
         If Not Proxy.EndsWith("/"c) Then Proxy &= "/"
         Return Proxy & Raw
     End Function
