@@ -287,6 +287,8 @@ Public Module ModMusic
     ''' <summary>
     ''' 在 MusicNAudio 不变的前提下，持续播放某地址的音乐，且在播放结束后随机播放下一曲。
     ''' </summary>
+    Private MusicDebugTick As Long
+
     Private Sub MusicLoop(Optional IsFirstLoad As Boolean = False)
         Dim CurrentWave As MusicPlayer = Nothing
         Try
@@ -321,6 +323,11 @@ Public Module ModMusic
                 '更新进度条
                 Dim Total = CurrentWave.TotalTime.TotalMilliseconds
                 Dim Percent = If(Total <= 0, 0, PositionNow / Total)
+                '调试模式每秒打印一次播放状态，便于定位进度不动的格式
+                If ModeDebug AndAlso StuckCount = 0 AndAlso (GetTimeMs() - MusicDebugTick).Clamp(0, 100000) >= 1000 Then
+                    MusicDebugTick = GetTimeMs()
+                    Logger.Info($"[音乐进度] State={CurrentWave.State}, Time={PositionNow:0}ms, Duration={Total:0}ms, Percent={Percent:0.000}")
+                End If
                 RunInUi(Sub()
                             If FrmMain IsNot Nothing AndAlso FrmMain.BtnExtraMusic IsNot Nothing Then FrmMain.BtnExtraMusic.Progress = Percent
                         End Sub)
