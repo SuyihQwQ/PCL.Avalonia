@@ -48,7 +48,6 @@ Namespace Global.PCL
         Friend WithEvents PanMain As Avalonia.Controls.Grid
         Friend WithEvents PanMainLeft As Avalonia.Controls.Border
         Friend WithEvents PanMainRight As Avalonia.Controls.Border
-        Friend WithEvents PanNotice As PCL.MyNoticePanel
         Friend WithEvents PanExtraButton As Avalonia.Controls.StackPanel
         Friend WithEvents BtnExtraBack As PCL.MyExtraButton
         Friend WithEvents BtnExtraDownload As PCL.MyExtraButton
@@ -131,8 +130,6 @@ Namespace Global.PCL
             If PanMainLeft Is Nothing Then Throw New InvalidOperationException("找不到控件：PanMainLeft")
             PanMainRight = FindControl(Of Avalonia.Controls.Border)("PanMainRight")
             If PanMainRight Is Nothing Then Throw New InvalidOperationException("找不到控件：PanMainRight")
-            PanNotice = FindControl(Of PCL.MyNoticePanel)("PanNotice")
-            If PanNotice Is Nothing Then Throw New InvalidOperationException("找不到控件：PanNotice")
             PanExtraButton = FindControl(Of Avalonia.Controls.StackPanel)("PanExtraButton")
             If PanExtraButton Is Nothing Then Throw New InvalidOperationException("找不到控件：PanExtraButton")
             BtnExtraBack = FindControl(Of PCL.MyExtraButton)("BtnExtraBack")

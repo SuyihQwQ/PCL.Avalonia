@@ -187,10 +187,6 @@
                         <Border x:Name="PanMainLeft" Grid.Column="0" />
                         <Border x:Name="PanMainRight" Grid.Column="1" ClipToBounds="True" />
                     </Grid>
-
-                    <!-- 启动器公告（右上角悬浮） -->
-                    <local:MyNoticePanel x:Name="PanNotice" Grid.Row="1" Margin="0,14,18,0"
-                                         HorizontalAlignment="Right" VerticalAlignment="Top" />
                     <!-- 右下角附加按钮 -->
                     <StackPanel x:Name="PanExtraButton" Grid.Row="1"
                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="15">

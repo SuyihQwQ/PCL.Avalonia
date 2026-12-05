@@ -187,7 +187,6 @@ Public Class PageSetupSystem
         Hint("正在刷新公告……")
         ModNotice.RefreshNotice(
             Sub()
-                ModMain.FrmMain?.PanNotice.RefreshNotice()
                 Hint("公告已刷新")
             End Sub)
     End Sub

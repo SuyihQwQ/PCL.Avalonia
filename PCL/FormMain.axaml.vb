@@ -760,10 +760,9 @@ Public Class FormMain
         '原版在 Show 之后立刻播放展示动画；这里稍等一拍让窗口完成映射，Activated 仍作为兜底
         AniStart({AaCode(AddressOf StartWindowShowAnimation, 60)}, "Form Show Delay")
         AniStart({AaCode(AddressOf StartWindowShowAnimation, 800)}, "Form Show Fallback")
-        '启动器公告：先显示缓存，再异步刷新
+        '启动器公告：仅首次启动、同意用户协议后弹窗显示一次
         Try
-            PanNotice.RefreshNotice()
-            ModNotice.RefreshNotice(Sub() PanNotice.RefreshNotice())
+            ModNotice.RefreshNotice()
         Catch ex As Exception
             Logger.Warn(ex, "刷新启动器公告失败")
         End Try
@@ -778,6 +777,9 @@ Public Class FormMain
     ''' </summary>
     Private Shared Sub CheckStartupRequirements()
         CheckEula()
+        If IsProgramEnding Then Return
+        '同意用户协议后，首次启动显示一次公告
+        ModNotice.ShowNoticeDialogOnce()
     End Sub
 
     ''' <summary>

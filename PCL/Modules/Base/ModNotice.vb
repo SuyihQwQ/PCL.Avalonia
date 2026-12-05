@@ -81,6 +81,45 @@ Public Module ModNotice
         End Try
     End Function
 
+    Private _DialogShown As Boolean
+
+    ''' <summary>
+    ''' 在启动时用弹窗显示公告（与原版一致），每次运行只弹一次。
+    ''' </summary>
+    Public Sub ShowNoticeDialog()
+        If _DialogShown Then Return
+        Dim Items = GetVisibleNotices()
+        If Items.Count = 0 Then Return
+        _DialogShown = True
+        Dim Text As New StringBuilder()
+        For Each Entry In Items
+            If Text.Length > 0 Then Text.AppendLine()
+            Text.AppendLine("【" & Entry.Title & "】")
+            If Not String.IsNullOrWhiteSpace(Entry.Content) Then Text.AppendLine(Entry.Content)
+        Next
+        RunInUi(
+        Sub()
+            Try
+                MyMsgBox(Text.ToString().TrimEnd(), "启动器公告", "确定")
+            Catch ex As Exception
+                Logger.Warn(ex, "显示启动器公告弹窗失败")
+            End Try
+        End Sub)
+    End Sub
+
+    ''' <summary>
+    ''' 只在首次启动（同意用户协议后）显示一次公告弹窗。
+    ''' </summary>
+    Public Sub ShowNoticeDialogOnce()
+        Try
+            If Settings.Get(Of Boolean)("NoticeShown") Then Return
+            ShowNoticeDialog()
+            Settings.Set("NoticeShown", True)
+        Catch ex As Exception
+            Logger.Warn(ex, "显示启动器公告失败")
+        End Try
+    End Sub
+
     ''' <summary>从缓存读取公告（启动早期使用，不发起网络请求）。</summary>
     Public Function EnsureNoticeCache() As NoticeData
         If _Current IsNot Nothing Then Return _Current
