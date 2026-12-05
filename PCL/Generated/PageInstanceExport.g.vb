@@ -43,6 +43,12 @@ Namespace Global.PCL
         Friend WithEvents CheckAdvancedInclude As PCL.MyCheckBox
         Friend WithEvents CheckAdvancedModrinth As PCL.MyCheckBox
         Friend WithEvents HintModrinthFormat As PCL.MyHint
+        Friend WithEvents RadioBundleWin As PCL.MyRadioBox
+        Friend WithEvents RadioBundleLinux As PCL.MyRadioBox
+        Friend WithEvents RadioBundleMac As PCL.MyRadioBox
+        Friend WithEvents RadioBundleAmd64 As PCL.MyRadioBox
+        Friend WithEvents RadioBundleArm64 As PCL.MyRadioBox
+        Friend WithEvents TextGhProxy As PCL.MyTextBox
         Friend WithEvents BtnAdvancedImport As PCL.MyButton
         Friend WithEvents BtnAdvancedExport As PCL.MyButton
         Friend WithEvents BtnAdvancedHelp As PCL.MyButton
@@ -108,6 +114,18 @@ Namespace Global.PCL
             If CheckAdvancedModrinth Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckAdvancedModrinth")
             HintModrinthFormat = FindControl(Of PCL.MyHint)("HintModrinthFormat")
             If HintModrinthFormat Is Nothing Then Throw New InvalidOperationException("找不到控件：HintModrinthFormat")
+            RadioBundleWin = FindControl(Of PCL.MyRadioBox)("RadioBundleWin")
+            If RadioBundleWin Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioBundleWin")
+            RadioBundleLinux = FindControl(Of PCL.MyRadioBox)("RadioBundleLinux")
+            If RadioBundleLinux Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioBundleLinux")
+            RadioBundleMac = FindControl(Of PCL.MyRadioBox)("RadioBundleMac")
+            If RadioBundleMac Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioBundleMac")
+            RadioBundleAmd64 = FindControl(Of PCL.MyRadioBox)("RadioBundleAmd64")
+            If RadioBundleAmd64 Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioBundleAmd64")
+            RadioBundleArm64 = FindControl(Of PCL.MyRadioBox)("RadioBundleArm64")
+            If RadioBundleArm64 Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioBundleArm64")
+            TextGhProxy = FindControl(Of PCL.MyTextBox)("TextGhProxy")
+            If TextGhProxy Is Nothing Then Throw New InvalidOperationException("找不到控件：TextGhProxy")
             BtnAdvancedImport = FindControl(Of PCL.MyButton)("BtnAdvancedImport")
             If BtnAdvancedImport Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnAdvancedImport")
             BtnAdvancedExport = FindControl(Of PCL.MyButton)("BtnAdvancedExport")
