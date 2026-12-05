@@ -68,6 +68,20 @@ Public Class MyScrollViewer
     Private Sub MyScrollViewer_ScrollChanged(sender As Object, e As ScrollChangedEventArgs)
         RealOffset = Offset.Y
         If e.OffsetDelta.Y <> 0 OrElse e.ViewportDelta.Y <> 0 Then RefreshExtraBack()
+        '滚动后按当前指针位置刷新悬停状态。放在 ScrollViewer 自己这里而不是主窗口，
+        '这样弹层（独立 TopLevel）里的列表滚动也能正确刷新，不会卡住高亮
+        Try
+            If e.OffsetDelta.Y = 0 AndAlso e.OffsetDelta.X = 0 Then Return
+            Dim Top = TopLevel.GetTopLevel(Me)
+            Dim Frm = ModMain.FrmMain
+            If Top Is Nothing OrElse Frm Is Nothing Then Return
+            '指针位置取主窗口记录的最近位置，再换算到本控件所在的顶层（弹层与主窗口坐标系不同）
+            Dim Pos As Point? = Frm.LastMousePosition
+            If Top IsNot Frm Then Pos = Frm.TranslatePoint(Pos.Value, Top)
+            If Pos.HasValue Then ModHover.RefreshAfterScroll(Top, Pos.Value)
+        Catch ex As Exception
+            Logger.Warn(ex, "滚动后刷新悬停状态失败")
+        End Try
     End Sub
 
     Private RealContentPresenter As ScrollContentPresenter
