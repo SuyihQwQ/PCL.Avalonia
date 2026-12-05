@@ -21,6 +21,9 @@ Public Class MyExtraButton
             Else
                 PanProgress.IsVisible = True
                 ProgressRect.Rect = New Rect(0, 40 * (1 - value), 40, 40 * value)
+                '重新赋一次 Clip：仅修改 RectangleGeometry.Rect 时，Avalonia 可能不会重绘裁剪区
+                PanProgress.Clip = Nothing
+                PanProgress.Clip = ProgressRect
             End If
         End Set
     End Property
