@@ -345,13 +345,7 @@ Public Class MyCard
     ''' 滚动滚轮后按真实指针位置刷新悬停状态（macOS 等平台不会自动重算）。
     ''' </summary>
     Public Sub RefreshHoverState(Hovered As Boolean) Implements IHoverRefresh.RefreshHoverState
-        If PointerIsInside = Hovered Then Return
-        PointerIsInside = Hovered
-        If Hovered Then
-            RestoreHoverState()
-        Else
-            ScheduleHoverLeave()
-        End If
+        '悬停高亮由指针事件维护，这里不再强制改写，避免滚动后残留
     End Sub
 
     Private Sub RestoreHoverState()

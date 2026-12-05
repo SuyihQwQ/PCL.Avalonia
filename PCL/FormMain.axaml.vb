@@ -597,9 +597,6 @@ Public Class FormMain
 
     Private Sub FormMain_LayoutUpdated(sender As Object, e As EventArgs)
         If Not HoverScrollTracking Then Return
-        '有些面板是靠改布局/变换来“滚动”的（不产生 ScrollChanged），
-        '所以布局更新时也要刷新悬停高亮与光标，否则左侧栏滚动后高亮会卡住
-        ModHover.RefreshAfterScroll(Me, LastMousePosition)
         RefreshHoverAfterScroll()
     End Sub
 
@@ -611,8 +608,6 @@ Public Class FormMain
         'Offset 变化时刷新悬停提示，但只有“提示正在显示或已跟踪到控件”时才做，
         '否则滚动过程中每帧都做命中测试会让滚动变卡
         If e.OffsetDelta.Y = 0 AndAlso e.OffsetDelta.X = 0 Then Return
-        '悬停高亮与光标必须每帧跟着滚动刷新，否则滚动后高亮会卡在原来的控件上
-        ModHover.RefreshAfterScroll(Me, LastMousePosition)
         '提示框的刷新只在有提示时进行，避免空闲滚动做额外工作
         If HoverTipControl Is Nothing AndAlso Not BorderToolTip.IsVisible Then Return
         '滚动动画每帧都会改 Offset，这里每帧都刷新，并把退订时间往后推，

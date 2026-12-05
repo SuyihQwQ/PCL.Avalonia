@@ -509,8 +509,6 @@ Public Class MyListItem
         MyBase.AddHandler(InputElement.PointerPressedEvent, AddressOf Button_MouseDown, RoutingStrategies.Tunnel)
         MyBase.AddHandler(InputElement.PointerReleasedEvent, AddressOf Button_MouseUp, RoutingStrategies.Tunnel)
         '真实指针事件发生时恢复自动判断（滚动后的强制状态只用于那一次刷新）
-        MyBase.AddHandler(Me.PointerEnteredEvent, Sub() _HoverOverride = Nothing, RoutingStrategies.Tunnel)
-        MyBase.AddHandler(Me.PointerExitedEvent, Sub() _HoverOverride = Nothing, RoutingStrategies.Tunnel)
         MyBase.AddHandler(Me.PointerEnteredEvent, AddressOf RefreshColor)
         MyBase.AddHandler(Me.PointerExitedEvent, AddressOf Button_MouseLeave)
         MyBase.AddHandler(Me.SizeChangedEvent, AddressOf SizeChangedHandler)
@@ -602,11 +600,10 @@ Public Class MyListItem
     Private StateLast As String
     Public Property IsMouseOverAnimationEnabled As Boolean = True
 
-    '滚动后强制指定的悬停状态；Nothing 表示按真实指针判断
-    Private _HoverOverride As Boolean? = Nothing
+    '悬停状态完全由指针事件决定；之前滚动时强制指定状态会留下“高亮卡住”的残留，已移除
     Friend ReadOnly Property EffectiveHover As Boolean
         Get
-            Return If(_HoverOverride.HasValue, _HoverOverride.Value, IsPointerOver)
+            Return IsPointerOver
         End Get
     End Property
 
@@ -614,8 +611,7 @@ Public Class MyListItem
     ''' 滚动滚轮后按真实指针位置刷新悬停状态（macOS 等平台不会自动重算）。
     ''' </summary>
     Public Sub RefreshHoverState(Hovered As Boolean) Implements IHoverRefresh.RefreshHoverState
-        _HoverOverride = Hovered
-        RefreshColor(Me, EventArgs.Empty)
+        '指针事件已经能正确维护悬停状态，这里不再强制改写，避免滚动后高亮卡住
     End Sub
 
     Public Sub RefreshColor(sender As Object, e As EventArgs)
