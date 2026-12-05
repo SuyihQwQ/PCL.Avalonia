@@ -15,6 +15,8 @@ internal static class TestBootstrap {
     internal static void Init() {
         // 测试自己推进 AniTimer，禁用渲染帧驱动，否则动画会被多推进一次
         Environment.SetEnvironmentVariable("PCL_DISABLE_RENDER_FRAMES", "1");
+        // 动画引擎定时器会跨用例 tick 到已关闭窗口，测试里统一关闭
+        Environment.SetEnvironmentVariable("PCL_DISABLE_ANIM_ENGINE", "1");
         var dir = Path.Combine(Path.GetTempPath(), "PCL.Tests.WorkingDir");
         Directory.CreateDirectory(dir);
         WorkingDir = dir + Path.DirectorySeparatorChar;

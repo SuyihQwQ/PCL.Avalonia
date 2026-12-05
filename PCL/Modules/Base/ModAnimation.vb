@@ -565,6 +565,8 @@ Public Module ModAnimation
             Return
         End If
         If AniRunning Then Return
+        '测试由用例手动推进 AniTimer；引擎定时器若继续跑，会 tick 到已关闭的窗口，导致清理阶段偶发失败
+        If Environment.GetEnvironmentVariable("PCL_DISABLE_ANIM_ENGINE") = "1" Then Return
         AniLastTick = GetTimeMs()
         AniFPSTimer = AniLastTick
         AniRunning = True

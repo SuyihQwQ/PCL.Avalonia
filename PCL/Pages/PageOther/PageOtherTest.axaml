@@ -53,7 +53,7 @@
             <local:MyCard Title="{DynamicResource LangPageOtherTestUtility}" Margin="0,15">
                 <WrapPanel Margin="25,30,25,20">
                     <local:MyButton x:Name="BtnDetectChinaUser" Text="{DynamicResource LangPageOtherTestDetectChinaUser}"
-                                    MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" />
+                                    MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" ColorType="Highlight" />
                     <local:MyButton x:Name="BtnMemoryOptimize" Text="{DynamicResource LangPageOtherTestMemoryOptimize}"
                                     MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35"
                                     ToolTip.Tip="{DynamicResource LangPageOtherTestMemoryOptimizeToolTip}" />

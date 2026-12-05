@@ -1,3 +1,4 @@
+Imports Avalonia.VisualTree
 ''' <summary>
 ''' 社区资源详情页面，展示某个工程的所有可下载版本。
 ''' </summary>
@@ -319,7 +320,11 @@ Public Class PageDownloadResourceDetail
                 '整体重建，延后到事件处理完之后执行
                 ShowAllFilters = True
                 Dim Current = If(VersionFilter, "全部")
-                Dispatcher.UIThread.Post(Sub() BuildFilterBar(Current))
+                Dispatcher.UIThread.Post(
+                Sub()
+                    If Me.VisualRoot Is Nothing Then Return
+                    BuildFilterBar(Current)
+                End Sub)
                 Return
             End If
             VersionFilter = If(Tag = "全部", Nothing, Tag)

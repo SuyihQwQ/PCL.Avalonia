@@ -71,8 +71,6 @@
             </local:MyCard>
             <local:MyCard x:Name="CardFont" Margin="0,0,0,15" Title="{DynamicResource LangSetFontTitle}">
                 <StackPanel Margin="25,40,25,20">
-                    <local:MyCheckBox local:SettingService.Key="UiSystemFont" Text="{DynamicResource LangSetFontSystem}" Height="22"
-                                      ToolTip.Tip="{DynamicResource LangSetFontSystemToolTip}" />
                 </StackPanel>
             </local:MyCard>
             <local:MyCard x:Name="CardBackground" Margin="0,0,0,15" Title="{DynamicResource LangBackgroundPic}">

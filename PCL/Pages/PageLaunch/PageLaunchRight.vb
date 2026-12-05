@@ -12,6 +12,10 @@ Public Class PageLaunchRight
     Private Sub Init() Handles Me.Loaded
         PanBack.ScrollToHome()
         PanLog.IsVisible = ModeDebug
+        '页面进入动画被打断时卡片可能停在半透明，这里强制恢复，避免启动日志显示为灰色
+        PanLog.Opacity = 1
+        LabLog.Opacity = 1
+        PanLog.IsHitTestVisible = True
         '启动日志面板：加载时把本次会话的日志读出来，避免打开时是空白
         Try
             If LabLog IsNot Nothing AndAlso String.IsNullOrWhiteSpace(LabLog.Text) Then
@@ -33,6 +37,8 @@ Public Class PageLaunchRight
     ''' </summary>
     Public Sub AppendLog(Text As String)
         If LabLog Is Nothing Then Return
+        If PanLog IsNot Nothing Then PanLog.Opacity = 1
+        LabLog.Opacity = 1
         LabLog.Text &= Text
         LabLog.CaretIndex = LabLog.Text.Length
     End Sub

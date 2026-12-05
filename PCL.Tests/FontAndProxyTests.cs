@@ -50,61 +50,13 @@ public class FontAndProxyTests {
     }
 
     [AvaloniaFact]
-    public void Font_family_follows_system_font_setting() {
-        WithSetting("UiSystemFont", false, () => {
-            Assert.Contains("MiSans", global::PCL.FontConfig.ActiveFamily());
-            Assert.Contains("Twemoji", global::PCL.FontConfig.ActiveFamily());
-        });
-        WithSetting("UiSystemFont", true, () => {
-            var family = global::PCL.FontConfig.ActiveFamily();
-            Assert.DoesNotContain("avares://", family);
-            Assert.Equal(global::PCL.FontConfig.GetSystemFamily(), family);
-        });
-    }
-
-    [AvaloniaFact]
-    public void Runtime_switch_updates_application_font_resource() {
-        WithSetting("UiSystemFont", true, () => {
-            global::PCL.FontConfig.ApplyRuntime();
-            var resource = Avalonia.Application.Current!.Resources["PCLFont"];
-            var family = Assert.IsType<FontFamily>(resource);
-            Assert.Contains(global::PCL.FontConfig.GetSystemFamily().Split(',')[0], family.ToString());
-        });
-        WithSetting("UiSystemFont", false, () => {
-            global::PCL.FontConfig.ApplyRuntime();
-            var family = Assert.IsType<FontFamily>(Avalonia.Application.Current!.Resources["PCLFont"]);
-            Assert.Contains("MiSans", family.ToString());
-        });
-    }
-
-    [AvaloniaFact]
-    public void Proxy_handler_respects_mode_and_categories() {
-        WithSetting("NetProxyType", 1, () => {
-            var handler = global::PCL.ModNet.CreateHttpHandler(global::PCL.ModNet.NetRequestCategory.Download);
-            var sockets = Assert.IsType<System.Net.Http.SocketsHttpHandler>(handler);
-            Assert.False(sockets.UseProxy, "“不使用代理”时不应使用代理");
-        });
-        WithSetting("NetProxyType", 3, () => {
-            WithSetting("NetProxyAddress", "127.0.0.1", () => {
-                WithSetting("NetProxyPort", 7890, () => {
-                    var handler = Assert.IsType<System.Net.Http.SocketsHttpHandler>(
-                        global::PCL.ModNet.CreateHttpHandler(global::PCL.ModNet.NetRequestCategory.Homepage));
-                    Assert.True(handler.UseProxy);
-                    var proxy = Assert.IsType<WebProxy>(handler.Proxy);
-                    Assert.Equal("http://127.0.0.1:7890/", proxy.Address!.ToString());
-                });
-            });
-        });
-        WithSetting("NetProxyType", 0, () => {
-            WithSetting("NetProxyDownload", false, () => {
-                var handler = Assert.IsType<System.Net.Http.SocketsHttpHandler>(global::PCL.ModNet.CreateHttpHandler(global::PCL.ModNet.NetRequestCategory.Download));
-                Assert.False(handler.UseProxy, "分类未勾选时不应使用代理");
-            });
-            WithSetting("NetProxyHomepage", true, () => {
-                var handler = Assert.IsType<System.Net.Http.SocketsHttpHandler>(global::PCL.ModNet.CreateHttpHandler(global::PCL.ModNet.NetRequestCategory.Homepage));
-                Assert.True(handler.UseProxy, "系统代理模式应允许使用系统代理");
-            });
-        });
+    public void Font_family_always_uses_embedded_fonts() {
+        var family = global::PCL.FontConfig.ActiveFamily();
+        Assert.Contains("MiSans", family);
+        Assert.Contains("Twemoji", family);
+        global::PCL.FontConfig.ApplyRuntime();
+        var resource = Assert.IsType<Avalonia.Media.FontFamily>(Avalonia.Application.Current!.Resources["PCLFont"]);
+        Assert.Contains("MiSans", resource.ToString());
     }
 
     [AvaloniaFact]

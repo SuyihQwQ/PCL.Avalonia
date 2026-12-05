@@ -17,29 +17,12 @@ public static class Dialogs {
     /// </summary>
     public static TopLevel? Owner { get; set; }
 
-    /// <summary>当前已打开的弹窗层数，用于嵌套弹窗时正确恢复窗口可用状态。</summary>
-    private static int _modalDepth;
+    /// <summary>是否有文件选择框正在打开，避免同时弹出多个。</summary>
+    private static bool _pickerOpen;
 
-    /// <summary>
-    /// 弹窗期间禁用所属窗口，避免同时打开多个文件选择框。
-    /// 返回的对象在弹窗结束后需要 Dispose（用 <c>Using</c>）。
-    /// </summary>
-    private static IDisposable DisableOwner(TopLevel? owner) {
-        if (owner is not Control control) return new NoopScope();
-        if (_modalDepth++ == 0) control.IsEnabled = false;
-        return new ModalScope(control);
-    }
-
-    private sealed class NoopScope : IDisposable {
-        public void Dispose() { }
-    }
-
-    private sealed class ModalScope(Control control) : IDisposable {
-        public void Dispose() {
-            if (--_modalDepth > 0) return;
-            _modalDepth = 0;
-            try { control.IsEnabled = true; } catch { }
-        }
+    private sealed class PickerScope : IDisposable {
+        public PickerScope() => _pickerOpen = true;
+        public void Dispose() => _pickerOpen = false;
     }
 
     private static TopLevel? ResolveOwner() {
@@ -62,9 +45,13 @@ public static class Dialogs {
             return null;
         }
 
+        if (_pickerOpen) {
+            Logger.Warn("已有文件选择框打开，忽略本次请求。");
+            return null;
+        }
         var filters = filter?.ToList();
         IStorageFile? file;
-        using (DisableOwner(owner)) {
+        using (new PickerScope()) {
             file = ModalityHost.RunSync(() => SaveFileAsync(owner, title, defaultFileName, defaultDirectory, filters), int.MaxValue);
         }
         if (file is null) return null;
@@ -92,9 +79,13 @@ public static class Dialogs {
             return [];
         }
 
+        if (_pickerOpen) {
+            Logger.Warn("已有文件选择框打开，忽略本次请求。");
+            return [];
+        }
         var types = BuildFileTypes(filter);
         IReadOnlyList<IStorageFile> files;
-        using (DisableOwner(owner)) {
+        using (new PickerScope()) {
             files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), int.MaxValue);
         }
         var results = files
@@ -116,8 +107,12 @@ public static class Dialogs {
             return [];
         }
 
+        if (_pickerOpen) {
+            Logger.Warn("已有文件选择框打开，忽略本次请求。");
+            return [];
+        }
         IReadOnlyList<IStorageFolder> folders;
-        using (DisableOwner(owner)) {
+        using (new PickerScope()) {
             folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), int.MaxValue);
         }
         var results = folders

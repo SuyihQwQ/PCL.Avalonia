@@ -127,7 +127,7 @@ Public Module FontConfig
     ''' </summary>
     Public Function ActiveFamily() As String
         Try
-            Return If(Settings.Get(Of Boolean)("UiSystemFont"), GetSystemFamily(), EmbeddedFamily)
+            Return EmbeddedFamily
         Catch ex As Exception
             Return EmbeddedFamily
         End Try
@@ -139,7 +139,7 @@ Public Module FontConfig
     Public Function Create() As FontManagerOptions
         Dim Options As New FontManagerOptions With {.DefaultFamilyName = ActiveFamily()}
         Try
-            If Not Settings.Get(Of Boolean)("UiSystemFont") Then
+            If True Then
                 Dim Fallbacks As New List(Of FontFallback)
                 For Each Range In EmojiRanges
                     '优先内嵌 Twemoji，缺失时退回系统 emoji 字体
