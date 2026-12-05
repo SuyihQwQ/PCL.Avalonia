@@ -121,7 +121,7 @@
                               ColumnDefinitions="*,Auto">
                             <local:MyTextBox x:Name="TextDataFolderCustom" HintText="{DynamicResource LangPageSetupSystemDataFolderCustomHint}" />
                             <local:MyButton x:Name="BtnDataFolderPick" Grid.Column="1" Text="{DynamicResource LangModBaseSelectFolder}"
-                                            Margin="8,0,0,0" Height="28" Padding="12,0" VerticalAlignment="Center" />
+                                            Margin="8,0,0,0" Width="96" Height="28" Padding="0" VerticalAlignment="Center" HorizontalContentAlignment="Center" />
                         </Grid>
                         <TextBlock Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemSystemCacheFolder}" Margin="0,0,25,0"
@@ -129,7 +129,7 @@
                         <TextBlock Grid.Row="4" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncement}" Margin="0,10,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
-                        <Grid Grid.Row="4" Grid.Column="1" Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="LauncherBtn" /></Grid.ColumnDefinitions>
+                        <Grid Grid.Row="4" Grid.Column="1" Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <local:MyComboBox x:Name="ComboNoticeLevel" Margin="0,0,8,0" Height="28" HorizontalAlignment="Stretch"
                                           local:SettingService.Key="HintNotice">
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementA}"
@@ -137,10 +137,10 @@
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementB}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementC}" />
                         </local:MyComboBox>
-                        <local:MyButton x:Name="BtnNoticeShow" Grid.Column="1" Margin="0" Height="28" Padding="12,0"
-                                        VerticalAlignment="Center" HorizontalAlignment="Right" Text="{DynamicResource LangPageSetupSystemNoticeShow}" />
+                        <local:MyButton x:Name="BtnNoticeShow" Grid.Column="1" Margin="8,0,0,0" Width="96" Height="28" Padding="0"
+                                        VerticalAlignment="Center" HorizontalAlignment="Right" HorizontalContentAlignment="Center" Text="{DynamicResource LangPageSetupSystemNoticeShow}" />
                         </Grid>
-                        <Grid Grid.Row="3" Grid.Column="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="LauncherBtn" /></Grid.ColumnDefinitions>
+                        <Grid Grid.Row="3" Grid.Column="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <local:MyTextBox x:Name="TextSystemCache" local:SettingService.Key="SystemSystemCache"
                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}"
                                              HintText="{DynamicResource LangPageSetupLaunchLaunchWindowSizeDefault}">
@@ -150,7 +150,7 @@
                                 </local:MyTextBox.ValidateRules>
                             </local:MyTextBox>
                             <local:MyButton x:Name="BtnSystemCachePick" Grid.Column="1" Text="{DynamicResource LangModBaseSelectFolder}"
-                                            Margin="8,0,0,0" Height="28" Padding="12,0" VerticalAlignment="Center" />
+                                            Margin="8,0,0,0" Width="96" Height="28" Padding="0" VerticalAlignment="Center" HorizontalContentAlignment="Center" />
                         </Grid>
                     </Grid>
                 </StackPanel>
