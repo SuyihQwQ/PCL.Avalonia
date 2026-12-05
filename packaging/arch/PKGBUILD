@@ -21,9 +21,9 @@ options=('!strip' '!debug')
 
 # 两个架构的载荷不同，分别声明（makepkg 只会取当前架构的那一组）
 source_x86_64=("${pkgname}-${pkgver}-x86_64.tar.xz")
-sha256sums_x86_64=('d9e078a9d4d3293ec191552f869f66e3ebc4f7dc460da5f1493d6467f68b0e3d')
+sha256sums_x86_64=('09c754e2f3cf58e2fdd4f3effde1f7d8babc4879ae8b944b49f3735853f30401')
 source_aarch64=("${pkgname}-${pkgver}-aarch64.tar.xz")
-sha256sums_aarch64=('e7360df08bbbfeef2e19b22a85cbf5222f324010551c3f02c4b8636271127711')
+sha256sums_aarch64=('12cccc8802d084e75eafac910ef5c7dbcc03b3a5c09b2ecdafb0517b27373072')
 
 package() {
   install -dm755 "${pkgdir}/usr/bin"
