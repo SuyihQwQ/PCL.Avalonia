@@ -21,6 +21,8 @@ Public Class Settings
         New Setting("HintNotice", 0, Source:=Sources.Registry),
         New Setting("SystemNoticeUrl", "https://pcl-avalonia-notice.kasini.sryze.cc/notice.json", Source:=Sources.Registry),
         New Setting("SystemGhProxy", "https://gh-proxy.com/", Source:=Sources.Registry),
+        New Setting("BundlePlatform", -1, Source:=Sources.Registry),
+        New Setting("BundleArch", -1, Source:=Sources.Registry),
         New Setting("HintDownload", 0, Source:=Sources.Registry),
         New Setting("HintHide", False, Source:=Sources.Registry),
         New Setting("HintHandInstall", False, Source:=Sources.Registry),

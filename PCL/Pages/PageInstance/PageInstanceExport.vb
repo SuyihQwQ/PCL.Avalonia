@@ -527,11 +527,16 @@ Public Class PageInstanceExport
 
 #Region "准备 PCL 文件"
 
-        If BuildType <> BuildTypes.Release AndAlso IncludePCL Then
-            Loaders.Add(New LoaderTask(Of Integer, Integer)("下载 PCL 正式版",
-            Sub(Loader As LoaderTask(Of Integer, Integer))
-                DownloadLatestPCL(Loader)
-                FileUtils.Copy(PathTemp & "Latest.exe", CacheFolder & "Plain Craft Launcher.exe")
+        If IncludePCL Then
+            '按选择的平台与架构打包启动器（默认当前平台），从 GitHub Release 下载，可用 ghproxy 加速
+            Dim TargetPlatform As ModLauncherBundle.BundlePlatform =
+                CType(Math.Max(Settings.Get(Of Integer)("BundlePlatform"), CInt(ModLauncherBundle.CurrentPlatform)), ModLauncherBundle.BundlePlatform)
+            Dim TargetArch As ModLauncherBundle.BundleArch =
+                CType(Math.Max(Settings.Get(Of Integer)("BundleArch"), CInt(ModLauncherBundle.CurrentArch)), ModLauncherBundle.BundleArch)
+            Loaders.Add(New LoaderTask(Of Integer, List(Of String))("打包启动器",
+            Sub(Loader As LoaderTask(Of Integer, List(Of String)))
+                Loader.Output = ModLauncherBundle.Download(Loader, TargetPlatform, TargetArch, CacheFolder)
+                Logger.Info($"已打包 {TargetPlatform}/{TargetArch} 启动器：{Loader.Output.Join(", ")}")
             End Sub) With {.ProgressWeight = 0.5, .Block = False})
         End If
 
