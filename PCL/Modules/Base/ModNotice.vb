@@ -91,19 +91,17 @@ Public Module ModNotice
         Dim Items = GetVisibleNotices()
         If Items.Count = 0 Then Return
         _DialogShown = True
-        Dim Text As New StringBuilder()
-        For Each Entry In Items
-            If Text.Length > 0 Then Text.AppendLine()
-            Text.AppendLine("【" & Entry.Title & "】")
-            If Not String.IsNullOrWhiteSpace(Entry.Content) Then Text.AppendLine(Entry.Content)
-        Next
         RunInUi(
         Sub()
-            Try
-                MyMsgBox(Text.ToString().TrimEnd(), "启动器公告", "确定")
-            Catch ex As Exception
-                Logger.Warn(ex, "显示启动器公告弹窗失败")
-            End Try
+            For Each Entry In Items
+                Try
+                    '弹窗标题用公告标题，正文上方加一条分隔线
+                    Dim Body As String = If(String.IsNullOrWhiteSpace(Entry.Content), "", "──────────────" & vbLf & Entry.Content)
+                    MyMsgBox(Body, Entry.Title, "确定")
+                Catch ex As Exception
+                    Logger.Warn(ex, "显示启动器公告弹窗失败")
+                End Try
+            Next
         End Sub)
     End Sub
 
