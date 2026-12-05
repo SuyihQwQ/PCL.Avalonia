@@ -12,6 +12,20 @@ Public Class PageLaunchRight
     Private Sub Init() Handles Me.Loaded
         PanBack.ScrollToHome()
         PanLog.IsVisible = ModeDebug
+        '启动日志面板：加载时把本次会话的日志读出来，避免打开时是空白
+        Try
+            If LabLog IsNot Nothing AndAlso String.IsNullOrWhiteSpace(LabLog.Text) Then
+                Dim LogFile As String = IO.Path.Combine(PathData, "Log1.txt")
+                If IO.File.Exists(LogFile) Then
+                    Dim Lines = IO.File.ReadAllLines(LogFile)
+                    Dim Start As Integer = Math.Max(0, Lines.Length - 200)
+                    LabLog.Text = String.Join(vbLf, Lines.Skip(Start))
+                    LabLog.CaretIndex = LabLog.Text.Length
+                End If
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "读取启动日志失败")
+        End Try
     End Sub
 
     ''' <summary>

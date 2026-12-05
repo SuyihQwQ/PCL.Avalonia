@@ -299,7 +299,20 @@ Public Module ModMusic
             MusicRefreshUI()
             '停止条件：播放完毕或变化
             Dim PreviousVolume = -1
-            While CurrentWave Is MusicNAudio AndAlso CurrentWave.State <> PlaybackState.Stopped
+            Dim LastPosition As Double = -1
+            Dim StuckCount As Integer = 0
+            While CurrentWave Is MusicNAudio
+                '部分格式 miniaudio 不会把 State 置为 Playing，因此改用“进度是否推进”判断是否仍在播放
+                Dim PositionNow As Double = CurrentWave.CurrentTime.TotalMilliseconds
+                If CurrentWave.State = PlaybackState.Stopped Then Exit While
+                If Math.Abs(PositionNow - LastPosition) < 1 Then
+                    StuckCount += 1
+                    '连续 30 次（约 3 秒）进度都没动，认为播放已结束
+                    If StuckCount >= 30 Then Exit While
+                Else
+                    StuckCount = 0
+                    LastPosition = PositionNow
+                End If
                 If Settings.Get(Of Integer)("UiMusicVolume") <> PreviousVolume Then
                     '更新音量
                     PreviousVolume = Settings.Get(Of Integer)("UiMusicVolume")
@@ -307,7 +320,7 @@ Public Module ModMusic
                 End If
                 '更新进度条
                 Dim Total = CurrentWave.TotalTime.TotalMilliseconds
-                Dim Percent = If(Total <= 0, 0, CurrentWave.CurrentTime.TotalMilliseconds / Total)
+                Dim Percent = If(Total <= 0, 0, PositionNow / Total)
                 RunInUi(Sub()
                             If FrmMain IsNot Nothing AndAlso FrmMain.BtnExtraMusic IsNot Nothing Then FrmMain.BtnExtraMusic.Progress = Percent
                         End Sub)
