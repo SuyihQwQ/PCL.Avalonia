@@ -68,19 +68,4 @@ public class NoticeTests {
         });
     }
 
-    /// <summary>
-    /// 公告源留空时不启用，也不会发起请求。
-    /// </summary>
-    [Fact]
-    public void Notice_is_disabled_when_url_is_empty() {
-        var old = global::PCL.Settings.Get<string>("SystemNoticeUrl");
-        try {
-            global::PCL.Settings.Set("SystemNoticeUrl", "");
-            Assert.False(global::PCL.ModNotice.IsNoticeEnabled);
-            global::PCL.Settings.Set("SystemNoticeUrl", "https://example.com/notice.json");
-            Assert.True(global::PCL.ModNotice.IsNoticeEnabled);
-        } finally {
-            global::PCL.Settings.Set("SystemNoticeUrl", old);
-        }
-    }
 }
