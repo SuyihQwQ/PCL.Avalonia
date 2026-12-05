@@ -597,6 +597,9 @@ Public Class FormMain
 
     Private Sub FormMain_LayoutUpdated(sender As Object, e As EventArgs)
         If Not HoverScrollTracking Then Return
+        '有些面板是靠改布局/变换来“滚动”的（不产生 ScrollChanged），
+        '所以布局更新时也要刷新悬停高亮与光标，否则左侧栏滚动后高亮会卡住
+        ModHover.RefreshAfterScroll(Me, LastMousePosition)
         RefreshHoverAfterScroll()
     End Sub
 

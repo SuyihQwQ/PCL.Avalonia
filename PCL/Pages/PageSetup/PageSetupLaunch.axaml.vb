@@ -344,6 +344,91 @@ Public Class PageSetupLaunch
         End Try
     End Sub
 
+
+    Private RamTextLeft As Integer = 2
+    Private RamTextRight As Integer = 1
+
+    ''' <summary>
+    ''' 刷新内存占用条上的文本位置，与原版一致：左端按可用宽度淡入淡出，右端跟随已用宽度滑动。
+    ''' </summary>
+    Private Sub RefreshRamText() Handles RectRamGame.SizeChanged, RectRamEmpty.SizeChanged, LabRamGame.SizeChanged
+        Try
+            If LabRamUsed Is Nothing OrElse RectRamUsed Is Nothing Then Return
+            Dim RectUsedWidth As Double = RectRamUsed.Bounds.Width
+            Dim TotalWidth As Double = PanRamDisplay.Bounds.Width
+            Dim LabGameWidth As Double = LabRamGame.Bounds.Width
+            Dim LabUsedWidth As Double = LabRamUsed.Bounds.Width
+            Dim LabTotalWidth As Double = LabRamTotal.Bounds.Width
+            Dim LabGameTitleWidth As Double = LabRamGameTitle.Bounds.Width
+            Dim LabUsedTitleWidth As Double = LabRamUsedTitle.Bounds.Width
+            '左侧
+            Dim Left As Integer
+            If RectUsedWidth - 30 < LabUsedWidth OrElse RectUsedWidth - 30 < LabUsedTitleWidth Then
+                Left = 0
+            ElseIf RectUsedWidth - 25 < LabUsedWidth + LabTotalWidth Then
+                Left = 1
+            Else
+                Left = 2
+            End If
+            If RamTextLeft <> Left Then
+                RamTextLeft = Left
+                Select Case Left
+                    Case 0
+                        AniStart({
+                            AaOpacity(LabRamUsed, -LabRamUsed.Opacity, 100),
+                            AaOpacity(LabRamTotal, -LabRamTotal.Opacity, 100),
+                            AaOpacity(LabRamUsedTitle, -LabRamUsedTitle.Opacity, 100)
+                        }, "SetupLaunch Ram TextLeft")
+                    Case 1
+                        AniStart({
+                            AaOpacity(LabRamUsed, 1 - LabRamUsed.Opacity, 100),
+                            AaOpacity(LabRamTotal, -LabRamTotal.Opacity, 100),
+                            AaOpacity(LabRamUsedTitle, 0.7 - LabRamUsedTitle.Opacity, 100)
+                        }, "SetupLaunch Ram TextLeft")
+                    Case 2
+                        AniStart({
+                            AaOpacity(LabRamUsed, 1 - LabRamUsed.Opacity, 100),
+                            AaOpacity(LabRamTotal, 1 - LabRamTotal.Opacity, 100),
+                            AaOpacity(LabRamUsedTitle, 0.7 - LabRamUsedTitle.Opacity, 100)
+                        }, "SetupLaunch Ram TextLeft")
+                End Select
+            End If
+            '右侧
+            Dim Right As Integer
+            If TotalWidth < LabGameWidth + 2 + RectUsedWidth OrElse TotalWidth < LabGameTitleWidth + 2 + RectUsedWidth Then
+                Right = 0
+            Else
+                Right = 1
+            End If
+            If Right = 0 Then
+                If AniControlEnabled = 0 AndAlso (RamTextRight <> Right OrElse AniIsRun("SetupLaunch Ram TextRight")) Then
+                    AniStart({
+                        AaX(LabRamGame, TotalWidth - LabGameWidth - LabRamGame.Margin.Left, 100, , New AniEaseOutFluent(AniEasePower.Weak)),
+                        AaX(LabRamGameTitle, TotalWidth - LabGameTitleWidth - LabRamGameTitle.Margin.Left, 100, , New AniEaseOutFluent(AniEasePower.Weak))
+                    }, "SetupLaunch Ram TextRight")
+                Else
+                    AniStop("SetupLaunch Ram TextRight")
+                    LabRamGame.Margin = New Thickness(TotalWidth - LabGameWidth, 3, 0, 0)
+                    LabRamGameTitle.Margin = New Thickness(TotalWidth - LabGameTitleWidth, 0, 0, 5)
+                End If
+            Else
+                If AniControlEnabled = 0 AndAlso (RamTextRight <> Right OrElse AniIsRun("SetupLaunch Ram TextRight")) Then
+                    AniStart({
+                        AaX(LabRamGame, 2 + RectUsedWidth - LabRamGame.Margin.Left, 100, , New AniEaseOutFluent(AniEasePower.Weak)),
+                        AaX(LabRamGameTitle, 2 + RectUsedWidth - LabRamGameTitle.Margin.Left, 100, , New AniEaseOutFluent(AniEasePower.Weak))
+                    }, "SetupLaunch Ram TextRight")
+                Else
+                    AniStop("SetupLaunch Ram TextRight")
+                    LabRamGame.Margin = New Thickness(2 + RectUsedWidth, 3, 0, 0)
+                    LabRamGameTitle.Margin = New Thickness(2 + RectUsedWidth, 0, 0, 5)
+                End If
+            End If
+            RamTextRight = Right
+        Catch ex As Exception
+            Logger.Warn(ex, "刷新内存文本位置失败")
+        End Try
+    End Sub
+
     Private Sub UpdateRamType()
         If SliderRamCustom Is Nothing Then Return
         SliderRamCustom.IsEnabled = Settings.Get(Of Integer)("LaunchRamType") = 1
