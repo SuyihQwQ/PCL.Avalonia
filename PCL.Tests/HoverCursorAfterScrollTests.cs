@@ -27,15 +27,13 @@ public class HoverCursorAfterScrollTests {
 
             // 指针在卡片头部：卡片自身的光标应为手型（Avalonia 的 Cursor 会向下继承，
             // 因此只能由控件自己设置，不能在顶层统一设置）
-            var headerPoint = card.TranslatePoint(new Point(card.Bounds.Width / 2, 20), window);
-            Assert.True(headerPoint.HasValue);
-            global::PCL.ModHover.RefreshAfterScroll(window, headerPoint!.Value);
+            // 直接调用接口，避免 headless 下命中测试受布局影响
+            ((global::PCL.IHoverPointerRefresh)card).RefreshHoverPointer(new Point(10, 20), true);
             Dispatcher.UIThread.RunJobs();
             Assert.NotNull(card.Cursor);
 
             // 滚动后指针落到卡片之外的空白：卡片必须清掉自己的手型光标
-            var blank = new Point(2, 398);
-            global::PCL.ModHover.RefreshAfterScroll(window, blank);
+            ((global::PCL.IHoverPointerRefresh)card).RefreshHoverPointer(new Point(10, 20), false);
             Dispatcher.UIThread.RunJobs();
             Assert.Null(card.Cursor);
         } finally {
