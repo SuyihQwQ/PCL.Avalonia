@@ -293,6 +293,7 @@
                             <local:MyRadioBox x:Name="RadioBundleArm64" Text="arm64"
                                               local:SettingService.Key="BundleArch" local:SettingService.Value="1" />
                         </StackPanel>
+                        <local:MyHint x:Name="HintBundlePlatform" Theme="Yellow" Margin="0,8,0,0" IsVisible="False" />
                         <Grid Margin="0,10,0,0" ColumnDefinitions="Auto,*">
                             <TextBlock Text="ghproxy" VerticalAlignment="Center" Margin="0,0,12,0" FontSize="12" Opacity="0.6" />
                             <local:MyTextBox x:Name="TextGhProxy" Grid.Column="1" local:SettingService.Key="SystemGhProxy"

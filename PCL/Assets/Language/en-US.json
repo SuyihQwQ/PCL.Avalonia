@@ -2108,5 +2108,7 @@
   "LangPageOtherTestMemoryOptimizeToolTip": "Clears every process working set and the system file cache. Requires admin rights and is only available on Windows.",
   "LangPageSetupSystemNoticeUrl": "Notice source",
   "LangPageSetupSystemNoticeUrlToolTip": "URL of the notice source (for example https://your-worker.workers.dev/notice.json). Leave empty to disable notices and launcher update checks.",
-  "LangPageSetupSystemNoticeRefresh": "Refresh notices now"
+  "LangPageSetupSystemNoticeRefresh": "Refresh notices now",
+  "LangPageVersionExportBundlingLauncher": "Bundling launcher",
+  "LangPageVersionExportBundlePlatformHint": "The modpack includes the {0} launcher and only runs on that platform."
 }

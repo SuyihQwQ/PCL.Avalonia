@@ -45,7 +45,8 @@ Public Class PageInstanceExport
         CustomEventService.SetEventData(BtnAdvancedHelp,
             If(BuildType = BuildTypes.Release, "指南/整合包制作 - Public.json", "指南/整合包制作 - Snapshot.json"))
         AniControlEnabled -= 1
-    End Sub
+            RefreshBundleOptions()
+End Sub
     Public Sub RefreshAll() Implements IRefreshable.Refresh
         Logger.Info("刷新导出页面")
         HintOptiFine.IsVisible = PageInstanceLeft.Instance.Version.HasOptiFine AndAlso Not PageInstanceLeft.Instance.Version.OptiFineAsMod
@@ -112,6 +113,41 @@ Public Class PageInstanceExport
     ''' <summary>
     ''' 重新确认是否应该显示每个选项，并将 ExportOption 同步到 UI。
     ''' </summary>
+
+    ''' <summary>
+    ''' 初始化“打包启动器”的平台与架构选项：设置为 -1 时显示为当前平台，并在跨平台时给出提示。
+    ''' </summary>
+    Private Sub RefreshBundleOptions()
+        Try
+            Dim PlatformValue As Integer = Settings.Get(Of Integer)("BundlePlatform")
+            If PlatformValue < 0 Then PlatformValue = CInt(ModLauncherBundle.CurrentPlatform)
+            Dim ArchValue As Integer = Settings.Get(Of Integer)("BundleArch")
+            If ArchValue < 0 Then ArchValue = CInt(ModLauncherBundle.CurrentArch)
+            AniControlEnabled += 1
+            Select Case CType(PlatformValue, ModLauncherBundle.BundlePlatform)
+                Case ModLauncherBundle.BundlePlatform.Windows : RadioBundleWin.SetChecked(True, False)
+                Case ModLauncherBundle.BundlePlatform.Linux : RadioBundleLinux.SetChecked(True, False)
+                Case Else : RadioBundleMac.SetChecked(True, False)
+            End Select
+            If CType(ArchValue, ModLauncherBundle.BundleArch) = ModLauncherBundle.BundleArch.Arm64 Then
+                RadioBundleArm64.SetChecked(True, False)
+            Else
+                RadioBundleAmd64.SetChecked(True, False)
+            End If
+            AniControlEnabled -= 1
+            Dim PlatformName As String = If(PlatformValue = CInt(ModLauncherBundle.BundlePlatform.Windows), "Windows",
+                If(PlatformValue = CInt(ModLauncherBundle.BundlePlatform.MacOS), "macOS", "Linux"))
+            If PlatformValue = CInt(ModLauncherBundle.CurrentPlatform) Then
+                HintBundlePlatform.IsVisible = False
+            Else
+                HintBundlePlatform.Text = String.Format(Localization.GetText("LangPageVersionExportBundlePlatformHint"), PlatformName)
+                HintBundlePlatform.IsVisible = CheckOptionsPcl.Checked
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "初始化打包启动器选项失败")
+        End Try
+    End Sub
+
     Private Sub RefreshAllOptionsUI()
         '预先归纳所有至多二级的文件/文件夹
         Dim AllEntries As New List(Of String)
@@ -533,7 +569,7 @@ Public Class PageInstanceExport
                 CType(Math.Max(Settings.Get(Of Integer)("BundlePlatform"), CInt(ModLauncherBundle.CurrentPlatform)), ModLauncherBundle.BundlePlatform)
             Dim TargetArch As ModLauncherBundle.BundleArch =
                 CType(Math.Max(Settings.Get(Of Integer)("BundleArch"), CInt(ModLauncherBundle.CurrentArch)), ModLauncherBundle.BundleArch)
-            Loaders.Add(New LoaderTask(Of Integer, List(Of String))("打包启动器",
+            Loaders.Add(New LoaderTask(Of Integer, List(Of String))(Localization.GetText("LangPageVersionExportBundlingLauncher"),
             Sub(Loader As LoaderTask(Of Integer, List(Of String)))
                 Loader.Output = ModLauncherBundle.Download(Loader, TargetPlatform, TargetArch, CacheFolder)
                 Logger.Info($"已打包 {TargetPlatform}/{TargetArch} 启动器：{Loader.Output.Join(", ")}")
@@ -828,6 +864,11 @@ Public Class PageInstanceExport
             TextExportName.Text = TextExportName.HintText
             TextExportName.SelectionStart = TextExportName.Text.Length
         End If
+    End Sub
+
+    Private Sub RadioBundlePlatform_Check(sender As Object, e As RouteEventArgs) Handles RadioBundleWin.Check, RadioBundleLinux.Check, RadioBundleMac.Check
+        If AniControlEnabled <> 0 Then Return
+        RefreshBundleOptions()
     End Sub
 
     Private Sub CheckAdvancedInclude_Change(sender As Object, user As Boolean) Handles CheckAdvancedInclude.Change
