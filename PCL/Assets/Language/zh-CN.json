@@ -1528,7 +1528,6 @@
   "LangPageSetupSystemDownloadVersionListSourceA": "尽量使用镜像源（加载快，但版本可能不是最新的）",
   "LangPageSetupSystemDownloadVersionListSourceB": "仅在官方源加载缓慢时改用镜像源",
   "LangPageSetupSystemDownloadVersionListSourceC": "尽量使用官方源（保证版本最新，但加载缓慢）",
-  "LangPageSetupSystemExportSettings": "导出设置",
   "LangPageSetupSystemHintCloseGameBeforeChangeLanguage": "请先关闭所有运行中的游戏……",
   "LangPageSetupSystemHintFinishDownloadTaskBeforeChangeLanguage": "请在所有下载任务完成后再来更改语言……",
   "LangPageSetupSystemImportSettings": "导入设置",

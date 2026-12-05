@@ -1528,7 +1528,6 @@
   "LangPageSetupSystemDownloadVersionListSourceA": "Mirror (versions may delay)",
   "LangPageSetupSystemDownloadVersionListSourceB": "Balanced (switch to mirror when the official source is slow)",
   "LangPageSetupSystemDownloadVersionListSourceC": "Official (versions are newest)",
-  "LangPageSetupSystemExportSettings": "Export settings",
   "LangPageSetupSystemHintCloseGameBeforeChangeLanguage": "Please close all instances first...",
   "LangPageSetupSystemHintFinishDownloadTaskBeforeChangeLanguage": "Please change the language after all download tasks are completed...",
   "LangPageSetupSystemImportSettings": "Import settings",
