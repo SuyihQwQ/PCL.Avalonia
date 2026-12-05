@@ -85,17 +85,12 @@ Public Class PageSetupSystem
     ''' 启动器是否已经是最新版？
     ''' 若返回 Nothing，则代表无更新缓存文件或出错。
     ''' </summary>
+    ''' <summary>
+    ''' 启动器是否已经是最新版？返回 Nothing 表示没有可用的版本信息。
+    ''' 版本号来自公告源，与公告一起下发。
+    ''' </summary>
     Public Shared Function IsLauncherNewest() As Boolean?
-        Try
-            '确认服务器公告是否正常
-            Dim ServerContent As String = If(FileUtils.TryReadAsString(Path.Combine(PathTemp, "Cache", "Notice.cfg")), "")
-            If ServerContent.Split("|").Count < 3 Then Return Nothing
-            '确认是否为最新
-            Return ServerContent.Split("|")(If(BuildType = BuildTypes.Release, 2, 1)) <= VersionCode
-        Catch ex As Exception
-            Logger.Error(ex, "确认启动器更新失败")
-            Return Nothing
-        End Try
+        Return ModNotice.IsLauncherNewest()
     End Function
 
 #Region "导出 / 导入设置"
@@ -182,6 +177,19 @@ Public Class PageSetupSystem
             Logger.Warn(ex, "保存数据目录设置失败")
             Hint("保存数据目录设置失败：" & ex.Message, HintType.Red)
         End Try
+    End Sub
+
+    Private Sub BtnNoticeRefresh_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnNoticeRefresh.Click
+        If Not ModNotice.IsNoticeEnabled Then
+            Hint("请先填写公告源地址", HintType.Red)
+            Return
+        End If
+        Hint("正在刷新公告……")
+        ModNotice.RefreshNotice(
+            Sub()
+                ModMain.FrmMain?.PanNotice.RefreshNotice()
+                Hint("公告已刷新")
+            End Sub)
     End Sub
 
     Private Sub BtnSystemCachePick_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemCachePick.Click

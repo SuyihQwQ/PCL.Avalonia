@@ -33,6 +33,9 @@ Namespace Global.PCL
         Friend WithEvents PanDataFolderCustom As Avalonia.Controls.Grid
         Friend WithEvents TextDataFolderCustom As PCL.MyTextBox
         Friend WithEvents BtnDataFolderPick As PCL.MyButton
+        Friend WithEvents ComboNoticeLevel As PCL.MyComboBox
+        Friend WithEvents TextNoticeUrl As PCL.MyTextBox
+        Friend WithEvents BtnNoticeRefresh As PCL.MyButton
         Friend WithEvents TextSystemCache As PCL.MyTextBox
         Friend WithEvents BtnSystemCachePick As PCL.MyButton
         Friend WithEvents CardNetProxy As PCL.MyCard
@@ -91,6 +94,12 @@ Namespace Global.PCL
             If TextDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：TextDataFolderCustom")
             BtnDataFolderPick = FindControl(Of PCL.MyButton)("BtnDataFolderPick")
             If BtnDataFolderPick Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDataFolderPick")
+            ComboNoticeLevel = FindControl(Of PCL.MyComboBox)("ComboNoticeLevel")
+            If ComboNoticeLevel Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboNoticeLevel")
+            TextNoticeUrl = FindControl(Of PCL.MyTextBox)("TextNoticeUrl")
+            If TextNoticeUrl Is Nothing Then Throw New InvalidOperationException("找不到控件：TextNoticeUrl")
+            BtnNoticeRefresh = FindControl(Of PCL.MyButton)("BtnNoticeRefresh")
+            If BtnNoticeRefresh Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnNoticeRefresh")
             TextSystemCache = FindControl(Of PCL.MyTextBox)("TextSystemCache")
             If TextSystemCache Is Nothing Then Throw New InvalidOperationException("找不到控件：TextSystemCache")
             BtnSystemCachePick = FindControl(Of PCL.MyButton)("BtnSystemCachePick")

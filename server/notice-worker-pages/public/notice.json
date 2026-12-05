@@ -1,0 +1,14 @@
+{
+  "release": 1423,
+  "snapshot": 1423,
+  "updated": "2026-12-05T00:00:00Z",
+  "notices": [
+    {
+      "id": "welcome-2026",
+      "title": "公告服务已启用",
+      "content": "这条公告来自 Cloudflare Pages 上的静态 notice.json。",
+      "level": 0,
+      "time": "2026-12-05"
+    }
+  ]
+}

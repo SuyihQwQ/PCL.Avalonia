@@ -2106,5 +2106,8 @@
   "LangPageOtherTestUtility": "实用工具",
   "LangPageOtherTestDetectChinaUser": "检测你是不是中国用户",
   "LangPageOtherTestMemoryOptimize": "清理内存",
-  "LangPageOtherTestMemoryOptimizeToolTip": "清理各进程的工作集与系统文件缓存，需要管理员权限，仅 Windows 可用"
+  "LangPageOtherTestMemoryOptimizeToolTip": "清理各进程的工作集与系统文件缓存，需要管理员权限，仅 Windows 可用",
+  "LangPageSetupSystemNoticeUrl": "公告源",
+  "LangPageSetupSystemNoticeUrlToolTip": "填写公告源地址（如 https://your-worker.workers.dev/notice.json）。留空则不显示公告，也不会检查启动器更新。",
+  "LangPageSetupSystemNoticeRefresh": "立即刷新公告"
 }

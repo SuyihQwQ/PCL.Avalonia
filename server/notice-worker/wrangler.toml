@@ -1,0 +1,6 @@
+name = "pcl-avalonia-notice"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# 自定义域名（可选）：
+# routes = [{ pattern = "notice.example.com/*", custom_domain = true }]

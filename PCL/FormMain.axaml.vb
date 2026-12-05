@@ -760,6 +760,13 @@ Public Class FormMain
         '原版在 Show 之后立刻播放展示动画；这里稍等一拍让窗口完成映射，Activated 仍作为兜底
         AniStart({AaCode(AddressOf StartWindowShowAnimation, 60)}, "Form Show Delay")
         AniStart({AaCode(AddressOf StartWindowShowAnimation, 800)}, "Form Show Fallback")
+        '启动器公告：先显示缓存，再异步刷新
+        Try
+            PanNotice.RefreshNotice()
+            ModNotice.RefreshNotice(Sub() PanNotice.RefreshNotice())
+        Catch ex As Exception
+            Logger.Warn(ex, "刷新启动器公告失败")
+        End Try
         '首次启动或协议更新提示（与原版一致，仅桌面运行环境触发）
         If TypeOf Application.Current?.ApplicationLifetime Is IClassicDesktopStyleApplicationLifetime Then
             RunInNewThread(AddressOf CheckStartupRequirements, "Startup Check", ThreadPriority.Lowest)

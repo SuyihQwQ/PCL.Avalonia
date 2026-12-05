@@ -105,7 +105,7 @@
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="{DynamicResource LangPageSetupSystemSystem}">
                 <StackPanel Margin="25,40,25,20" x:Name="PanLauncherSettings">
-                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="28,Auto,12,28">
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="28,Auto,12,28,28,28">
                         <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemDataFolder}" Margin="0,0,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderToolTip}" />
@@ -126,6 +126,25 @@
                         <TextBlock Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemSystemCacheFolder}" Margin="0,0,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}" />
+                        <TextBlock Grid.Row="4" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                   Text="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncement}" Margin="0,10,25,0"
+                                   ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
+                        <local:MyComboBox x:Name="ComboNoticeLevel" Grid.Row="4" Grid.Column="1" Margin="0,10,0,0"
+                                          local:SettingService.Key="HintNotice">
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementA}"
+                                                  ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementB}" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementC}" />
+                        </local:MyComboBox>
+                        <TextBlock Grid.Row="5" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                   Text="{DynamicResource LangPageSetupSystemNoticeUrl}" Margin="0,10,25,0"
+                                   ToolTip.Tip="{DynamicResource LangPageSetupSystemNoticeUrlToolTip}" />
+                        <Grid Grid.Row="5" Grid.Column="1" Margin="0,10,0,0" ColumnDefinitions="*,Auto">
+                            <local:MyTextBox x:Name="TextNoticeUrl" local:SettingService.Key="SystemNoticeUrl"
+                                             ToolTip.Tip="{DynamicResource LangPageSetupSystemNoticeUrlToolTip}" />
+                            <local:MyButton x:Name="BtnNoticeRefresh" Grid.Column="1" Margin="8,0,0,0" Height="30" Padding="12,0"
+                                            Text="{DynamicResource LangPageSetupSystemNoticeRefresh}" />
+                        </Grid>
                         <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto">
                             <local:MyTextBox x:Name="TextSystemCache" local:SettingService.Key="SystemSystemCache"
                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}"

@@ -2106,5 +2106,8 @@
   "LangPageOtherTestUtility": "Utilities",
   "LangPageOtherTestDetectChinaUser": "Am I a Chinese user?",
   "LangPageOtherTestMemoryOptimize": "Clean memory",
-  "LangPageOtherTestMemoryOptimizeToolTip": "Clears every process working set and the system file cache. Requires admin rights and is only available on Windows."
+  "LangPageOtherTestMemoryOptimizeToolTip": "Clears every process working set and the system file cache. Requires admin rights and is only available on Windows.",
+  "LangPageSetupSystemNoticeUrl": "Notice source",
+  "LangPageSetupSystemNoticeUrlToolTip": "URL of the notice source (for example https://your-worker.workers.dev/notice.json). Leave empty to disable notices and launcher update checks.",
+  "LangPageSetupSystemNoticeRefresh": "Refresh notices now"
 }
