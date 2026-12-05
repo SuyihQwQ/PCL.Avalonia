@@ -2110,5 +2110,6 @@
   "LangPageSetupSystemNoticeUrlToolTip": "URL of the notice source (for example https://your-worker.workers.dev/notice.json). Leave empty to disable notices and launcher update checks.",
   "LangPageSetupSystemNoticeRefresh": "Refresh notices now",
   "LangPageVersionExportBundlingLauncher": "Bundling launcher",
-  "LangPageVersionExportBundlePlatformHint": "The modpack includes the {0} launcher and only runs on that platform."
+  "LangPageVersionExportBundlePlatformHint": "The modpack includes the {0} launcher and only runs on that platform.",
+  "LangPageSetupSystemNoticeShow": "Show notices"
 }

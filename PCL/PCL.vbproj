@@ -39,6 +39,7 @@
     <ItemGroup>
       <_PclBuildSecretLines Include="Friend Module PCLBuildSecrets" />
       <_PclBuildSecretLines Include="    Public Const InjectedCurseForgeAPIKey As String = &quot;$(PCL_CURSEFORGE_API_KEY)&quot;" />
+      <_PclBuildSecretLines Include="    Public Const InjectedNoticeUrl As String = &quot;$(PCL_NOTICE_URL)&quot;" />
       <_PclBuildSecretLines Include="End Module" />
       <Compile Include="$(_PclBuildSecretsFile)" />
     </ItemGroup>

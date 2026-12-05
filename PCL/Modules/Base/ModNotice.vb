@@ -38,7 +38,7 @@ Public Module ModNotice
     ''' <summary>公告源地址；为空表示不启用公告。</summary>
     Public ReadOnly Property NoticeUrl As String
         Get
-            Return Settings.Get(Of String)("SystemNoticeUrl").Trim()
+            Return PCLBuildSecrets.InjectedNoticeUrl.Trim()
         End Get
     End Property
 
@@ -86,8 +86,8 @@ Public Module ModNotice
     ''' <summary>
     ''' 在启动时用弹窗显示公告（与原版一致），每次运行只弹一次。
     ''' </summary>
-    Public Sub ShowNoticeDialog()
-        If _DialogShown Then Return
+    Public Sub ShowNoticeDialog(Optional Force As Boolean = False)
+        If _DialogShown AndAlso Not Force Then Return
         Dim Items = GetVisibleNotices()
         If Items.Count = 0 Then Return
         _DialogShown = True

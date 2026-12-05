@@ -179,16 +179,12 @@ Public Class PageSetupSystem
         End Try
     End Sub
 
-    Private Sub BtnNoticeRefresh_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnNoticeRefresh.Click
-        If Not ModNotice.IsNoticeEnabled Then
-            Hint("请先填写公告源地址", HintType.Red)
-            Return
-        End If
-        Hint("正在刷新公告……")
-        ModNotice.RefreshNotice(
-            Sub()
-                Hint("公告已刷新")
-            End Sub)
+    Private Sub BtnNoticeShow_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnNoticeShow.Click
+        Try
+            ModNotice.ShowNoticeDialog(Force:=True)
+        Catch ex As Exception
+            Logger.Warn(ex, "显示公告失败")
+        End Try
     End Sub
 
     Private Sub BtnSystemCachePick_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemCachePick.Click
