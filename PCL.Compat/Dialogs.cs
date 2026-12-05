@@ -17,6 +17,31 @@ public static class Dialogs {
     /// </summary>
     public static TopLevel? Owner { get; set; }
 
+    /// <summary>当前已打开的弹窗层数，用于嵌套弹窗时正确恢复窗口可用状态。</summary>
+    private static int _modalDepth;
+
+    /// <summary>
+    /// 弹窗期间禁用所属窗口，避免同时打开多个文件选择框。
+    /// 返回的对象在弹窗结束后需要 Dispose（用 <c>Using</c>）。
+    /// </summary>
+    private static IDisposable DisableOwner(TopLevel? owner) {
+        if (owner is not Control control) return new NoopScope();
+        if (_modalDepth++ == 0) control.IsEnabled = false;
+        return new ModalScope(control);
+    }
+
+    private sealed class NoopScope : IDisposable {
+        public void Dispose() { }
+    }
+
+    private sealed class ModalScope(Control control) : IDisposable {
+        public void Dispose() {
+            if (--_modalDepth > 0) return;
+            _modalDepth = 0;
+            try { control.IsEnabled = true; } catch { }
+        }
+    }
+
     private static TopLevel? ResolveOwner() {
         if (Owner is { } manual) return manual;
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return null;
@@ -38,7 +63,10 @@ public static class Dialogs {
         }
 
         var filters = filter?.ToList();
-        var file = ModalityHost.RunSync(() => SaveFileAsync(owner, title, defaultFileName, defaultDirectory, filters), int.MaxValue);
+        IStorageFile? file;
+        using (DisableOwner(owner)) {
+            file = ModalityHost.RunSync(() => SaveFileAsync(owner, title, defaultFileName, defaultDirectory, filters), int.MaxValue);
+        }
         if (file is null) return null;
 
         var result = file.TryGetLocalPath();
@@ -65,7 +93,10 @@ public static class Dialogs {
         }
 
         var types = BuildFileTypes(filter);
-        var files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), int.MaxValue);
+        IReadOnlyList<IStorageFile> files;
+        using (DisableOwner(owner)) {
+            files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), int.MaxValue);
+        }
         var results = files
             .Select(f => f.TryGetLocalPath())
             .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
@@ -85,7 +116,10 @@ public static class Dialogs {
             return [];
         }
 
-        var folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), int.MaxValue);
+        IReadOnlyList<IStorageFolder> folders;
+        using (DisableOwner(owner)) {
+            folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), int.MaxValue);
+        }
         var results = folders
             .Select(f => f.TryGetLocalPath())
             .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))

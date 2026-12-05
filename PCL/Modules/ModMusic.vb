@@ -266,7 +266,7 @@ Public Module ModMusic
             RunInThread(
             Sub()
                 Logger.Info("已恢复播放")
-                MusicNAudio?.Play()
+                MusicNAudio?.[Resume]()
                 MusicRefreshUI()
             End Sub)
             Return True
@@ -308,9 +308,12 @@ Public Module ModMusic
                 Dim PositionNow As Double = CurrentWave.CurrentTime.TotalMilliseconds
                 If CurrentWave.State = PlaybackState.Stopped Then Exit While
                 If Math.Abs(PositionNow - LastPosition) < 1 Then
-                    StuckCount += 1
-                    '连续 30 次（约 3 秒）进度都没动，认为播放已结束
-                    If StuckCount >= 30 Then Exit While
+                    '暂停期间进度本就不会推进，不能据此判定播放结束
+                    If MusicState = MusicStates.Play Then
+                        StuckCount += 1
+                        '连续 30 次（约 3 秒）进度都没动，认为播放已结束
+                        If StuckCount >= 30 Then Exit While
+                    End If
                 Else
                     StuckCount = 0
                     LastPosition = PositionNow
@@ -428,6 +431,18 @@ Public Module ModMusic
         End Property
 
         Public Sub Play()
+            Player.Play()
+        End Sub
+
+        ''' <summary>
+        ''' 从暂停恢复播放。长时间暂停后音频设备可能已被引擎停止，需要先重启设备再播放。
+        ''' </summary>
+        Public Sub [Resume]()
+            Try
+                PlaybackDevice?.Start()
+            Catch ex As Exception
+                Logger.Warn(ex, "重启音频设备失败")
+            End Try
             Player.Play()
         End Sub
 

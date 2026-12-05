@@ -169,8 +169,20 @@ Public Module FontConfig
             Dim Family As New FontFamily(ActiveFamily())
             Dim CurrentApp = Application.Current
             If CurrentApp IsNot Nothing Then CurrentApp.Resources("PCLFont") = Family
+            Logger.Info($"应用界面字体：{ActiveFamily()}")
+            '诊断：列出系统里能找到的字体族数量，便于确认桌面字体是否被 Skia 识别
+            Try
+                Dim Families = FontManager.Current.SystemFonts.Select(Function(f) f.Name).ToList()
+                Dim FirstFamily As String = ActiveFamily().Split(","c)(0).Trim()
+                Logger.Info($"系统字体共 {Families.Count} 个，是否包含 {FirstFamily}：{Families.Any(Function(n) n.Equals(FirstFamily, StringComparison.OrdinalIgnoreCase))}")
+            Catch ex As Exception
+                Logger.Warn(ex, "检查系统字体列表失败")
+            End Try
             Dim MainWindow = ModMain.FrmMain
-            If MainWindow IsNot Nothing Then MainWindow.FontFamily = Family
+            If MainWindow IsNot Nothing Then
+                MainWindow.FontFamily = Family
+                MainWindow.InvalidateMeasure()
+            End If
         Catch ex As Exception
             Logger.Warn(ex, "应用字体设置失败")
         End Try
