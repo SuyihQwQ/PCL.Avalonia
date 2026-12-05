@@ -38,6 +38,26 @@ Public Class MyBitmap
 
     Private Shared ReadOnly ResourceCache As New ConcurrentDictionary(Of String, SKBitmap)
 
+
+    ''' <summary>
+    ''' 释放共享的图片缓存，下次用到时会重新解码。
+    ''' 用于空闲时回收内存；不要在有图片正在显示时调用。
+    ''' </summary>
+    Public Shared Sub ClearResourceCache()
+        Try
+            Dim Count As Integer = 0
+            For Each Pair In ResourceCache.ToArray()
+                If ResourceCache.TryRemove(Pair.Key, Nothing) Then
+                    Pair.Value?.Dispose()
+                    Count += 1
+                End If
+            Next
+            If Count > 0 Then Logger.Info($"已释放 {Count} 张图片缓存")
+        Catch ex As Exception
+            Logger.Warn(ex, "释放图片缓存失败")
+        End Try
+    End Sub
+
 #Region "转换"
 
     Public Shared Widening Operator CType(Image As MyBitmap) As Bitmap

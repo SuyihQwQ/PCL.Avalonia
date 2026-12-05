@@ -487,6 +487,7 @@ Public Class FormMain
 
     '自定义提示框：直接跟随鼠标绘制，避免系统 ToolTip 位置计算带来的偏移
     Private HoverTipMeasuredText As String
+    Private IdleTrimTimer As DispatcherTimer
     Private HoverScrollTracking As Boolean
     Private ReadOnly HoverScrollStopTimer As DispatcherTimer
     Private HoverTipControl As Control
@@ -1276,8 +1277,23 @@ Public Class FormMain
     End Sub
 
     Private Sub FormMain_Deactivated(sender As Object, e As EventArgs) Handles Me.Deactivated
+        ScheduleIdleMemoryTrim()
         PressedKeys.Clear()
     End Sub
+    ''' <summary>失焦一段时间后整理一次内存。</summary>
+    Private Sub ScheduleIdleMemoryTrim()
+        If IdleTrimTimer Is Nothing Then
+            IdleTrimTimer = New DispatcherTimer With {.Interval = TimeSpan.FromSeconds(20)}
+            AddHandler IdleTrimTimer.Tick,
+                Sub(sender, e)
+                    IdleTrimTimer.Stop()
+                    If Not IsActive Then ModMemory.TrimIdle("窗口失焦")
+                End Sub
+        End If
+        IdleTrimTimer.Stop()
+        IdleTrimTimer.Start()
+    End Sub
+
 
     '功能隐藏
     Protected Overrides Sub OnKeyDown(e As KeyEventArgs)

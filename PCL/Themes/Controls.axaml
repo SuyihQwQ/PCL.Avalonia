@@ -208,7 +208,7 @@
                                IsOpen="{TemplateBinding PopupOpen}"
                                IsLightDismissEnabled="True"
                                Placement="Bottom"
-                               VerticalOffset="-1.5"
+                               VerticalOffset="0.5"
                                MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}">
                             <Border Background="{DynamicResource ColorBrushCard}"
                                     CornerRadius="3"

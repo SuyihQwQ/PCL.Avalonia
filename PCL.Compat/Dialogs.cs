@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using MeloongCore.Extensions;
@@ -49,9 +51,13 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return null;
         }
+        if (TryNativePicker("save", title, defaultDirectory, false, filter) is { Count: > 0 } nativeSave) {
+            return nativeSave[0];
+        }
         var filters = filter?.ToList();
         IStorageFile? file;
-        using (new PickerScope()) {
+        using (new PickerScope())
+        using (ShowModalOverlay(owner)) {
             file = ModalityHost.RunSync(() => SaveFileAsync(owner, title, defaultFileName, defaultDirectory, filters), int.MaxValue);
         }
         if (file is null) return null;
@@ -83,9 +89,13 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return [];
         }
+        if (TryNativePicker("open", title, defaultDirectory, multiselect) is { } nativeFiles) {
+            return nativeFiles;
+        }
         var types = BuildFileTypes(filter);
         IReadOnlyList<IStorageFile> files;
-        using (new PickerScope()) {
+        using (new PickerScope())
+        using (ShowModalOverlay(owner)) {
             files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), int.MaxValue);
         }
         var results = files
@@ -111,8 +121,12 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return [];
         }
+        if (TryNativePicker("folder", title, defaultDirectory, multiselect) is { } nativeFolders) {
+            return nativeFolders.Select(f => PathUtils.AddSlashSuffix(f)).ToList();
+        }
         IReadOnlyList<IStorageFolder> folders;
-        using (new PickerScope()) {
+        using (new PickerScope())
+        using (ShowModalOverlay(owner)) {
             folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), int.MaxValue);
         }
         var results = folders
@@ -122,6 +136,147 @@ public static class Dialogs {
             .ToList();
         Logger.Info($"选择文件夹弹窗返回：{string.Join(",", results)}");
         return results;
+    }
+
+
+    /// <summary>
+    /// Linux/BSD 下优先用系统原生的 zenity / kdialog 选择器：
+    /// Avalonia 的 StorageProvider 依赖 xdg-desktop-portal，部分桌面/沙箱环境下会直接失败。
+    /// 返回 null 表示没有可用的原生工具，需要退回 StorageProvider。
+    /// </summary>
+    private static List<string>? TryNativePicker(string kind, string title, string? defaultDirectory, bool multiselect,
+        IEnumerable<(string Extension, string Display)>? filter = null) {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsFreeBSD()) return null;
+        foreach (var tool in new[] { "zenity", "kdialog" }) {
+            if (!IsToolAvailable(tool)) continue;
+            var args = new List<string>();
+            switch (tool) {
+                case "zenity":
+                    args.Add(kind switch {
+                        "folder" => "--file-selection",
+                        "save" => "--file-selection",
+                        _ => "--file-selection"
+                    });
+                    if (kind == "folder") args.Add("--directory");
+                    if (kind == "save") args.Add("--save");
+                    if (multiselect) args.Add("--multiple");
+                    args.Add($"--title={title}");
+                    if (filter is not null) {
+                        var patterns = string.Join(" ", filter.Select(f => $"*.{f.Extension}"));
+                        if (!string.IsNullOrWhiteSpace(patterns)) args.Add($"--file-filter={patterns}");
+                    }
+                    if (!string.IsNullOrWhiteSpace(defaultDirectory)) {
+                        var name = kind == "save" ? defaultDirectory : defaultDirectory.TrimEnd('/');
+                        args.Add($"--filename={name}{(kind == "save" ? "" : "/")}");
+                    }
+                    break;
+                case "kdialog":
+                    args.Add(kind switch {
+                        "folder" => "--getexistingdirectory",
+                        "save" => "--getsavefilename",
+                        _ => "--getopenfilename"
+                    });
+                    args.Add(string.IsNullOrWhiteSpace(defaultDirectory) ? "." : defaultDirectory);
+                    if (filter is not null) args.Add(string.Join(" ", filter.Select(f => $"*.{f.Extension}")));
+                    args.Add("--title");
+                    args.Add(title);
+                    if (multiselect) args.Add("--multiple");
+                    break;
+            }
+            try {
+                var info = new ProcessStartInfo(tool) {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                foreach (var arg in args) info.ArgumentList.Add(arg);
+                using var process = Process.Start(info);
+                if (process is null) continue;
+                var output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit(300_000);
+                if (process.ExitCode != 0) {
+                    Logger.Info($"{tool} 选择器被取消（退出码 {process.ExitCode}）");
+                    return [];
+                }
+                var results = output
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(l => l.Split('|')[0].Trim())
+                    .Where(l => !string.IsNullOrWhiteSpace(l))
+                    .ToList();
+                Logger.Info($"{tool} 选择器返回：{string.Join(",", results)}");
+                return results;
+            }
+            catch (Exception ex) {
+                Logger.Warn(ex, $"调用 {tool} 失败，将尝试其它方式");
+            }
+        }
+        return null;
+    }
+
+    private static bool IsToolAvailable(string name) {
+        try {
+            var path = Environment.GetEnvironmentVariable("PATH") ?? "";
+            return path.Split(Path.PathSeparator)
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Any(p => File.Exists(Path.Combine(p, name)));
+        }
+        catch {
+            return false;
+        }
+    }
+
+
+    /// <summary>弹窗期间盖住窗口的遮罩层，用于拦截点击并发出提示音（与 WPF 禁用窗口的观感一致）。</summary>
+    private static int _overlayDepth;
+    private static Control? _overlay;
+
+    private static IDisposable ShowModalOverlay(TopLevel? owner) {
+        if (owner is not ContentControl { Content: Panel root }) return new NoopScope();
+        if (_overlayDepth++ == 0) {
+            _overlay = new Border {
+                Background = Avalonia.Media.Brushes.Transparent,
+                IsHitTestVisible = true
+            };
+            _overlay.AddHandler(InputElement.PointerPressedEvent, (_, e) => {
+                Beep();
+                e.Handled = true;
+            }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+            _overlay.AddHandler(InputElement.PointerReleasedEvent, (_, e) => {
+                Beep();
+                e.Handled = true;
+            }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+            root.Children.Add(_overlay);
+        }
+        return new OverlayScope(root);
+    }
+
+    private sealed class OverlayScope(Panel root) : IDisposable {
+        public void Dispose() {
+            if (--_overlayDepth > 0) return;
+            _overlayDepth = 0;
+            if (_overlay is not null) {
+                root.Children.Remove(_overlay);
+                _overlay = null;
+            }
+        }
+    }
+
+    private sealed class NoopScope : IDisposable {
+        public void Dispose() { }
+    }
+
+    /// <summary>发出系统提示音（点击不可用区域时）。</summary>
+    private static void Beep() {
+        try {
+            if (OperatingSystem.IsWindows()) {
+                Console.Out.Write('\a');
+                return;
+            }
+            Console.Out.Write('\a');
+            Console.Out.Flush();
+        }
+        catch { }
     }
 
     #region 内部实现

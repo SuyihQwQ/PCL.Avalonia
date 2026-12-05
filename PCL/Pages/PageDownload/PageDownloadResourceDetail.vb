@@ -130,12 +130,13 @@ Public Class PageDownloadResourceDetail
             End If
             If PinnedVersions.Split("|"c).Contains(Version) AndAlso Not Shown.Contains(Version) Then Shown.Add(Version)
         Next
-        For Each Special In {"快照版", "远古版", "其他"}
+        For Each Special In {"远古版", "快照版", "其他"}
             If AllFilters.Contains(Special) Then Shown.Add(Special)
         Next
-        '去重并保持顺序
-        Dim Filters As List(Of String) = Shown.Distinct().ToList()
-        Dim HasMore As Boolean = AllFilters.Any(Function(v) Not Filters.Contains(v))
+        '去重并保持顺序；折叠状态每次重新加载时复位
+        AllFilterNames = AllFilters
+        ShownFilters = Shown.Distinct().ToList()
+        ShowAllFilters = False
 
         'UI 化筛选器
         Dim InitialSelection As String = Nothing

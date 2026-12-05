@@ -69,11 +69,7 @@
                     </StackPanel>
                 </Grid>
             </local:MyCard>
-            <local:MyCard x:Name="CardFont" Margin="0,0,0,15" Title="{DynamicResource LangSetFontTitle}">
-                <StackPanel Margin="25,40,25,20">
-                </StackPanel>
-            </local:MyCard>
-            <local:MyCard x:Name="CardBackground" Margin="0,0,0,15" Title="{DynamicResource LangBackgroundPic}">
+                        <local:MyCard x:Name="CardBackground" Margin="0,0,0,15" Title="{DynamicResource LangBackgroundPic}">
                 <StackPanel Margin="25,40,25,20">
                     <Grid x:Name="PanBackgroundSuit" Height="28" Margin="0,0,0,10" IsVisible="False">
                         <Grid.ColumnDefinitions>

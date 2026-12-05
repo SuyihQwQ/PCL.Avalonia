@@ -46,12 +46,6 @@ Namespace Global.PCL
         Friend WithEvents PanNetProxyCustom As Avalonia.Controls.StackPanel
         Friend WithEvents TextNetProxyAddress As PCL.MyTextBox
         Friend WithEvents TextNetProxyPort As PCL.MyTextBox
-        Friend WithEvents CardDebug As PCL.MyCard
-        Friend WithEvents PanDebugAnim As Avalonia.Controls.Grid
-        Friend WithEvents SliderDebugAnim As PCL.MySlider
-        Friend WithEvents CheckDebugSkipCopy As PCL.MyCheckBox
-        Friend WithEvents CheckDebugMode As PCL.MyCheckBox
-        Friend WithEvents CheckDebugDelay As PCL.MyCheckBox
 
         Private Sub InitControls()
             AvaloniaXamlLoader.Load(Me)
@@ -119,18 +113,6 @@ Namespace Global.PCL
             If TextNetProxyAddress Is Nothing Then Throw New InvalidOperationException("找不到控件：TextNetProxyAddress")
             TextNetProxyPort = FindControl(Of PCL.MyTextBox)("TextNetProxyPort")
             If TextNetProxyPort Is Nothing Then Throw New InvalidOperationException("找不到控件：TextNetProxyPort")
-            CardDebug = FindControl(Of PCL.MyCard)("CardDebug")
-            If CardDebug Is Nothing Then Throw New InvalidOperationException("找不到控件：CardDebug")
-            PanDebugAnim = FindControl(Of Avalonia.Controls.Grid)("PanDebugAnim")
-            If PanDebugAnim Is Nothing Then Throw New InvalidOperationException("找不到控件：PanDebugAnim")
-            SliderDebugAnim = FindControl(Of PCL.MySlider)("SliderDebugAnim")
-            If SliderDebugAnim Is Nothing Then Throw New InvalidOperationException("找不到控件：SliderDebugAnim")
-            CheckDebugSkipCopy = FindControl(Of PCL.MyCheckBox)("CheckDebugSkipCopy")
-            If CheckDebugSkipCopy Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckDebugSkipCopy")
-            CheckDebugMode = FindControl(Of PCL.MyCheckBox)("CheckDebugMode")
-            If CheckDebugMode Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckDebugMode")
-            CheckDebugDelay = FindControl(Of PCL.MyCheckBox)("CheckDebugDelay")
-            If CheckDebugDelay Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckDebugDelay")
         End Sub
 
     End Class

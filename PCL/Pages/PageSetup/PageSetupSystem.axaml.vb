@@ -63,7 +63,6 @@ Public Class PageSetupSystem
                     Return "无限制"
             End Select
         End Function
-        SliderDebugAnim.GetHintText = Function(v) If(CInt(v) > 29, "关闭", (CInt(v) / 10.0 + 0.1).ToString("0.0") & "x")
     End Sub
 
     Private Sub SliderDownloadThread_PreviewChange(sender As Object, e As RouteEventArgs) Handles SliderDownloadThread.PreviewChange
@@ -75,11 +74,6 @@ Public Class PageSetupSystem
         End If
     End Sub
 
-    '调试模式
-
-    Private Sub CheckDebugMode_Change(sender As Object, user As Boolean) Handles CheckDebugMode.Change
-        If AniControlEnabled = 0 Then Hint("部分调试信息将在刷新或启动器重启后切换显示！", HintType.Blue, False)
-    End Sub
 
     ''' <summary>
     ''' 启动器是否已经是最新版？

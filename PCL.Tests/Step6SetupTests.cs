@@ -98,8 +98,6 @@ public class SetupPageTests {
             Assert.NotNull(page.BtnSystemCachePick);
             Assert.NotNull(page.RadioDataModeSystem);
             Assert.NotNull(page.BtnDataFolderPick);
-            Assert.NotNull(page.CardDebug);
-            Assert.NotNull(page.SliderDebugAnim);
 
             Assert.Equal("ToolDownloadThread", global::PCL.SettingService.GetKey(page.SliderDownloadThread));
             Assert.Equal("ToolDownloadSpeed", global::PCL.SettingService.GetKey(page.SliderDownloadSpeed));
@@ -107,13 +105,10 @@ public class SetupPageTests {
 
             Assert.NotNull(page.SliderDownloadThread.GetHintText);
             Assert.NotNull(page.SliderDownloadSpeed.GetHintText);
-            Assert.NotNull(page.SliderDebugAnim.GetHintText);
             Assert.Equal("5", (string)page.SliderDownloadThread.GetHintText.DynamicInvoke(4d)!);
             Assert.Equal("0.6 M/s", (string)page.SliderDownloadSpeed.GetHintText.DynamicInvoke(5d)!);
             Assert.Equal("2.0 M/s", (string)page.SliderDownloadSpeed.GetHintText.DynamicInvoke(15d)!);
             Assert.Equal("无限制", (string)page.SliderDownloadSpeed.GetHintText.DynamicInvoke(42d)!);
-            Assert.Equal("1.0x", (string)page.SliderDebugAnim.GetHintText.DynamicInvoke(9d)!);
-            Assert.Equal("关闭", (string)page.SliderDebugAnim.GetHintText.DynamicInvoke(30d)!);
 
             global::PCL.ModAnimation.AniTimer(200);
             Assert.True(page.PanBack.Extent.Height > 0);
