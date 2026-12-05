@@ -1960,6 +1960,30 @@ Retry:
         End Try
     End Function
     ''' <summary>
+    ''' 统计提交修改时会新增/覆盖的文件，用于提交前提示。
+    ''' </summary>
+    Private Function McInstallPreviewChanges(BuildFolder As String, TargetFolder As String) As (Total As Integer, Replaced As Integer, Samples As List(Of String))
+        Dim Samples As New List(Of String)
+        Dim Total As Integer = 0, Replaced As Integer = 0
+        Try
+            If Not DirectoryUtils.Exists(BuildFolder) Then Return (0, 0, Samples)
+            For Each File In DirectoryUtils.EnumerateFiles(BuildFolder, includeSubDirectories:=True)
+                Dim Relative As String = File.AfterFirst(BuildFolder)
+                Total += 1
+                If FileUtils.Exists(IO.Path.Combine(TargetFolder, Relative)) Then
+                    Replaced += 1
+                    If Samples.Count < 12 Then Samples.Add("覆盖：" & Relative)
+                Else
+                    If Samples.Count < 12 Then Samples.Add("新增：" & Relative)
+                End If
+            Next
+        Catch ex As Exception
+            Logger.Warn(ex, "统计修改文件失败")
+        End Try
+        Return (Total, Replaced, Samples)
+    End Function
+
+    ''' <summary>
     ''' 进行修改安装。返回是否已经开始安装。
     ''' </summary>
     Public Function McModificationStart(Request As McInstallRequest, Instance As McInstance) As Boolean
@@ -1994,7 +2018,20 @@ Retry:
             Dim RenameFailed As Boolean = False
             SubLoaders.Add(New LoaderTask(Of Integer, Integer)("修改版本",
             Sub(Task)
-                'TODO: 提交前显示文件修改列表（大量文件按“XXX 文件夹下 XXX 项”汇总），可以询问玩家是否覆盖原版本或作为新版本安装（不覆盖）？
+                '提交前显示文件修改列表，让玩家确认是否覆盖
+                Dim Preview = McInstallPreviewChanges(BuildFolder, TargetFolder)
+                If Preview.Total > 0 Then
+                    Dim Lines As New List(Of String)
+                    Lines.Add($"本次修改将影响 {Preview.Total} 个文件，其中 {Preview.Replaced} 个会被覆盖：")
+                    Lines.Add("")
+                    Lines.AddRange(Preview.Samples)
+                    If Preview.Total > Preview.Samples.Count Then Lines.Add($"……等共 {Preview.Total} 个文件")
+                    Lines.Add("")
+                    Lines.Add("是否继续覆盖安装？选择取消将放弃本次修改。")
+                    If MyMsgBox(String.Join(vbLf, Lines), "确认修改内容", "覆盖安装", "取消") <> 1 Then
+                        Throw New OperationCanceledException("用户取消了修改安装")
+                    End If
+                End If
                 McInstallCommit(Instance, Configs.McInstallManifest.Get(New McInstance(BuildFolder).Config), BuildFolder, TargetFolder)
                 '重命名和引用交接
                 Dim NewInstance As McInstance = Nothing
@@ -2134,7 +2171,18 @@ Retry:
             Case LoadState.Finished
                 WriteIni(McFolderSelected & "PCL.ini", "InstanceCache", "") '清空缓存（合并安装会先生成文件夹，这会在刷新时误判为可以使用缓存）
                 Hint(Loader.Name & "成功！", HintType.Green)
-                'TODO: 自动选择安装成功的版本
+                '自动选择刚安装成功的版本：安装类加载器的 Output 即版本名
+                Try
+                    '安装类加载器的 Output 就是安装出的版本名；LoaderBase 没有该成员，用反射取
+                    Dim OutputProp = Loader.GetType().GetProperty("Output")
+                    Dim InstalledName As String = If(OutputProp Is Nothing, Nothing, TryCast(OutputProp.GetValue(Loader), String))
+                    If Not String.IsNullOrWhiteSpace(InstalledName) Then
+                        Dim Target = McInstanceList.Values.SelectMany(Function(v) v).FirstOrDefault(Function(i) i.Name = InstalledName)
+                        If Target IsNot Nothing Then McInstanceSelected = Target
+                    End If
+                Catch ex As Exception
+                    Logger.Warn(ex, "自动选择安装成功的版本失败")
+                End Try
             Case LoadState.Failed
                 MyMsgBox(Loader.Error.GetDisplay(True), Loader.Name & "失败", IsWarn:=True)
             Case LoadState.Canceled

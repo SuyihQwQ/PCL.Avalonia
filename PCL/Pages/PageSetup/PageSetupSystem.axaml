@@ -121,7 +121,7 @@
                               ColumnDefinitions="*,Auto">
                             <local:MyTextBox x:Name="TextDataFolderCustom" HintText="{DynamicResource LangPageSetupSystemDataFolderCustomHint}" />
                             <local:MyButton x:Name="BtnDataFolderPick" Grid.Column="1" Text="{DynamicResource LangModBaseSelectFolder}"
-                                            Margin="8,0,0,0" Width="96" Height="28" Padding="0" VerticalAlignment="Center" HorizontalContentAlignment="Center" />
+                                            Margin="8,0,0,0" Width="96" Height="28" Padding="0" VerticalAlignment="Center" />
                         </Grid>
                         <TextBlock Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemSystemCacheFolder}" Margin="0,0,25,0"
@@ -138,7 +138,7 @@
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementC}" />
                         </local:MyComboBox>
                         <local:MyButton x:Name="BtnNoticeShow" Grid.Column="1" Margin="8,0,0,0" Width="96" Height="28" Padding="0"
-                                        VerticalAlignment="Center" HorizontalAlignment="Right" HorizontalContentAlignment="Center" Text="{DynamicResource LangPageSetupSystemNoticeShow}" />
+                                        VerticalAlignment="Center" HorizontalAlignment="Right" Text="{DynamicResource LangPageSetupSystemNoticeShow}" />
                         </Grid>
                         <Grid Grid.Row="3" Grid.Column="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <local:MyTextBox x:Name="TextSystemCache" local:SettingService.Key="SystemSystemCache"
@@ -150,7 +150,7 @@
                                 </local:MyTextBox.ValidateRules>
                             </local:MyTextBox>
                             <local:MyButton x:Name="BtnSystemCachePick" Grid.Column="1" Text="{DynamicResource LangModBaseSelectFolder}"
-                                            Margin="8,0,0,0" Width="96" Height="28" Padding="0" VerticalAlignment="Center" HorizontalContentAlignment="Center" />
+                                            Margin="8,0,0,0" Width="96" Height="28" Padding="0" VerticalAlignment="Center" />
                         </Grid>
                     </Grid>
                 </StackPanel>

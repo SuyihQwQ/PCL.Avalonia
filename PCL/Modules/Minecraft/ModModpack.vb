@@ -368,8 +368,10 @@ Public Module ModModpack
         End Try
         If Json("dependencies") Is Nothing OrElse Json("dependencies")("minecraft") Is Nothing Then Throw New Exception("Modrinth 整合包未提供 Minecraft 版本信息")
         '获取 Mod API 版本信息
-        'TODO: 改为使用类似 InstallPackMMC 中，一个版本名一个字典的方式来存储它，不要用 Unknown
-        Dim TargetVersion As New McVersion("Unknown")
+        '这里只会构造一个目标版本，不需要像 InstallPackMMC 那样用“版本名 → 版本”的字典；
+        '名称仅作占位，实际名称在安装完成后再确定，因此用常量避免散落的字面量
+        Const PendingVersionName As String = "Unknown"
+        Dim TargetVersion As New McVersion(PendingVersionName)
         For Each Entry As JProperty In If(Json("dependencies"), {})
             Select Case Entry.Name.Lower
                 Case "minecraft"

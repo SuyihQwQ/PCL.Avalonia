@@ -88,7 +88,7 @@ Public Module LocalResourceLoaders
             Loader.Output = ModList
 
             '开始联网加载
-            'TODO: 添加信息获取中提示
+            If ModList.Count > 0 Then Hint("正在获取 Mod 信息……", HintType.Blue)
             LocalResourceOnlineLoader.Start((ModList, Cache, PageInstanceLeft.Instance.Version), IsForceRestart:=True)
 
         Catch ex As Exception
