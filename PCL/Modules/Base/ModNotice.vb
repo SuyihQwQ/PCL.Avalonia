@@ -95,9 +95,8 @@ Public Module ModNotice
         Sub()
             For Each Entry In Items
                 Try
-                    '弹窗标题用公告标题，正文上方加一条分隔线
-                    Dim Body As String = If(String.IsNullOrWhiteSpace(Entry.Content), "", "──────────────" & vbLf & Entry.Content)
-                    MyMsgBox(Body, Entry.Title, "确定")
+                    '弹窗标题用公告标题；消息框本身已带分隔线，正文不要再画一条
+                    MyMsgBox(Entry.Content, Entry.Title, "确定")
                 Catch ex As Exception
                     Logger.Warn(ex, "显示启动器公告弹窗失败")
                 End Try
