@@ -323,7 +323,15 @@ Public Class Settings
     ''' <summary>
     ''' 改变某个设置项的值。
     ''' </summary>
+    ''' <summary>规范化版本路径：去掉结尾分隔符，保证同一个版本只有一个缓存键与一个文件路径。</summary>
+    Private Shared Function NormalizeInstancePath(InstancePath As String) As String
+        If InstancePath Is Nothing Then Return Nothing
+        Dim Trimmed As String = InstancePath.TrimEnd(New Char() {ChrW(92), "/"c})
+        Return If(Trimmed = "" OrElse Trimmed.EndsWith(":") , InstancePath, Trimmed)
+    End Function
+
     Public Shared Sub [Set](Key As String, Value As Object, Optional InstancePath As String = Nothing)
+        InstancePath = NormalizeInstancePath(InstancePath)
         Dim Entry As Setting = Nothing
         If Not Entries.TryGetValue(Key, Entry) Then Throw New KeyNotFoundException("未找到设置项：" & Key)
         Try
@@ -347,6 +355,7 @@ Public Class Settings
     ''' 若该设置项经过了加密，则会抛出异常。
     ''' </summary>
     Public Shared Sub SetSafe(Key As String, Value As Object, Optional InstancePath As String = Nothing)
+        InstancePath = NormalizeInstancePath(InstancePath)
         Dim Entry As Setting = Nothing
         If Not Entries.TryGetValue(Key, Entry) Then Throw New KeyNotFoundException("未找到设置项：" & Key)
         If Entry.Encrypted Then Throw New InvalidOperationException("禁止写入加密设置项：" & Key)
@@ -361,6 +370,7 @@ Public Class Settings
     ''' 获取某个设置项的值。
     ''' </summary>
     Public Shared Function [Get](Key As String, Optional InstancePath As String = Nothing)
+        InstancePath = NormalizeInstancePath(InstancePath)
         Dim Entry As Setting = Nothing
         If Not Entries.TryGetValue(Key, Entry) Then Throw New KeyNotFoundException("未找到设置项：" & Key)
         '对部分设置强制赋值
