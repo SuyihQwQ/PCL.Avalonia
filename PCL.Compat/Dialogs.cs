@@ -21,6 +21,9 @@ public static class Dialogs {
     /// </summary>
     public static TopLevel? Owner { get; set; }
 
+    /// <summary>测试用替身：设置后 SelectFolder 不再真正弹窗。</summary>
+    public static Func<string, bool, string?, List<string>>? SelectFolderOverride { get; set; }
+
     /// <summary>是否有文件选择框正在打开，避免同时弹出多个。</summary>
     private static bool _pickerOpen;
 
@@ -143,6 +146,7 @@ public static class Dialogs {
     /// 弹出 “选择文件夹” 弹窗，返回用户选择的文件夹路径（以分隔符结尾），若取消则返回空数组。
     /// </summary>
     public static List<string> SelectFolder(string title, bool multiselect, string? defaultDirectory = null) {
+        if (SelectFolderOverride is { } stub) return stub(title, multiselect, defaultDirectory);
         var owner = ResolveOwner();
         if (owner is null) {
             Logger.Warn("选择文件夹弹窗失败：当前没有可用窗口。");

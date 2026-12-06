@@ -39,7 +39,6 @@ Namespace Global.PCL
         Friend WithEvents RadioDataModeCustom As PCL.MyRadioBox
         Friend WithEvents PanDataFolderCustom As Avalonia.Controls.Grid
         Friend WithEvents TextDataFolderCustom As PCL.MyTextBox
-        Friend WithEvents BtnDataFolderPick As PCL.MyIconButton
         Friend WithEvents TextSystemCache As PCL.MyTextBox
         Friend WithEvents BtnSystemCacheReset As PCL.MyIconButton
         Friend WithEvents CardNetProxy As PCL.MyCard
@@ -105,8 +104,6 @@ Namespace Global.PCL
             If PanDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：PanDataFolderCustom")
             TextDataFolderCustom = FindControl(Of PCL.MyTextBox)("TextDataFolderCustom")
             If TextDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：TextDataFolderCustom")
-            BtnDataFolderPick = FindControl(Of PCL.MyIconButton)("BtnDataFolderPick")
-            If BtnDataFolderPick Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDataFolderPick")
             TextSystemCache = FindControl(Of PCL.MyTextBox)("TextSystemCache")
             If TextSystemCache Is Nothing Then Throw New InvalidOperationException("找不到控件：TextSystemCache")
             BtnSystemCacheReset = FindControl(Of PCL.MyIconButton)("BtnSystemCacheReset")

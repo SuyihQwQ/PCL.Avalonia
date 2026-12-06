@@ -7,7 +7,21 @@ Public Class PageSetupSystem
         InitControls()
     End Sub
 
+    Private _PickerClicksWired As Boolean
+
     Private Sub PageSetupSystem_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        '输入框做成只读按钮样式：在隧道阶段接管点击，避免被 MyTextBox 内部处理吞掉
+        If Not _PickerClicksWired Then
+            _PickerClicksWired = True
+            TextSystemCache.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent,
+                Sub(sender2, e2)
+                    PickCacheFolder()
+                End Sub, Avalonia.Interactivity.RoutingStrategies.Tunnel, True)
+            TextDataFolderCustom.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent,
+                Sub(sender2, e2)
+                    PickCustomDataFolder()
+                End Sub, Avalonia.Interactivity.RoutingStrategies.Tunnel, True)
+        End If
         '重复加载部分
         PanBack.ScrollToHome()
 
@@ -170,7 +184,7 @@ Public Class PageSetupSystem
     End Sub
 
     ''' <summary>选择自定义数据目录，用户取消时回退到之前的模式。</summary>
-    Private Sub PickCustomDataFolder()
+    Friend Sub PickCustomDataFolder()
         Try
             Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextDataFolderCustom.Text), PathData, TextDataFolderCustom.Text.Trim())
             Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, StartFolder).FirstOrDefault
@@ -179,6 +193,12 @@ Public Class PageSetupSystem
                 Return
             End If
             TextDataFolderCustom.Text = Selected
+            '确保当前处于自定义模式后再提交，避免写入成其它模式
+            If Not RadioDataModeCustom.Checked Then
+                AniControlEnabled += 1
+                RadioDataModeCustom.SetChecked(True, False)
+                AniControlEnabled -= 1
+            End If
             CommitDataFolderMode()
         Catch ex As Exception
             Logger.Warn(ex, "选择数据目录失败")
@@ -312,18 +332,6 @@ Public Class PageSetupSystem
         End Try
     End Sub
 
-    Private Sub BtnDataFolderPick_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnDataFolderPick.Click
-        Try
-            Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextDataFolderCustom.Text), PathData, TextDataFolderCustom.Text.Trim())
-            Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, StartFolder).FirstOrDefault
-            If String.IsNullOrWhiteSpace(Selected) Then Return
-            TextDataFolderCustom.Text = Selected
-            RadioDataModeCustom.SetChecked(True, True)
-            CommitDataFolderMode()
-        Catch ex As Exception
-            Logger.Warn(ex, "选择数据目录失败")
-        End Try
-    End Sub
 
     ''' <summary>选择“不更新”时需要二次确认，取消则回到手动更新。</summary>
     Private UpdatingUpdateMode As Boolean
@@ -361,7 +369,7 @@ Public Class PageSetupSystem
         End Try
     End Function
 
-    Private Sub BtnNoticeShow_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnNoticeShow.Click
+    Private Sub BtnNoticeShow_Click(sender As Object, e As EventArgs) Handles BtnNoticeShow.Click
         Try
             ModNotice.ShowNoticeDialog(Force:=True)
         Catch ex As Exception
@@ -370,7 +378,8 @@ Public Class PageSetupSystem
     End Sub
 
     ''' <summary>点击缓存文件夹输入框：打开文件夹选择器。</summary>
-    Private Sub TextSystemCache_PointerPressed(sender As Object, e As PointerPressedEventArgs) Handles TextSystemCache.PointerPressed
+    ''' <summary>选择缓存文件夹并把结果写入输入框。</summary>
+    Friend Sub PickCacheFolder()
         Try
             Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextSystemCache.Text), PathTemp, TextSystemCache.Text.Trim())
             Dim Selected As String = Dialogs.SelectFolder("选择缓存文件夹", False, StartFolder).FirstOrDefault
@@ -382,7 +391,11 @@ Public Class PageSetupSystem
     End Sub
 
     ''' <summary>重置缓存文件夹为默认位置。</summary>
-    Private Sub BtnSystemCacheReset_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemCacheReset.Click
+    Private Sub BtnSystemCacheReset_Click(sender As Object, e As EventArgs) Handles BtnSystemCacheReset.Click
+        ResetCacheFolder()
+    End Sub
+
+    Friend Sub ResetCacheFolder()
         Try
             TextSystemCache.Text = ""
             Hint("缓存文件夹已恢复为默认位置。", HintType.Blue)
@@ -392,12 +405,12 @@ Public Class PageSetupSystem
     End Sub
 
     ''' <summary>点击自定义数据目录输入框：打开文件夹选择器。</summary>
-    Private Sub TextDataFolderCustom_PointerPressed(sender As Object, e As PointerPressedEventArgs) Handles TextDataFolderCustom.PointerPressed
-        PickCustomDataFolder()
+    ''' <summary>手动检查启动器更新。</summary>
+    Private Sub BtnUpdateCheck_Click(sender As Object, e As EventArgs) Handles BtnUpdateCheck.Click
+        CheckForUpdate()
     End Sub
 
-    ''' <summary>手动检查启动器更新。</summary>
-    Private Sub BtnUpdateCheck_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnUpdateCheck.Click
+    Friend Sub CheckForUpdate()
         Try
             Hint("正在检查启动器更新……", HintType.Blue)
             RunInThread(

@@ -27,6 +27,9 @@ Public Module ModLauncherUpdate
         Public Property AssetUrl As String
     End Class
 
+    ''' <summary>测试用替身：设置后不再访问网络。</summary>
+    Public Property CheckOverride As Func(Of UpdateInfo) = Nothing
+
     Private ReadOnly Property Mode As Integer
         Get
             Try
@@ -49,6 +52,7 @@ Public Module ModLauncherUpdate
 
     ''' <summary>查询 GitHub 上是否有比当前更新的版本；没有则返回 Nothing。</summary>
     Public Function Check() As UpdateInfo
+        If CheckOverride IsNot Nothing Then Return CheckOverride.Invoke()
         Try
             Dim Raw As String = NetRequestByLoader(
                 $"https://api.github.com/repos/{Repo}/releases?per_page=20", 20000, IsJson:=True, SimulateBrowserHeaders:=True)

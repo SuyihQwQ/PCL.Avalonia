@@ -96,7 +96,7 @@ public class SetupPageTests {
             Assert.NotNull(page.TextSystemCache);
             Assert.NotNull(page.BtnSystemCacheReset);
             Assert.NotNull(page.RadioDataModeSystem);
-            Assert.NotNull(page.BtnDataFolderPick);
+            Assert.NotNull(page.BtnSystemCacheReset);
 
             Assert.Equal("ToolDownloadThread", global::PCL.SettingService.GetKey(page.SliderDownloadThread));
             Assert.Equal("ToolDownloadSpeed", global::PCL.SettingService.GetKey(page.SliderDownloadSpeed));
