@@ -38,8 +38,8 @@ Namespace Global.PCL
         Friend WithEvents RadioDataModePortable As PCL.MyRadioBox
         Friend WithEvents RadioDataModeCustom As PCL.MyRadioBox
         Friend WithEvents PanDataFolderCustom As Avalonia.Controls.Grid
-        Friend WithEvents TextDataFolderCustom As PCL.MyTextBox
-        Friend WithEvents TextSystemCache As PCL.MyTextBox
+        Friend WithEvents TextDataFolderCustom As PCL.MyPathBar
+        Friend WithEvents TextSystemCache As PCL.MyPathBar
         Friend WithEvents BtnSystemCacheReset As PCL.MyIconButton
         Friend WithEvents CardNetProxy As PCL.MyCard
         Friend WithEvents PanNetProxy As Avalonia.Controls.StackPanel
@@ -102,9 +102,9 @@ Namespace Global.PCL
             If RadioDataModeCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModeCustom")
             PanDataFolderCustom = FindControl(Of Avalonia.Controls.Grid)("PanDataFolderCustom")
             If PanDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：PanDataFolderCustom")
-            TextDataFolderCustom = FindControl(Of PCL.MyTextBox)("TextDataFolderCustom")
+            TextDataFolderCustom = FindControl(Of PCL.MyPathBar)("TextDataFolderCustom")
             If TextDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：TextDataFolderCustom")
-            TextSystemCache = FindControl(Of PCL.MyTextBox)("TextSystemCache")
+            TextSystemCache = FindControl(Of PCL.MyPathBar)("TextSystemCache")
             If TextSystemCache Is Nothing Then Throw New InvalidOperationException("找不到控件：TextSystemCache")
             BtnSystemCacheReset = FindControl(Of PCL.MyIconButton)("BtnSystemCacheReset")
             If BtnSystemCacheReset Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSystemCacheReset")

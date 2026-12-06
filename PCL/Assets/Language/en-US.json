@@ -2121,7 +2121,7 @@
   "LangUpdateDisableContent": "If you disable updates you will miss new features and bug fixes, which may cause serious security issues.\nUnless you are building a modpack, we do not recommend this.\n\nDisable updates?",
   "LangUpdateConfirm": "OK",
   "LangUpdateCancel": "Cancel",
-  "LangPageSetupSystemSystemCacheFolderDefault": "Default (system temp folder)",
+  "LangPageSetupSystemSystemCacheFolderDefault": "Default",
   "LangUpdateBtnAck": "Got it",
   "LangUpdateReadOnlyHint": "The launcher folder is not writable, so automatic update is unavailable. Please update via your package manager or build it yourself.",
   "LangPageSetupSystemUpdateCheck": "Check for updates"

@@ -1,0 +1,29 @@
+<Grid xmlns="https://github.com/avaloniaui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      x:Class="PCL.MyPathBar"
+      Cursor="Hand"
+      Background="Transparent">
+    <!-- 只读路径条：外观与输入框一致，但没有输入能力，点击等同于按钮 -->
+    <Border x:Name="PanBorder"
+            MinHeight="28"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource ColorBrushBg0}"
+            Background="{DynamicResource ColorBrushHalfWhite}"
+            CornerRadius="3"
+            Padding="7,0">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="LabText"
+                       VerticalAlignment="Center"
+                       FontSize="13"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource ColorBrush1}" />
+            <TextBlock x:Name="LabHint"
+                       Grid.Column="0"
+                       VerticalAlignment="Center"
+                       FontSize="13"
+                       Opacity="0.6"
+                       IsHitTestVisible="False"
+                       Foreground="{DynamicResource ColorBrushGray4}" />
+        </Grid>
+    </Border>
+</Grid>

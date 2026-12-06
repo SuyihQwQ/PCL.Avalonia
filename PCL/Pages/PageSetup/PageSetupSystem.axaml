@@ -105,7 +105,7 @@
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="{DynamicResource LangPageSetupSystemSystem}">
                 <StackPanel Margin="25,40,25,20" x:Name="PanLauncherSettings" Grid.IsSharedSizeScope="True">
-                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="28,8,28,8,28,6,Auto,12,28">
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="28,8,28,8,28,6,Auto,28">
                         <!-- 启动器更新 -->
                         <TextBlock Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemUpdateTitle}" Margin="0,0,25,0" />
@@ -157,9 +157,9 @@
                             <local:MyRadioBox x:Name="RadioDataModeCustom" Text="{DynamicResource LangPageSetupSystemDataFolderCustom}"
                                               ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderCustomToolTip}" />
                         </StackPanel>
-                        <Grid x:Name="PanDataFolderCustom" Grid.Row="6" Grid.ColumnSpan="3" IsVisible="False" Margin="0,6,0,0"
+                        <Grid x:Name="PanDataFolderCustom" Grid.Row="6" Grid.ColumnSpan="3" IsVisible="False" Margin="0,6,0,12"
                               ColumnDefinitions="*,Auto">
-                            <local:MyTextBox x:Name="TextDataFolderCustom" IsReadOnly="True" Cursor="Hand"
+                            <local:MyPathBar x:Name="TextDataFolderCustom" VerticalAlignment="Center"
                                              HintText="{DynamicResource LangPageSetupSystemDataFolderCustomHint}" />
                         </Grid>
                         <!-- 缓存文件夹 -->
@@ -167,7 +167,7 @@
                                    Text="{DynamicResource LangPageSetupSystemSystemCacheFolder}" Margin="0,0,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}" />
                         <Grid Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
-                            <local:MyTextBox x:Name="TextSystemCache" Grid.Column="0" IsReadOnly="True" Cursor="Hand"
+                            <local:MyPathBar x:Name="TextSystemCache" Grid.Column="0" VerticalAlignment="Center"
                                              local:SettingService.Key="SystemSystemCache"
                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}"
                                              HintText="{DynamicResource LangPageSetupSystemSystemCacheFolderDefault}" />

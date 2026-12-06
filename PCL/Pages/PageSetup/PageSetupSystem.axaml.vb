@@ -7,22 +7,10 @@ Public Class PageSetupSystem
         InitControls()
     End Sub
 
-    Private _PickerClicksWired As Boolean
     Private _SuppressModeCheck As Boolean
 
     Private Sub PageSetupSystem_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         '输入框做成只读按钮样式：在隧道阶段接管点击，避免被 MyTextBox 内部处理吞掉
-        If Not _PickerClicksWired Then
-            _PickerClicksWired = True
-            TextSystemCache.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent,
-                Sub(sender2, e2)
-                    PickCacheFolder()
-                End Sub, Avalonia.Interactivity.RoutingStrategies.Tunnel, True)
-            TextDataFolderCustom.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent,
-                Sub(sender2, e2)
-                    PickCustomDataFolder()
-                End Sub, Avalonia.Interactivity.RoutingStrategies.Tunnel, True)
-        End If
         '重复加载部分
         PanBack.ScrollToHome()
 
@@ -211,11 +199,6 @@ Public Class PageSetupSystem
         End Try
     End Sub
 
-    ''' <summary>自定义路径输入框失焦时提交。</summary>
-    Private Sub TextDataFolderCustom_LostFocus(sender As Object, e As RoutedEventArgs) Handles TextDataFolderCustom.LostFocus
-        If AniControlEnabled <> 0 OrElse Not RadioDataModeCustom.Checked Then Return
-        CommitDataFolderMode()
-    End Sub
 
     ''' <summary>
     ''' 提交数据目录切换。目标目录已有配置时直接写入；没有时询问迁移 / 新建 / 取消。
@@ -382,6 +365,16 @@ Public Class PageSetupSystem
         Catch ex As Exception
             Logger.Warn(ex, "显示公告失败")
         End Try
+    End Sub
+
+    ''' <summary>点击缓存路径条：打开文件夹选择器。</summary>
+    Private Sub TextSystemCache_Click(sender As Object, e As EventArgs) Handles TextSystemCache.Click
+        PickCacheFolder()
+    End Sub
+
+    ''' <summary>点击自定义数据目录路径条：打开文件夹选择器。</summary>
+    Private Sub TextDataFolderCustom_Click(sender As Object, e As EventArgs) Handles TextDataFolderCustom.Click
+        PickCustomDataFolder()
     End Sub
 
     ''' <summary>点击缓存文件夹输入框：打开文件夹选择器。</summary>

@@ -79,9 +79,9 @@ public class LauncherUpdateSettingsTests {
     public void Cache_textbox_is_readonly_and_clickable() {
         var page = NewPage(out var window);
         try {
-            Assert.True(page.TextSystemCache.IsReadOnly, "缓存文件夹输入框应为只读");
-            Assert.True(page.TextDataFolderCustom.IsReadOnly, "自定义数据目录输入框应为只读");
-            Assert.NotNull(page.TextSystemCache.Cursor);
+            // 只读路径条：没有输入能力，而是按钮式的点击区域
+            Assert.IsType<global::PCL.MyPathBar>(page.TextSystemCache);
+            Assert.IsType<global::PCL.MyPathBar>(page.TextDataFolderCustom);
         } finally {
             window.Close();
         }

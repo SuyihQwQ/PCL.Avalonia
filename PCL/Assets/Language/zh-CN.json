@@ -2121,7 +2121,7 @@
   "LangUpdateDisableContent": "如果您关闭更新，您将无法体验启动器的最新功能，并且可能会错过一些漏洞修补，这可能会导致严重的安全问题。\n除非您在制作整合包，否则我们不推荐您这样做。\n\n确定关闭更新吗？",
   "LangUpdateConfirm": "确定",
   "LangUpdateCancel": "取消",
-  "LangPageSetupSystemSystemCacheFolderDefault": "默认（跟随系统临时目录）",
+  "LangPageSetupSystemSystemCacheFolderDefault": "默认",
   "LangUpdateBtnAck": "我知道了",
   "LangUpdateReadOnlyHint": "启动器所在目录不可写，无法自动更新。请通过包管理器或自行编译更新。",
   "LangPageSetupSystemUpdateCheck": "检查更新"
