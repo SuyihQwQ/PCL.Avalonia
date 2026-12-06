@@ -386,9 +386,10 @@ Public Class PageInstanceSetup
         If AniControlEnabled <> 0 Then Return
         If ComboServerLogin.SelectedIndex < 0 Then Return
         UpdateServerLoginUI()
-        '检查输入是否有效，有效才触发设置改变（Yggdrasil Connect 不阻塞，地址可以稍后再填）
+        '检查输入是否有效，有效才触发设置改变；三种第三方登录的填写逻辑保持一致
         If ComboServerLogin.SelectedIndex = 3 AndAlso Not TextServerNide.IsValidated Then Return
         If ComboServerLogin.SelectedIndex = 4 AndAlso Not TextServerAuthServer.IsValidated Then Return
+        If ComboServerLogin.SelectedIndex = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
         '检查结果是否发生改变
         If ComboServerLoginLast = ComboServerLogin.SelectedIndex Then Return
         ComboServerLoginLast = ComboServerLogin.SelectedIndex
