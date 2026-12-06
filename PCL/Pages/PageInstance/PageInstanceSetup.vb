@@ -62,6 +62,29 @@ Public Class PageInstanceSetup
 
     End Sub
     ''' <summary>记录用户点过登录方式下拉框，只有这种改动才被认为是用户选择。</summary>
+    ''' <summary>离开页面时兜底保存登录方式，确保“设置完退出就生效”。</summary>
+    Private Sub PageInstanceSetup_Unloaded(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        SaveLoginTypeOnLeave()
+    End Sub
+
+    Private Sub SaveLoginTypeOnLeave()
+        Try
+            Dim TargetInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
+            If TargetInstance Is Nothing Then Return
+            If ComboServerLogin.SelectedIndex < 0 Then Return
+            Dim NewType As Integer = ComboServerLogin.SelectedIndex
+            '与选择时的校验保持一致
+            If NewType = 3 AndAlso Not TextServerNide.IsValidated Then Return
+            If NewType = 4 AndAlso Not TextServerAuthServer.IsValidated Then Return
+            If NewType = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
+            If Settings.Get(Of Integer)("VersionServerLogin", Instance:=TargetInstance) = NewType Then Return
+            Logger.Info($"离开页面时保存登录方式：{NewType}（版本 {TargetInstance.Name}）")
+            Settings.Set("VersionServerLogin", NewType, Instance:=TargetInstance)
+        Catch ex As Exception
+            Logger.Warn(ex, "离开页面时保存登录方式失败")
+        End Try
+    End Sub
+
     Public Sub Reload()
         Try
 

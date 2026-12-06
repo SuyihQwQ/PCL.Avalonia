@@ -453,6 +453,15 @@ Public Class PageLaunchLeft
             Not String.IsNullOrWhiteSpace(McInstanceSelected.PathVersion)
         If InstanceReady AndAlso Not IgnoreInstanceLoginType Then
             LoginPageType = Settings.Get(Of Integer)("VersionServerLogin", Instance:=McInstanceSelected)
+            '兜底：读到 0 时再看一眼版本设置页用的那个实例，避免两个实例对象路径写法不同导致漏读
+            If LoginPageType = 0 AndAlso PageInstanceLeft.Instance IsNot Nothing AndAlso
+               Not String.Equals(PageInstanceLeft.Instance.PathVersion, McInstanceSelected.PathVersion, StringComparison.Ordinal) Then
+                Dim Other As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance)
+                If Other > 0 Then
+                    Logger.Info($"登录方式从版本设置实例补充读取：{Other}")
+                    LoginPageType = Other
+                End If
+            End If
             '缓存当前版本的页面种类，下一次打开 McInstanceSelected 为空时才能加载出正确的页面
             Settings.Set("LoginPageType", LoginPageType)
         Else
@@ -466,7 +475,7 @@ Public Class PageLaunchLeft
                 End Select
             End If
         End If
-        Logger.Trace($"登录页面：种类 {LoginPageType}（选中版本：{If(McInstanceSelected Is Nothing, "无", McInstanceSelected.Name)}）")
+        Logger.Trace($"登录页面：种类 {LoginPageType}（选中版本：{If(McInstanceSelected Is Nothing, "无", McInstanceSelected.Name)}，路径：{If(McInstanceSelected?.PathVersion, "无")}）")
         Select Case LoginPageType
             Case 0 '正版或离线
 UnknownType:
