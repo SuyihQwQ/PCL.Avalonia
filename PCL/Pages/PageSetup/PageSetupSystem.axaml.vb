@@ -8,6 +8,7 @@ Public Class PageSetupSystem
     End Sub
 
     Private _PickerClicksWired As Boolean
+    Private _SuppressModeCheck As Boolean
 
     Private Sub PageSetupSystem_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         '输入框做成只读按钮样式：在隧道阶段接管点击，避免被 MyTextBox 内部处理吞掉
@@ -151,6 +152,7 @@ Public Class PageSetupSystem
             Dim SingleAvailable As Boolean = ModDataPath.IsWritable(ModDataPath.ExeBasePath)
             RadioDataModePortable.IsEnabled = SingleAvailable
             RadioDataModePortable.Opacity = If(SingleAvailable, 1, 0.45)
+            _SuppressModeCheck = True
             AniControlEnabled += 1
             Select Case Entry.Mode
                 Case DataMode.SingleInstance
@@ -167,16 +169,18 @@ Public Class PageSetupSystem
             TextDataFolderCustom.Text = If(Entry.Mode = DataMode.Custom, If(Entry.CustomPath, ""), ModDataPath.PortableDataPath)
             PanDataFolderCustom.IsVisible = Entry.Mode = DataMode.Custom
             AniControlEnabled -= 1
+            _SuppressModeCheck = False
         Catch ex As Exception
             Logger.Warn(ex, "刷新数据目录设置失败")
         End Try
     End Sub
 
     Private Sub RadioDataMode_Check(sender As Object, e As RouteEventArgs) Handles RadioDataModeSystem.Check, RadioDataModePortable.Check, RadioDataModeCustom.Check
-        If AniControlEnabled <> 0 Then Return
+        If _SuppressModeCheck OrElse AniControlEnabled <> 0 Then Return
         PanDataFolderCustom.IsVisible = RadioDataModeCustom.Checked
         If RadioDataModeCustom.Checked Then
-            '选中自定义后立刻弹出文件夹选择，取消则回到原来的模式
+            '只有用户手动点选“自定义”时才弹选择器，程序化回退不能再触发一次
+            If e IsNot Nothing AndAlso Not e.RaiseByMouse Then Return
             PickCustomDataFolder()
             Return
         End If
@@ -195,9 +199,11 @@ Public Class PageSetupSystem
             TextDataFolderCustom.Text = Selected
             '确保当前处于自定义模式后再提交，避免写入成其它模式
             If Not RadioDataModeCustom.Checked Then
+                _SuppressModeCheck = True
                 AniControlEnabled += 1
                 RadioDataModeCustom.SetChecked(True, False)
                 AniControlEnabled -= 1
+                _SuppressModeCheck = False
             End If
             CommitDataFolderMode()
         Catch ex As Exception
@@ -275,6 +281,7 @@ Public Class PageSetupSystem
 
     ''' <summary>取消时恢复成进入页面前的选择，保证用户总能改回去。</summary>
     Private Sub RestoreDataModeSelection()
+        _SuppressModeCheck = True
         AniControlEnabled += 1
         Try
             Select Case _DataModeBeforeEdit
@@ -289,6 +296,7 @@ Public Class PageSetupSystem
             PanDataFolderCustom.IsVisible = _DataModeBeforeEdit = DataMode.Custom
         Finally
             AniControlEnabled -= 1
+            _SuppressModeCheck = False
         End Try
     End Sub
 
