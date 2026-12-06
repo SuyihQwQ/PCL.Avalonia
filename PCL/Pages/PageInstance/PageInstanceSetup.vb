@@ -75,6 +75,8 @@ Public Class PageInstanceSetup
 
     Private Sub SaveLoginTypeOnLeave()
         Try
+            '没有用户操作就不回写：页面刚打开时可能还没读到真实值，贸然保存会把配置覆盖成默认值
+            If Not LoginTypeUserChanged Then Return
             Dim TargetInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
             If TargetInstance Is Nothing Then Return
             If ComboServerLogin.SelectedIndex < 0 Then Return
@@ -100,10 +102,17 @@ Public Class PageInstanceSetup
             UpdateJavaList()
 
             '服务器（与原版一致：先设索引，再把当前索引记为“上次的值”）
-            Dim LoginStored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance)
-            ComboServerLogin.SelectedIndex = LoginStored
-            ComboServerLoginLast = ComboServerLogin.SelectedIndex
-            UpdateServerLoginUI()
+            Dim CurrentInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
+            If CurrentInstance IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(CurrentInstance.PathVersion) Then
+                LoginTypeUserChanged = False
+                Dim LoginStored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=CurrentInstance)
+                ComboServerLogin.SelectedIndex = LoginStored
+                ComboServerLoginLast = ComboServerLogin.SelectedIndex
+                UpdateServerLoginUI()
+            Else
+                '版本还没就绪时读不到版本独立设置，不能让默认值顶掉界面上的当前值
+                Logger.Info("版本未就绪，跳过登录方式的读取")
+            End If
 
             '高级设置
             If Settings.Get(Of Integer)("VersionAdvanceAssets", Instance:=PageInstanceLeft.Instance) = 2 Then
@@ -413,6 +422,8 @@ Public Class PageInstanceSetup
     Private ComboServerLoginLast As Integer
     ''' <summary>动画期间被跳过的登录方式改动，等动画结束后补写。</summary>
     Private PendingServerLoginType As Integer = -1
+    ''' <summary>用户是否真的改过登录方式；没改过就绝不回写，避免把误读的默认值写进配置。</summary>
+    Private LoginTypeUserChanged As Boolean
     Private PendingServerLoginTimer As Avalonia.Threading.DispatcherTimer
     '与原版一致：选择变化与输入框校验通过时都走这里；Yggdrasil Connect 允许先选类型再填地址
     Private Sub ComboServerLogin_Changed(sender As Object, e As EventArgs) Handles ComboServerLogin.SelectionChanged, TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
@@ -432,6 +443,7 @@ Public Class PageInstanceSetup
         If ComboServerLogin.SelectedIndex = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
         '检查结果是否发生改变：下拉框看“上次选中的值”，输入框则直接和已保存的值比较。
         '否则先选类型（当时地址还没填、被上面的校验挡住）再填地址时，会因为 Last 已等于当前索引而漏存。
+        LoginTypeUserChanged = True
         Dim FromCombo As Boolean = TypeOf sender Is MyComboBox
         If FromCombo Then
             If ComboServerLoginLast = ComboServerLogin.SelectedIndex Then Return
@@ -502,6 +514,7 @@ Public Class PageInstanceSetup
                     If NewType = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
                     Dim Stored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=TargetInstance)
                     If Stored = NewType Then Return
+                    LoginTypeUserChanged = True
                     Logger.Info($"下拉关闭后保存登录方式：{NewType}（原 {Stored}，版本 {TargetInstance.Name}）")
                     ComboServerLoginLast = NewType
                     PersistLoginType(NewType, TargetInstance)
