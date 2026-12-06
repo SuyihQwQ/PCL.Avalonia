@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Threading;
 using Avalonia.Input;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
@@ -54,7 +55,7 @@ public static class Dialogs {
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         var filters = filter?.ToList();
         using (new PickerScope())
-        using (ShowModalOverlay(owner)) {
+        using (ShowModalOverlay(owner, 350)) {
             string? result = null;
             var portalAnswered = false;
             try {
@@ -106,7 +107,7 @@ public static class Dialogs {
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         var types = BuildFileTypes(filter);
         using (new PickerScope())
-        using (ShowModalOverlay(owner)) {
+        using (ShowModalOverlay(owner, 350)) {
             try {
                 var files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), 120_000);
                 if (files.Count == 0) {
@@ -154,7 +155,7 @@ public static class Dialogs {
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         // 整个选择过程都持有遮罩与单实例锁，避免窗口可点、或弹出两个选择框
         using (new PickerScope())
-        using (ShowModalOverlay(owner)) {
+        using (ShowModalOverlay(owner, 350)) {
             // 1) 系统文件选择门户（xdg-desktop-portal / GTK）
             try {
                 var folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), 120_000);
@@ -295,13 +296,23 @@ public static class Dialogs {
     private static EventHandler<PointerReleasedEventArgs>? _swallowRelease;
     private static EventHandler<PointerWheelEventArgs>? _swallowWheel;
 
-    private static IDisposable ShowModalOverlay(TopLevel? owner) {
+    private static IDisposable ShowModalOverlay(TopLevel? owner, int delayMs = 0) {
         var layer = OverlayLayer.GetOverlayLayer(owner);
         if (layer is null) return new NoopScope();
+        if (delayMs > 0) {
+            // 等选择器窗口真正出现后再遮挡，避免抢在弹窗之前把点击吞掉
+            var scope = new DeferredOverlayScope();
+            scope.Timer = new DispatcherTimer(TimeSpan.FromMilliseconds(delayMs), DispatcherPriority.Normal, (_, _) => {
+                scope.Timer!.Stop();
+                scope.Inner = ShowModalOverlay(owner);
+            });
+            scope.Timer.Start();
+            return scope;
+        }
         if (_overlayDepth++ == 0) {
             _overlayOwner = owner;
             _swallowPress = (_, e) => { Beep(); e.Handled = true; };
-            _swallowRelease = (_, e) => { Beep(); e.Handled = true; };
+            _swallowRelease = (_, e) => { e.Handled = true; };
             _swallowWheel = (_, e) => { e.Handled = true; };
             owner.AddHandler(InputElement.PointerPressedEvent, _swallowPress, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
             owner.AddHandler(InputElement.PointerReleasedEvent, _swallowRelease, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
@@ -315,7 +326,6 @@ public static class Dialogs {
                 e.Handled = true;
             }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
             _overlay.AddHandler(InputElement.PointerReleasedEvent, (_, e) => {
-                Beep();
                 e.Handled = true;
             }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
             layer.Children.Add(_overlay);
@@ -340,6 +350,15 @@ public static class Dialogs {
                 _swallowRelease = null;
                 _swallowWheel = null;
             }
+        }
+    }
+
+    private sealed class DeferredOverlayScope : IDisposable {
+        public DispatcherTimer? Timer;
+        public IDisposable? Inner;
+        public void Dispose() {
+            Timer?.Stop();
+            Inner?.Dispose();
         }
     }
 

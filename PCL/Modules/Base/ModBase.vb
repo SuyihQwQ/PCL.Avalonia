@@ -45,7 +45,7 @@ Public Module ModBase
     ''' 程序的缓存文件夹路径，以 \ 结尾。
     ''' </summary>
     Public PathTemp As String = PathUtils.AddSlashSuffix(If(Settings.Get(Of String)("SystemSystemCache").Trim() = "",
-                                                              Path.Combine(Path.GetTempPath(), "PCL"),
+                                                              Path.Combine(Path.GetTempPath(), "PCL.Avalonia"),
                                                               Settings.Get(Of String)("SystemSystemCache")))
     ''' <summary>
     ''' 程序数据文件夹路径，以 \ 结尾。
@@ -1141,7 +1141,7 @@ Public Module ModBase
         Catch
         End Try
         '使用备用路径
-        ResultFolder = PathUtils.AddSlashSuffix(Path.Combine(Path.GetTempPath(), "PCL-TaskTemp", $"{GetUuid()}-{RandomInteger(0, 1000000)}"))
+        ResultFolder = PathUtils.AddSlashSuffix(Path.Combine(Path.GetTempPath(), "PCL.Avalonia-TaskTemp", $"{GetUuid()}-{RandomInteger(0, 1000000)}"))
         DirectoryUtils.Create(ResultFolder)
         CheckPermission(ResultFolder)
         Return ResultFolder
