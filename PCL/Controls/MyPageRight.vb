@@ -386,6 +386,11 @@ Public Class MyPageRight
                 If Item.RenderTransform Is Nothing OrElse TypeOf Item.RenderTransform Is TranslateTransform Then Item.RenderTransform = Nothing
             Next
             For Each Item As Control In GetAllAnimControls(Element)
+                '底部悬浮按钮由 Show 控制展开，不能按普通控件做透明度/位移动画（否则会停在缩放 0 上不可见）
+                If TypeOf Item Is MyExtraTextButton Then
+                    CType(Item, MyExtraTextButton).Show = True
+                    Continue For
+                End If
                 Item.Opacity = 0
                 Item.RenderTransform = New TranslateTransform(0, -16)
                 AniList.Add(AaOpacity(Item, 1, 100, Delay, New AniEaseOutFluent(AniEasePower.Weak)))
@@ -427,6 +432,10 @@ Public Class MyPageRight
         For Each Element In RealElements
             For Each Item As Control In GetAllAnimControls(Element)
                 Item.IsHitTestVisible = False
+                If TypeOf Item Is MyExtraTextButton Then
+                    CType(Item, MyExtraTextButton).Show = False
+                    Continue For
+                End If
                 AniList.Add(AaOpacity(Item, -1, 70, Delay))
                 AniList.Add(AaTranslateY(Item, -6, 70, Delay))
                 Delay += 15
