@@ -155,27 +155,46 @@ Public Module ModYggdrasilConnect
         Return CStr(Converter.Result)
     End Function
 
-    ''' <summary>多角色时用弹窗让用户选择，返回角色 UUID。</summary>
+    ''' <summary>
+    ''' 选择角色：优先沿用上次缓存的角色，否则按原版 Authlib-Injector 的做法弹出角色列表单选。
+    ''' 返回选中角色的 UUID；用户取消时返回 Nothing。
+    ''' </summary>
     Public Function SelectProfileDialog(Profiles As List(Of Tuple(Of String, String))) As String
         Try
             If Profiles Is Nothing OrElse Profiles.Count = 0 Then Return Nothing
             If Profiles.Count = 1 Then Return Profiles(0).Item1
-            Dim Names As New List(Of String)
-            For i = 0 To Math.Min(2, Profiles.Count - 1)
-                Names.Add(Profiles(i).Item2)
-            Next
-            '弹窗最多支持三个按钮，角色更多时用前两个并要求用户到网页端整理
-            Dim Choice As Integer
-            If Names.Count = 2 Then
-                Choice = MyMsgBox($"该账号有 {Profiles.Count} 个角色，请选择本次登录使用的角色。", "选择角色", Names(0), Names(1))
-            Else
-                Choice = MyMsgBox($"该账号有 {Profiles.Count} 个角色，请选择本次登录使用的角色。", "选择角色", Names(0), Names(1), Names(2))
+            '优先沿用缓存里的角色，避免每次登录都打断玩家
+            Dim CacheId As String = Settings.Get(Of String)("CacheYggdrasilConnectUuid")
+            If Not String.IsNullOrWhiteSpace(CacheId) Then
+                For Each Profile In Profiles
+                    If String.Equals(Profile.Item1, CacheId, StringComparison.OrdinalIgnoreCase) Then
+                        Logger.Info($"根据缓存选择的 Yggdrasil Connect 角色：{Profile.Item2}")
+                        Return Profile.Item1
+                    End If
+                Next
             End If
-            If Choice < 1 Then Return Nothing
-            Return Profiles(Choice - 1).Item1
+            '让玩家在弹窗里单选
+            Dim SelectedId As String = Nothing
+            RunInUiWait(
+            Sub()
+                Dim Selections As New List(Of IMyRadio)
+                For Each Profile In Profiles
+                    Selections.Add(New MyRadioBox With {.Text = Profile.Item2})
+                Next
+                Dim Index As Integer? = MyMsgBoxSelect(Selections, "选择使用的角色")
+                If Index.HasValue AndAlso Index.Value >= 0 AndAlso Index.Value < Profiles.Count Then
+                    SelectedId = Profiles(Index.Value).Item1
+                End If
+            End Sub)
+            If SelectedId Is Nothing Then
+                Logger.Info("玩家取消了 Yggdrasil Connect 角色选择")
+            Else
+                Logger.Info($"玩家选择的 Yggdrasil Connect 角色：{SelectedId}")
+            End If
+            Return SelectedId
         Catch ex As Exception
             Logger.Warn(ex, "选择 Yggdrasil Connect 角色失败")
-            Return Profiles(0).Item1
+            Return Nothing
         End Try
     End Function
 
@@ -187,10 +206,9 @@ Public Module ModYggdrasilConnect
         Dim Selected As Tuple(Of String, String) = Profiles(0)
         If Profiles.Count > 1 AndAlso SelectProfile IsNot Nothing Then
             Dim Chosen As String = SelectProfile.Invoke(Profiles)
-            If Not String.IsNullOrWhiteSpace(Chosen) Then
-                Selected = Profiles.FirstOrDefault(Function(p) p.Item1 = Chosen OrElse p.Item2 = Chosen)
-                If Selected Is Nothing Then Selected = Profiles(0)
-            End If
+            If String.IsNullOrWhiteSpace(Chosen) Then Throw New OperationCanceledException("已取消选择角色。")
+            Dim Picked As Tuple(Of String, String) = Profiles.FirstOrDefault(Function(p) p.Item1 = Chosen OrElse p.Item2 = Chosen)
+            If Picked IsNot Nothing Then Selected = Picked
         End If
         Dim Session As ConnectSession = ExchangeMinecraftToken(ApiRoot, Bearer, Selected.Item1)
         SaveSession(Session)
