@@ -357,7 +357,25 @@ Public Class PageSetupSystem
             Return
         End If
         If Settings.Get(Of Integer)("LauncherUpdateMode") <> ModLauncherUpdate.UpdateModes.None Then Return
-        If ModLauncherUpdate.ConfirmDisable() Then Return
+        '先立刻收起下拉弹层，等它真正关掉再弹确认框
+        ComboUpdateMode.CloseDropDownNow()
+        Dim Confirmed As Boolean = False
+        Dispatcher.UIThread.Post(Sub()
+                                     Try
+                                         Confirmed = ModLauncherUpdate.ConfirmDisable()
+                                     Catch ex As Exception
+                                         Logger.Warn(ex, "确认关闭更新失败")
+                                     End Try
+                                     If Confirmed Then Return
+                                     UpdatingUpdateMode = True
+                                     Try
+                                         Settings.Set("LauncherUpdateMode", ModLauncherUpdate.UpdateModes.Manual)
+                                         ComboUpdateMode.SelectedIndex = ModLauncherUpdate.UpdateModes.Manual
+                                     Finally
+                                         UpdatingUpdateMode = False
+                                     End Try
+                                 End Sub)
+        Return
         UpdatingUpdateMode = True
         Try
             Settings.Set("LauncherUpdateMode", ModLauncherUpdate.UpdateModes.Manual)

@@ -117,6 +117,9 @@ Public Class MyComboBox
                 OpenDropDowns.Remove(Me)
                 MyCard.SetCardHoverLock(Me, Me, False)
                 RefreshArrow()
+                '收起后按真实指针位置重算配色，避免选项点完高亮一直留着
+                CloseBySelfClick = False
+                RefreshColor()
             End Sub
         AddHandler Me.Unloaded, Sub() OpenDropDowns.Remove(Me)
         AddHandler Me.SelectionChanged,
@@ -145,7 +148,9 @@ Public Class MyComboBox
             If OpenNow Then
                 RefreshColor()
             Else
-                RefreshColor(ForceHover:=CloseBySelfClick OrElse IsPointerOver)
+                '弹层收起时指针多半已经不在下拉框上了，必须按真实位置判断，否则高亮会一直留着
+                CloseBySelfClick = False
+                RefreshColor()
             End If
         End If
         If change.Property Is HintTextProperty AndAlso TextBox IsNot Nothing Then TextBox.HintText = HintText
@@ -222,6 +227,21 @@ Public Class MyComboBox
     ''' 当前展开着下拉菜单的控件，用于在展开期间关闭悬停提示。
     ''' </summary>
     Friend Shared ReadOnly OpenDropDowns As New HashSet(Of MyComboBox)()
+
+    ''' <summary>立即收起下拉弹层，不播淡出动画。弹模态框之前调用，避免弹层盖在弹窗上。</summary>
+    Public Sub CloseDropDownNow()
+        Try
+            AniStop("MyComboBox Popup FadeOut " & Uuid)
+            If Popup IsNot Nothing AndAlso TypeOf Popup.Child Is Control Then
+                DirectCast(Popup.Child, Control).Opacity = 1
+                DirectCast(Popup.Child, Control).IsHitTestVisible = True
+            End If
+            PopupOpen = False
+            IsDropDownOpen = False
+        Catch ex As Exception
+            Logger.Warn(ex, "收起下拉弹层失败")
+        End Try
+    End Sub
 
     Private Sub SyncPopupOpen(Open As Boolean)
         Dim FadeName As String = "MyComboBox Popup FadeOut " & Uuid
