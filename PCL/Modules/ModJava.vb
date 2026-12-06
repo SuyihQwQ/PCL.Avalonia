@@ -84,7 +84,7 @@ Public Module ModJava
         '验证 Java 可用
         Dim NewJava As New Java(PathUtils.RemoveLastPart(NewJavaPath))
         If Not NewJava.CheckAsync().Run() Then
-            Hint("该 Java 存在异常，无法使用", HintType.Red)
+            Hint("该 Java 存在异常，无法使用。", HintType.Red)
             Return
         End If
         '不再移除它
@@ -522,7 +522,7 @@ Public Module ModJava
             End If
             Dim ForcedJava = New Java(ForcedJavaSetting.DeserializeJson(Of JObject)()("Path").ToString)
             If Not ForcedJava.CheckAsync(c).Run() Then
-                Hint("该版本的设置中强制指定的 Java 存在异常，该设置已重置", HintType.Red)
+                Hint("该版本的设置中强制指定的 Java 存在异常，该设置已重置。", HintType.Red)
                 p?.Set(0.4) : GoTo NoForcedJava
             End If
             Logger.Info($"将版本独立设置改为老版本中强制指定的 Java：{ForcedJava}")

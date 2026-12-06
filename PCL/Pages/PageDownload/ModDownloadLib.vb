@@ -2070,7 +2070,7 @@ Retry:
                         If Not RenameFailed Then
                             Hint(CurrentLoader.Name & "成功！", HintType.Green)
                         Else
-                            Hint(CurrentLoader.Name & "成功，但重命名失败！", HintType.Green)
+                            Hint(CurrentLoader.Name & "成功，但重命名失败！", HintType.Red)
                         End If
                     Case LoadState.Failed
                         MyMsgBox(CurrentLoader.Error.GetDisplay(True), CurrentLoader.Name & "失败", IsWarn:=True)

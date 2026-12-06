@@ -147,11 +147,28 @@ Public Class PageSetupSystem
         If AniControlEnabled <> 0 Then Return
         PanDataFolderCustom.IsVisible = RadioDataModeCustom.Checked
         If RadioDataModeCustom.Checked Then
-            '自定义路径在输入完成或选择文件夹后才提交
-            If String.IsNullOrWhiteSpace(TextDataFolderCustom.Text) Then TextDataFolderCustom.Text = PathData
+            '选中自定义后立刻弹出文件夹选择，取消则回到原来的模式
+            PickCustomDataFolder()
             Return
         End If
         CommitDataFolderMode()
+    End Sub
+
+    ''' <summary>选择自定义数据目录，用户取消时回退到之前的模式。</summary>
+    Private Sub PickCustomDataFolder()
+        Try
+            Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextDataFolderCustom.Text), PathData, TextDataFolderCustom.Text.Trim())
+            Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, StartFolder).FirstOrDefault
+            If String.IsNullOrWhiteSpace(Selected) Then
+                RestoreDataModeSelection()
+                Return
+            End If
+            TextDataFolderCustom.Text = Selected
+            CommitDataFolderMode()
+        Catch ex As Exception
+            Logger.Warn(ex, "选择数据目录失败")
+            RestoreDataModeSelection()
+        End Try
     End Sub
 
     ''' <summary>自定义路径输入框失焦时提交。</summary>
@@ -169,7 +186,7 @@ Public Class PageSetupSystem
             Dim TargetBase As String
             If RadioDataModePortable.Checked Then
                 If Not ModDataPath.IsWritable(ModDataPath.ExeBasePath) Then
-                    Hint("启动器所在目录不可写，无法使用单实例模式", HintType.Red)
+                    Hint("启动器所在目录不可写，无法使用单实例模式。", HintType.Red)
                     RefreshDataFolderPanel()
                     Return
                 End If
@@ -179,7 +196,7 @@ Public Class PageSetupSystem
                 Dim Custom As String = If(TextDataFolderCustom.Text, "").Trim()
                 If Custom = "" Then Return
                 If Not IO.Path.IsPathRooted(Custom) Then
-                    Hint("自定义目录需要填写完整路径", HintType.Red)
+                    Hint("自定义目录需要填写完整路径。", HintType.Red)
                     Return
                 End If
                 TargetMode = DataMode.Custom
@@ -189,17 +206,11 @@ Public Class PageSetupSystem
                 TargetBase = ModPlatform.HomePath
             End If
             Dim TargetData As String = PathUtils.AddSlashSuffix(IO.Path.Combine(TargetBase, "PCL.Avalonia"))
-            '目标就是当前数据目录：无需任何操作
-            If PathUtils.IsSame(TargetData, PathData) Then
-                Hint("当前已经使用该数据目录", HintType.Blue)
-                RefreshDataFolderPanel()
-                Return
-            End If
             Dim HasConfig As Boolean = IO.Directory.Exists(TargetData) AndAlso
                 (IO.File.Exists(IO.Path.Combine(TargetData, "Setup.ini")) OrElse IO.File.Exists(IO.Path.Combine(TargetData, "Registry.ini")))
             If HasConfig Then
                 ModDataPath.WriteEntry(TargetMode, If(TargetMode = DataMode.Custom, TargetBase, Nothing))
-                Hint("数据目录设置已保存，重启启动器后生效", HintType.Blue)
+                Hint("数据目录设置已保存，重启启动器后生效。", HintType.Green)
                 Return
             End If
             '目标没有配置：询问
@@ -214,7 +225,7 @@ Public Class PageSetupSystem
                     MigrateDataFolder(TargetMode, TargetBase, TargetData)
                 Case 2
                     ModDataPath.WriteEntry(TargetMode, If(TargetMode = DataMode.Custom, TargetBase, Nothing))
-                    Hint("数据目录设置已保存，重启启动器后生效", HintType.Blue)
+                    Hint("数据目录设置已保存，重启启动器后生效。", HintType.Green)
                 Case Else
                     RestoreDataModeSelection()
             End Select
@@ -272,7 +283,7 @@ Public Class PageSetupSystem
             ModMain.FrmMain?.EndProgram(False)
         Catch ex As Exception
             Logger.Warn(ex, "重启启动器失败")
-            Hint("请手动重启启动器以应用设置", HintType.Red)
+            Hint("请手动重启启动器以应用设置。", HintType.Red)
         End Try
     End Sub
 

@@ -1563,7 +1563,7 @@ Public Class FormMain
     '投降
     Public Sub AprilGiveup()
         If IsAprilEnabled AndAlso Not IsAprilGiveup Then
-            Hint("=D", HintType.Green)
+            Hint("=D。", HintType.Green)
             IsAprilGiveup = True
             If FrmLaunchLeft IsNot Nothing Then
                 FrmLaunchLeft.AprilScaleTrans.ScaleX = 1

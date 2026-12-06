@@ -55,7 +55,7 @@ public static class Dialogs {
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         var filters = filter?.ToList();
         using (new PickerScope())
-        using (ShowModalOverlay(owner, 350)) {
+        using (ShowModalOverlay(owner)) {
             string? result = null;
             var portalAnswered = false;
             try {
@@ -107,7 +107,7 @@ public static class Dialogs {
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         var types = BuildFileTypes(filter);
         using (new PickerScope())
-        using (ShowModalOverlay(owner, 350)) {
+        using (ShowModalOverlay(owner)) {
             try {
                 var files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), 120_000);
                 if (files.Count == 0) {
@@ -155,7 +155,7 @@ public static class Dialogs {
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         // 整个选择过程都持有遮罩与单实例锁，避免窗口可点、或弹出两个选择框
         using (new PickerScope())
-        using (ShowModalOverlay(owner, 350)) {
+        using (ShowModalOverlay(owner)) {
             // 1) 系统文件选择门户（xdg-desktop-portal / GTK）
             try {
                 var folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), 120_000);
@@ -322,7 +322,6 @@ public static class Dialogs {
                 IsHitTestVisible = true
             };
             _overlay.AddHandler(InputElement.PointerPressedEvent, (_, e) => {
-                Beep();
                 e.Handled = true;
             }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
             _overlay.AddHandler(InputElement.PointerReleasedEvent, (_, e) => {
@@ -378,14 +377,16 @@ public static class Dialogs {
                 return;
             }
             // Linux / BSD：优先用 freedesktop 声音主题，避免往终端写 \a（会变成 konsole 的响铃）
-            if (RunQuietly("canberra-gtk-play", "-i", "dialog-warning")) return;
-            RunQuietly("paplay", "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga");
+            RunQuietly("canberra-gtk-play", "-i", "dialog-warning");
+            if (!File.Exists("/usr/bin/canberra-gtk-play")) {
+                RunQuietly("paplay", "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga");
+            }
         }
         catch {
         }
     }
 
-    private static bool RunQuietly(string file, params string[] args) {
+    private static void RunQuietly(string file, params string[] args) {
         try {
             var info = new ProcessStartInfo(file) {
                 UseShellExecute = false,
@@ -395,12 +396,10 @@ public static class Dialogs {
             };
             foreach (var arg in args) info.ArgumentList.Add(arg);
             using var process = Process.Start(info);
-            if (process is null) return false;
-            process.WaitForExit(1000);
-            return process.HasExited && process.ExitCode == 0;
+            // 不等待退出：提示音是异步的，阻塞会拖慢遮罩消失
+            process?.Dispose();
         }
         catch {
-            return false;
         }
     }
 

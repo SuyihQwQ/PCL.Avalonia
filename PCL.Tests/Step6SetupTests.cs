@@ -92,7 +92,6 @@ public class SetupPageTests {
             Assert.NotNull(page.ComboDownloadTranslateV2);
             Assert.NotNull(page.ComboModLocalNameStyle);
             Assert.NotNull(page.CheckUpdateRelease);
-            Assert.NotNull(page.CheckUpdateSnapshot);
             Assert.NotNull(page.CheckHelpChinese);
             Assert.NotNull(page.TextSystemCache);
             Assert.NotNull(page.BtnSystemCachePick);

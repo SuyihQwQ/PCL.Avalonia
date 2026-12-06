@@ -24,7 +24,6 @@ Namespace Global.PCL
         Friend WithEvents ComboDownloadTranslateV2 As PCL.MyComboBox
         Friend WithEvents ComboModLocalNameStyle As PCL.MyComboBox
         Friend WithEvents CheckUpdateRelease As PCL.MyCheckBox
-        Friend WithEvents CheckUpdateSnapshot As PCL.MyCheckBox
         Friend WithEvents CheckHelpChinese As PCL.MyCheckBox
         Friend WithEvents PanLauncherSettings As Avalonia.Controls.StackPanel
         Friend WithEvents RadioDataModeSystem As PCL.MyRadioBox
@@ -71,8 +70,6 @@ Namespace Global.PCL
             If ComboModLocalNameStyle Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboModLocalNameStyle")
             CheckUpdateRelease = FindControl(Of PCL.MyCheckBox)("CheckUpdateRelease")
             If CheckUpdateRelease Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckUpdateRelease")
-            CheckUpdateSnapshot = FindControl(Of PCL.MyCheckBox)("CheckUpdateSnapshot")
-            If CheckUpdateSnapshot Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckUpdateSnapshot")
             CheckHelpChinese = FindControl(Of PCL.MyCheckBox)("CheckHelpChinese")
             If CheckHelpChinese Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckHelpChinese")
             PanLauncherSettings = FindControl(Of Avalonia.Controls.StackPanel)("PanLauncherSettings")

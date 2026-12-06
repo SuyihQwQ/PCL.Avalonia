@@ -247,14 +247,6 @@ Public Module ModDownload
             'MC 更新提示
             Static IsHinted As Boolean = False
             Dim Version As String
-            '快照版
-            Version = Json("latest")("snapshot")
-            If Settings.Get(Of Boolean)("ToolUpdateSnapshot") AndAlso Not Settings.Get(Of String)("ToolUpdateSnapshotLast") = "" AndAlso
-               Settings.Get(Of String)("ToolUpdateSnapshotLast") <> Version AndAlso Not IsHinted Then
-                IsHinted = True
-                McDownloadClientUpdateHint(Version, Json)
-            End If
-            Settings.Set("ToolUpdateSnapshotLast", If(Version, "Nothing"))
             '正式版
             Version = Json("latest")("release")
             If Settings.Get(Of Boolean)("ToolUpdateRelease") AndAlso Not Settings.Get(Of String)("ToolUpdateReleaseLast") = "" AndAlso
