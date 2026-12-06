@@ -16,6 +16,8 @@ Namespace Global.PCL
 
         Friend WithEvents PanBack As PCL.MyScrollViewer
         Friend WithEvents PanMain As Avalonia.Controls.StackPanel
+        Friend WithEvents BtnDetectChinaUser As PCL.MyButton
+        Friend WithEvents BtnMemoryOptimize As PCL.MyButton
         Friend WithEvents CardSystemInfo As PCL.MyCard
         Friend WithEvents LabSystemInfoHostname As Avalonia.Controls.TextBlock
         Friend WithEvents LabSystemInfoOperatingSystem As Avalonia.Controls.TextBlock
@@ -27,8 +29,6 @@ Namespace Global.PCL
         Friend WithEvents LabSystemInfoMemory As Avalonia.Controls.TextBlock
         Friend WithEvents LabSystemInfoLauncher As Avalonia.Controls.TextBlock
         Friend WithEvents PathOsLogo As Avalonia.Controls.Shapes.Path
-        Friend WithEvents BtnDetectChinaUser As PCL.MyButton
-        Friend WithEvents BtnMemoryOptimize As PCL.MyButton
 
         Private Sub InitControls()
             AvaloniaXamlLoader.Load(Me)
@@ -36,6 +36,10 @@ Namespace Global.PCL
             If PanBack Is Nothing Then Throw New InvalidOperationException("找不到控件：PanBack")
             PanMain = FindControl(Of Avalonia.Controls.StackPanel)("PanMain")
             If PanMain Is Nothing Then Throw New InvalidOperationException("找不到控件：PanMain")
+            BtnDetectChinaUser = FindControl(Of PCL.MyButton)("BtnDetectChinaUser")
+            If BtnDetectChinaUser Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDetectChinaUser")
+            BtnMemoryOptimize = FindControl(Of PCL.MyButton)("BtnMemoryOptimize")
+            If BtnMemoryOptimize Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnMemoryOptimize")
             CardSystemInfo = FindControl(Of PCL.MyCard)("CardSystemInfo")
             If CardSystemInfo Is Nothing Then Throw New InvalidOperationException("找不到控件：CardSystemInfo")
             LabSystemInfoHostname = FindControl(Of Avalonia.Controls.TextBlock)("LabSystemInfoHostname")
@@ -58,10 +62,6 @@ Namespace Global.PCL
             If LabSystemInfoLauncher Is Nothing Then Throw New InvalidOperationException("找不到控件：LabSystemInfoLauncher")
             PathOsLogo = FindControl(Of Avalonia.Controls.Shapes.Path)("PathOsLogo")
             If PathOsLogo Is Nothing Then Throw New InvalidOperationException("找不到控件：PathOsLogo")
-            BtnDetectChinaUser = FindControl(Of PCL.MyButton)("BtnDetectChinaUser")
-            If BtnDetectChinaUser Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDetectChinaUser")
-            BtnMemoryOptimize = FindControl(Of PCL.MyButton)("BtnMemoryOptimize")
-            If BtnMemoryOptimize Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnMemoryOptimize")
         End Sub
 
     End Class

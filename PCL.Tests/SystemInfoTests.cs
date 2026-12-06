@@ -105,17 +105,17 @@ public class SystemInfoTests {
     }
 
     [AvaloniaFact]
-    public void Page_has_always_expanded_system_info_card_before_utilities() {
+    public void Page_has_always_expanded_system_info_card_after_utilities() {
         var page = new global::PCL.PageOtherTest();
         var window = new Window { Width = 1000, Height = 700, Content = page };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         try {
-            // 卡片位于“实用工具”卡片之前
+            // 实用工具卡片在系统信息之前
             Assert.NotNull(page.CardSystemInfo);
             Assert.Equal(2, page.PanMain.Children.Count);
-            Assert.Equal(0, page.PanMain.Children.IndexOf(page.CardSystemInfo));
-            var utilityCard = Assert.IsType<global::PCL.MyCard>(page.PanMain.Children[1]);
+            Assert.Equal(1, page.PanMain.Children.IndexOf(page.CardSystemInfo));
+            var utilityCard = Assert.IsType<global::PCL.MyCard>(page.PanMain.Children[0]);
             Assert.Contains(utilityCard.GetVisualDescendants().OfType<global::PCL.MyButton>(),
                 button => button.Text == "检测你是不是中国用户");
 

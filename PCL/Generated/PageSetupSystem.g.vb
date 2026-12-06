@@ -24,8 +24,11 @@ Namespace Global.PCL
         Friend WithEvents ComboDownloadTranslateV2 As PCL.MyComboBox
         Friend WithEvents ComboModLocalNameStyle As PCL.MyComboBox
         Friend WithEvents CheckUpdateRelease As PCL.MyCheckBox
+        Friend WithEvents CheckUpdateSnapshot As PCL.MyCheckBox
         Friend WithEvents CheckHelpChinese As PCL.MyCheckBox
         Friend WithEvents PanLauncherSettings As Avalonia.Controls.StackPanel
+        Friend WithEvents ComboUpdateMode As PCL.MyComboBox
+        Friend WithEvents ComboUpdateChannel As PCL.MyComboBox
         Friend WithEvents RadioDataModeSystem As PCL.MyRadioBox
         Friend WithEvents RadioDataModePortable As PCL.MyRadioBox
         Friend WithEvents RadioDataModeCustom As PCL.MyRadioBox
@@ -47,6 +50,7 @@ Namespace Global.PCL
         Friend WithEvents PanNetProxyCustom As Avalonia.Controls.StackPanel
         Friend WithEvents TextNetProxyAddress As PCL.MyTextBox
         Friend WithEvents TextNetProxyPort As PCL.MyTextBox
+        Friend WithEvents TextGhProxy As PCL.MyTextBox
 
         Private Sub InitControls()
             AvaloniaXamlLoader.Load(Me)
@@ -70,10 +74,16 @@ Namespace Global.PCL
             If ComboModLocalNameStyle Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboModLocalNameStyle")
             CheckUpdateRelease = FindControl(Of PCL.MyCheckBox)("CheckUpdateRelease")
             If CheckUpdateRelease Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckUpdateRelease")
+            CheckUpdateSnapshot = FindControl(Of PCL.MyCheckBox)("CheckUpdateSnapshot")
+            If CheckUpdateSnapshot Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckUpdateSnapshot")
             CheckHelpChinese = FindControl(Of PCL.MyCheckBox)("CheckHelpChinese")
             If CheckHelpChinese Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckHelpChinese")
             PanLauncherSettings = FindControl(Of Avalonia.Controls.StackPanel)("PanLauncherSettings")
             If PanLauncherSettings Is Nothing Then Throw New InvalidOperationException("找不到控件：PanLauncherSettings")
+            ComboUpdateMode = FindControl(Of PCL.MyComboBox)("ComboUpdateMode")
+            If ComboUpdateMode Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboUpdateMode")
+            ComboUpdateChannel = FindControl(Of PCL.MyComboBox)("ComboUpdateChannel")
+            If ComboUpdateChannel Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboUpdateChannel")
             RadioDataModeSystem = FindControl(Of PCL.MyRadioBox)("RadioDataModeSystem")
             If RadioDataModeSystem Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioDataModeSystem")
             RadioDataModePortable = FindControl(Of PCL.MyRadioBox)("RadioDataModePortable")
@@ -116,6 +126,8 @@ Namespace Global.PCL
             If TextNetProxyAddress Is Nothing Then Throw New InvalidOperationException("找不到控件：TextNetProxyAddress")
             TextNetProxyPort = FindControl(Of PCL.MyTextBox)("TextNetProxyPort")
             If TextNetProxyPort Is Nothing Then Throw New InvalidOperationException("找不到控件：TextNetProxyPort")
+            TextGhProxy = FindControl(Of PCL.MyTextBox)("TextGhProxy")
+            If TextGhProxy Is Nothing Then Throw New InvalidOperationException("找不到控件：TextGhProxy")
         End Sub
 
     End Class

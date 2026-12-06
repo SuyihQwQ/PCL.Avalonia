@@ -205,7 +205,9 @@ Public Class PageSetupSystem
                 TargetMode = DataMode.GlobalMode
                 TargetBase = ModPlatform.HomePath
             End If
-            Dim TargetData As String = PathUtils.AddSlashSuffix(IO.Path.Combine(TargetBase, "PCL.Avalonia"))
+            '自定义模式直接用选中的文件夹作为数据目录，其余模式在根目录下建 PCL.Avalonia
+            Dim TargetData As String = If(TargetMode = DataMode.Custom,
+                PathUtils.AddSlashSuffix(TargetBase), PathUtils.AddSlashSuffix(IO.Path.Combine(TargetBase, "PCL.Avalonia")))
             Dim HasConfig As Boolean = IO.Directory.Exists(TargetData) AndAlso
                 (IO.File.Exists(IO.Path.Combine(TargetData, "Setup.ini")) OrElse IO.File.Exists(IO.Path.Combine(TargetData, "Registry.ini")))
             If HasConfig Then
@@ -260,8 +262,16 @@ Public Class PageSetupSystem
         Try
             Hint("正在迁移数据目录……")
             IO.Directory.CreateDirectory(IO.Path.GetDirectoryName(TargetData.TrimEnd("\"c, "/"c)))
-            If IO.Directory.Exists(TargetData) Then IO.Directory.Delete(TargetData, True)
-            DirectoryUtils.Move(PathData, TargetData)
+            DirectoryUtils.Create(TargetData)
+            For Each Entry In IO.Directory.EnumerateFileSystemEntries(PathData)
+                Dim Name As String = IO.Path.GetFileName(Entry)
+                Dim Dest As String = IO.Path.Combine(TargetData, Name)
+                If IO.Directory.Exists(Entry) Then
+                    DirectoryUtils.Move(Entry, Dest)
+                Else
+                    IO.File.Move(Entry, Dest, True)
+                End If
+            Next
             ModDataPath.WriteEntry(TargetMode, If(TargetMode = DataMode.Custom, TargetBase, Nothing))
             Logger.Info($"数据目录已迁移：{PathData} → {TargetData}")
             Hint("迁移完成，正在重启启动器……", HintType.Green)
@@ -297,6 +307,21 @@ Public Class PageSetupSystem
             CommitDataFolderMode()
         Catch ex As Exception
             Logger.Warn(ex, "选择数据目录失败")
+        End Try
+    End Sub
+
+    ''' <summary>选择“不更新”时需要二次确认，取消则回到手动更新。</summary>
+    Private UpdatingUpdateMode As Boolean
+    Private Sub ComboUpdateMode_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
+        If UpdatingUpdateMode OrElse AniControlEnabled <> 0 Then Return
+        If Settings.Get(Of Integer)("LauncherUpdateMode") <> ModLauncherUpdate.UpdateModes.None Then Return
+        If ModLauncherUpdate.ConfirmDisable() Then Return
+        UpdatingUpdateMode = True
+        Try
+            Settings.Set("LauncherUpdateMode", ModLauncherUpdate.UpdateModes.Manual)
+            ComboUpdateMode.SelectedIndex = ModLauncherUpdate.UpdateModes.Manual
+        Finally
+            UpdatingUpdateMode = False
         End Try
     End Sub
 

@@ -781,6 +781,9 @@ Public Class FormMain
         If IsProgramEnding Then Return
         '同意用户协议后，首次启动显示一次公告
         ModNotice.ShowNoticeDialogOnce()
+        If IsProgramEnding Then Return
+        '检查启动器自身更新（自动/手动由设置决定）
+        ModLauncherUpdate.CheckOnStartup()
     End Sub
 
     ''' <summary>

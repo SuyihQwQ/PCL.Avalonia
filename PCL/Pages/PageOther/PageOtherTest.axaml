@@ -20,6 +20,15 @@
     </local:MyPageRight.Styles>
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
+            <local:MyCard Title="{DynamicResource LangPageOtherTestUtility}" Margin="0,15">
+                <WrapPanel Margin="25,30,25,20">
+                    <local:MyButton x:Name="BtnDetectChinaUser" Text="{DynamicResource LangPageOtherTestDetectChinaUser}"
+                                    MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" ColorType="Highlight" />
+                    <local:MyButton x:Name="BtnMemoryOptimize" Text="{DynamicResource LangPageOtherTestMemoryOptimize}"
+                                    MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35"
+                                    ToolTip.Tip="{DynamicResource LangPageOtherTestMemoryOptimizeToolTip}" />
+                </WrapPanel>
+            </local:MyCard>
             <!-- 系统信息卡片：不设置 CanSwap，也没有 SwapControl，因此始终展开、没有折叠箭头 -->
             <local:MyCard x:Name="CardSystemInfo" Margin="0,15" Title="{DynamicResource LangSystemInfoTitle}">
                 <Grid Margin="25,38,23,20" ColumnDefinitions="*,Auto">
@@ -49,15 +58,6 @@
                               Fill="{DynamicResource ColorBrush1}" />
                     </Viewbox>
                 </Grid>
-            </local:MyCard>
-            <local:MyCard Title="{DynamicResource LangPageOtherTestUtility}" Margin="0,15">
-                <WrapPanel Margin="25,30,25,20">
-                    <local:MyButton x:Name="BtnDetectChinaUser" Text="{DynamicResource LangPageOtherTestDetectChinaUser}"
-                                    MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" ColorType="Highlight" />
-                    <local:MyButton x:Name="BtnMemoryOptimize" Text="{DynamicResource LangPageOtherTestMemoryOptimize}"
-                                    MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35"
-                                    ToolTip.Tip="{DynamicResource LangPageOtherTestMemoryOptimizeToolTip}" />
-                </WrapPanel>
             </local:MyCard>
         </StackPanel>
     </local:MyScrollViewer>

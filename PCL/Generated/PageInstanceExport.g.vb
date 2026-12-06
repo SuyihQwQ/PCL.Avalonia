@@ -49,7 +49,6 @@ Namespace Global.PCL
         Friend WithEvents RadioBundleAmd64 As PCL.MyRadioBox
         Friend WithEvents RadioBundleArm64 As PCL.MyRadioBox
         Friend WithEvents HintBundlePlatform As PCL.MyHint
-        Friend WithEvents TextGhProxy As PCL.MyTextBox
         Friend WithEvents BtnAdvancedImport As PCL.MyButton
         Friend WithEvents BtnAdvancedExport As PCL.MyButton
         Friend WithEvents BtnAdvancedHelp As PCL.MyButton
@@ -127,8 +126,6 @@ Namespace Global.PCL
             If RadioBundleArm64 Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioBundleArm64")
             HintBundlePlatform = FindControl(Of PCL.MyHint)("HintBundlePlatform")
             If HintBundlePlatform Is Nothing Then Throw New InvalidOperationException("找不到控件：HintBundlePlatform")
-            TextGhProxy = FindControl(Of PCL.MyTextBox)("TextGhProxy")
-            If TextGhProxy Is Nothing Then Throw New InvalidOperationException("找不到控件：TextGhProxy")
             BtnAdvancedImport = FindControl(Of PCL.MyButton)("BtnAdvancedImport")
             If BtnAdvancedImport Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnAdvancedImport")
             BtnAdvancedExport = FindControl(Of PCL.MyButton)("BtnAdvancedExport")
