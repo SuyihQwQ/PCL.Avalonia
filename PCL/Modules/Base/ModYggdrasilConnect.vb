@@ -84,7 +84,7 @@ Public Module ModYggdrasilConnect
         Dim Origin As String = GetOrigin(ApiRoot)
         Dim Raw As String = NetRequestByClient(Origin & "/api/yggdrasil/profiles", HttpMethod.Get, Nothing,
             Accept:="application/json", RequireJson:=True, Category:=NetRequestCategory.Other,
-            Headers:={{"Authorization", "Bearer " & Bearer}, {"", ""}})
+            Headers:={{"Authorization", "Bearer " & Bearer}})
         Dim Result As New List(Of Tuple(Of String, String))
         For Each Entry As Newtonsoft.Json.Linq.JObject In Newtonsoft.Json.Linq.JArray.Parse(Raw)
             Result.Add(Tuple.Create(Entry("id")?.ToString(), Entry("name")?.ToString()))
@@ -99,7 +99,7 @@ Public Module ModYggdrasilConnect
             {"selectedProfile", SelectedId}}.ToString(Newtonsoft.Json.Formatting.None)
         Dim Raw As String = NetRequestByClient(Origin & "/api/yggdrasil/minecraft/token", HttpMethod.Post, Body,
             "application/json", Accept:="application/json", RequireJson:=True, Category:=NetRequestCategory.Other,
-            Headers:={{"Authorization", "Bearer " & Bearer}, {"", ""}})
+            Headers:={{"Authorization", "Bearer " & Bearer}})
         Dim Json = Newtonsoft.Json.Linq.JObject.Parse(Raw)
         Dim Profile = Json("selectedProfile")
         Dim Result As New ConnectSession With {
@@ -117,7 +117,7 @@ Public Module ModYggdrasilConnect
             Dim Origin As String = GetOrigin(ApiRoot)
             Dim Raw As String = NetRequestByClient(Origin & "/yggc/userinfo", HttpMethod.Get, Nothing,
                 Accept:="application/json", RequireJson:=True, Category:=NetRequestCategory.Other,
-                Headers:={{"Authorization", "Bearer " & Bearer}, {"", ""}})
+                Headers:={{"Authorization", "Bearer " & Bearer}})
             Dim Json = Newtonsoft.Json.Linq.JObject.Parse(Raw)
             Dim Name As String = Json("preferred_username")?.ToString()
             Return If(String.IsNullOrWhiteSpace(Name), Fallback, Name)
