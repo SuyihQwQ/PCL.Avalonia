@@ -65,6 +65,12 @@ Public Class PageInstanceSetup
     ''' <summary>离开页面时兜底保存登录方式，确保“设置完退出就生效”。</summary>
     Private Sub PageInstanceSetup_Unloaded(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
         SaveLoginTypeOnLeave()
+        '离开页面时停掉补写计时器，避免测试/切换页面后仍在后台触发
+        Try
+            PendingServerLoginTimer?.Stop()
+        Catch
+        End Try
+        PendingServerLoginType = -1
     End Sub
 
     Private Sub SaveLoginTypeOnLeave()

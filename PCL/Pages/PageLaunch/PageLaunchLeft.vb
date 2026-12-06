@@ -465,17 +465,6 @@ Public Class PageLaunchLeft
             '缓存当前版本的页面种类，下一次打开 McInstanceSelected 为空时才能加载出正确的页面
             Settings.Set("LoginPageType", LoginPageType)
         Else
-            '版本还没准备好时不要重新算页面：既会闪一下加载，也容易把登录方式写坏
-            If PageCurrent <> PageType.None AndAlso Not IgnoreInstanceLoginType Then
-                If ForceReload Then
-                    Try
-                        DirectCast(PageGet(PageCurrent), ILoginPage).Reload(KeepInput)
-                    Catch ex As Exception
-                        Logger.Warn(ex, "版本未就绪时刷新登录页失败")
-                    End Try
-                End If
-                Return
-            End If
             LoginPageType = Settings.Get(Of Integer)("LoginPageType")
             '缓存不可用（或读取失败）时按上次使用的登录方式决定页面
             If LoginPageType <= 2 Then
