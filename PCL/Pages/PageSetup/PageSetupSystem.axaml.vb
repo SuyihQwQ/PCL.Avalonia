@@ -278,7 +278,8 @@ Public Class PageSetupSystem
 
     Private Sub BtnDataFolderPick_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnDataFolderPick.Click
         Try
-            Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, If(TextDataFolderCustom.Text, PathData)).FirstOrDefault
+            Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextDataFolderCustom.Text), PathData, TextDataFolderCustom.Text.Trim())
+            Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, StartFolder).FirstOrDefault
             If String.IsNullOrWhiteSpace(Selected) Then Return
             TextDataFolderCustom.Text = Selected
             RadioDataModeCustom.SetChecked(True, True)
@@ -298,7 +299,8 @@ Public Class PageSetupSystem
 
     Private Sub BtnSystemCachePick_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemCachePick.Click
         Try
-            Dim Selected As String = Dialogs.SelectFolder("选择缓存文件夹", If(TextSystemCache.Text, PathTemp)).FirstOrDefault
+            Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextSystemCache.Text), PathTemp, TextSystemCache.Text.Trim())
+            Dim Selected As String = Dialogs.SelectFolder("选择缓存文件夹", False, StartFolder).FirstOrDefault
             If String.IsNullOrWhiteSpace(Selected) Then Return
             TextSystemCache.Text = Selected
         Catch ex As Exception

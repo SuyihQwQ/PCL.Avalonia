@@ -56,12 +56,18 @@ public static class Dialogs {
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
             string? result = null;
+            var portalAnswered = false;
             try {
                 var file = ModalityHost.RunSync(() => SaveFileAsync(owner, title, defaultFileName, defaultDirectory, filters), 120_000);
+                portalAnswered = true;   // 门户正常返回（可能是 null = 取消）
                 result = file?.TryGetLocalPath();
             }
             catch (Exception ex) {
                 Logger.Warn(ex, "系统文件选择门户不可用，改用 zenity / kdialog");
+            }
+            if (string.IsNullOrEmpty(result) && portalAnswered) {
+                Logger.Info("保存弹窗被取消");
+                return null;
             }
             if (string.IsNullOrEmpty(result)) {
                 var native = ModalityHost.RunSync(() => TryNativePickerAsync("save", title, defaultDirectory, false, filters), 300_000);
@@ -103,6 +109,10 @@ public static class Dialogs {
         using (ShowModalOverlay(owner)) {
             try {
                 var files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), 120_000);
+                if (files.Count == 0) {
+                    Logger.Info("选择文件弹窗被取消");
+                    return [];
+                }
                 var results = files
                     .Select(f => f.TryGetLocalPath())
                     .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
@@ -148,6 +158,11 @@ public static class Dialogs {
             // 1) 系统文件选择门户（xdg-desktop-portal / GTK）
             try {
                 var folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), 120_000);
+                // 门户返回空集合 = 用户取消，直接结束，绝不能再弹第二个选择器
+                if (folders.Count == 0) {
+                    Logger.Info("选择文件夹弹窗被取消");
+                    return [];
+                }
                 var results = folders
                     .Select(f => f.TryGetLocalPath())
                     .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
@@ -275,11 +290,22 @@ public static class Dialogs {
     /// <summary>弹窗期间盖住窗口的遮罩层，用于拦截点击并发出提示音（与 WPF 禁用窗口的观感一致）。</summary>
     private static int _overlayDepth;
     private static Control? _overlay;
+    private static TopLevel? _overlayOwner;
+    private static EventHandler<PointerPressedEventArgs>? _swallowPress;
+    private static EventHandler<PointerReleasedEventArgs>? _swallowRelease;
+    private static EventHandler<PointerWheelEventArgs>? _swallowWheel;
 
     private static IDisposable ShowModalOverlay(TopLevel? owner) {
         var layer = OverlayLayer.GetOverlayLayer(owner);
         if (layer is null) return new NoopScope();
         if (_overlayDepth++ == 0) {
+            _overlayOwner = owner;
+            _swallowPress = (_, e) => { Beep(); e.Handled = true; };
+            _swallowRelease = (_, e) => { Beep(); e.Handled = true; };
+            _swallowWheel = (_, e) => { e.Handled = true; };
+            owner.AddHandler(InputElement.PointerPressedEvent, _swallowPress, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+            owner.AddHandler(InputElement.PointerReleasedEvent, _swallowRelease, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+            owner.AddHandler(InputElement.PointerWheelChangedEvent, _swallowWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
             _overlay = new Border {
                 Background = Avalonia.Media.Brushes.Transparent,
                 IsHitTestVisible = true
@@ -304,6 +330,15 @@ public static class Dialogs {
             if (_overlay is not null) {
                 root.Children.Remove(_overlay);
                 _overlay = null;
+            }
+            if (_overlayOwner is not null) {
+                if (_swallowPress is not null) _overlayOwner.RemoveHandler(InputElement.PointerPressedEvent, _swallowPress);
+                if (_swallowRelease is not null) _overlayOwner.RemoveHandler(InputElement.PointerReleasedEvent, _swallowRelease);
+                if (_swallowWheel is not null) _overlayOwner.RemoveHandler(InputElement.PointerWheelChangedEvent, _swallowWheel);
+                _overlayOwner = null;
+                _swallowPress = null;
+                _swallowRelease = null;
+                _swallowWheel = null;
             }
         }
     }
