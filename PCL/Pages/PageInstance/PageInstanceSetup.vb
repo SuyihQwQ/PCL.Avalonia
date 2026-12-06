@@ -84,6 +84,7 @@ Public Class PageInstanceSetup
             End If
 
             SettingService.RefreshSettings(Me)
+            FlushPendingServerLoginType()
             ComboRamOptimize.IsEnabled = ModPlatform.SupportsRamOptimize
             RefreshJavaLaunchWrapperSetting()
 
@@ -381,9 +382,19 @@ Public Class PageInstanceSetup
 
     '全局
     Private ComboServerLoginLast As Integer
+    ''' <summary>动画期间被跳过的登录方式改动，等动画结束后补写。</summary>
+    Private PendingServerLoginType As Integer = -1
+    Private PendingServerLoginTimer As Avalonia.Threading.DispatcherTimer
     '与原版一致：选择变化与输入框校验通过时都走这里；Yggdrasil Connect 允许先选类型再填地址
     Private Sub ComboServerLogin_Changed() Handles ComboServerLogin.SelectionChanged, TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
-        If AniControlEnabled <> 0 Then Return
+        '页面切换动画期间会临时禁用设置保存；这里的改动不能直接丢掉，先记下来，等动画结束后补写
+        If AniControlEnabled <> 0 Then
+            If ComboServerLogin.SelectedIndex >= 0 Then
+                PendingServerLoginType = ComboServerLogin.SelectedIndex
+                StartPendingServerLoginTimer()
+            End If
+            Return
+        End If
         If ComboServerLogin.SelectedIndex < 0 Then Return
         UpdateServerLoginUI()
         '检查输入是否有效，有效才触发设置改变；三种第三方登录的填写逻辑保持一致
@@ -401,6 +412,42 @@ Public Class PageInstanceSetup
         End If
         Logger.Info($"保存登录方式：{ComboServerLogin.SelectedIndex}（版本 {TargetInstance.Name}，路径 {TargetInstance.PathVersion}）")
         Settings.Set("VersionServerLogin", ComboServerLogin.SelectedIndex, Instance:=TargetInstance)
+    End Sub
+
+    ''' <summary>把动画期间暂存的登录方式补写进设置。</summary>
+    ''' <summary>动画结束后定时重试补写登录方式。</summary>
+    Private Sub StartPendingServerLoginTimer()
+        Try
+            If PendingServerLoginTimer Is Nothing Then
+                PendingServerLoginTimer = New Avalonia.Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(120)}
+                AddHandler PendingServerLoginTimer.Tick,
+                    Sub(sender, e)
+                        If PendingServerLoginType < 0 OrElse AniControlEnabled <> 0 Then Return
+                        PendingServerLoginTimer.Stop()
+                        FlushPendingServerLoginType()
+                    End Sub
+            End If
+            PendingServerLoginTimer.Stop()
+            PendingServerLoginTimer.Start()
+        Catch ex As Exception
+            Logger.Warn(ex, "启动补写计时器失败")
+        End Try
+    End Sub
+
+    Private Sub FlushPendingServerLoginType()
+        Try
+            If PendingServerLoginType < 0 OrElse AniControlEnabled <> 0 Then Return
+            Dim Value As Integer = PendingServerLoginType
+            PendingServerLoginType = -1
+            Dim TargetInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
+            If TargetInstance Is Nothing Then Return
+            If Settings.Get(Of Integer)("VersionServerLogin", Instance:=TargetInstance) = Value Then Return
+            ComboServerLoginLast = Value
+            Logger.Info($"补写登录方式：{Value}（版本 {TargetInstance.Name}）")
+            Settings.Set("VersionServerLogin", Value, Instance:=TargetInstance)
+        Catch ex As Exception
+            Logger.Warn(ex, "补写登录方式失败")
+        End Try
     End Sub
 
     Private Sub UpdateServerLoginUI()
@@ -427,22 +474,14 @@ Public Class PageInstanceSetup
     End Sub
 
     '卡死你皮肤站
+    '卡死你皮肤站
     Private Sub BtnServerYggdrasilConnectKa4u_Click(sender As Object, e As EventArgs) Handles BtnServerYggdrasilConnectKa4u.Click
-        AniControlEnabled += 1
-        Try
-            ComboServerLogin.SelectedIndex = 5
-            TextServerYggdrasilConnect.Text = "https://skin.ka4u.cn/api/yggdrasil"
-            TextServerYggdrasilConnectRegister.Text = "https://skin.ka4u.cn/auth/register"
-            TextServerYggdrasilConnectName.Text = "卡死你皮肤站"
-        Finally
-            AniControlEnabled -= 1
-        End Try
-        UpdateServerLoginUI()
-        Settings.Set("VersionServerYggdrasilConnect", "https://skin.ka4u.cn/api/yggdrasil", Instance:=PageInstanceLeft.Instance)
-        Settings.Set("VersionServerYggdrasilConnectRegister", "https://skin.ka4u.cn/auth/register", Instance:=PageInstanceLeft.Instance)
-        Settings.Set("VersionServerYggdrasilConnectName", "卡死你皮肤站", Instance:=PageInstanceLeft.Instance)
-        Settings.Set("VersionServerLogin", 5, Instance:=PageInstanceLeft.Instance)
-        Hint("已切换为卡死你皮肤站登录。", HintType.Green)
+        If TextServerYggdrasilConnect.Text <> "" AndAlso TextServerYggdrasilConnect.Text <> "https://skin.ka4u.cn/api/yggdrasil" AndAlso
+            MyMsgBox("即将把第三方登录设置覆盖为卡死你皮肤站登录。" & vbCrLf & "除非你是服主，或者服主要求你这样做，否则请不要继续。" & vbCrLf & vbCrLf & "是否确实需要覆盖当前设置？",
+                     "设置覆盖确认", "继续", "取消") = 2 Then Return
+        TextServerYggdrasilConnect.Text = "https://skin.ka4u.cn/api/yggdrasil"
+        TextServerYggdrasilConnectRegister.Text = "https://skin.ka4u.cn/auth/register"
+        TextServerYggdrasilConnectName.Text = "卡死你皮肤站"
     End Sub
 
     'LittleSkin

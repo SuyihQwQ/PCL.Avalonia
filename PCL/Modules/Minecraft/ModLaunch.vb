@@ -658,6 +658,8 @@ NextInner:
                     Else
                         LoginData = PageLoginAuthSkin.GetLoginData()
                     End If
+                Case McLoginType.YggdrasilConnect
+                    LoginData = PageLoginYggdrasilConnect.GetLoginData()
             End Select
             Return LoginData
         Catch ex As Exception

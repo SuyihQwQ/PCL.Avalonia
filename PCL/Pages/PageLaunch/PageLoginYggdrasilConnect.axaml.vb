@@ -51,6 +51,19 @@ Public Class PageLoginYggdrasilConnect
         End Try
     End Function
 
+    ''' <summary>启动游戏时使用的登录信息。</summary>
+    Public Shared Function GetLoginData() As McLoginServer
+        Dim Server As String = GetServer()
+        Dim BaseUrl As String = If(String.IsNullOrWhiteSpace(Server), "", Server.TrimEnd("/"c) & "/authserver")
+        Return New McLoginServer(McLoginType.YggdrasilConnect) With {
+            .Token = "YggdrasilConnect",
+            .BaseUrl = BaseUrl,
+            .UserName = Settings.Get(Of String)("CacheYggdrasilConnectUsername"),
+            .Password = "",
+            .Description = "Yggdrasil Connect",
+            .Type = McLoginType.YggdrasilConnect}
+    End Function
+
     Public Sub Reload(KeepInput As Boolean) Implements ILoginPage.Reload
         Dim IndexBefore = ComboAccounts.SelectedIndex
         Try

@@ -22,7 +22,7 @@
                         ColorType="Highlight" Text="{DynamicResource LangModLaunchLogin}" />
         <local:MyHint x:Name="HintNoServer" Grid.Row="3" Grid.ColumnSpan="2" Theme="Red" Margin="2,14,2,0" IsVisible="False"
                       Text="{DynamicResource LangPageLoginYggdrasilConnectNoServer}" />
-        <Grid Grid.Row="3" Grid.ColumnSpan="2" x:Name="PanRegister" Opacity="0.3" Margin="2,26,2,0" HorizontalAlignment="Center">
+        <Grid Grid.Row="3" Grid.ColumnSpan="2" x:Name="PanRegister" Opacity="0.3" Margin="2,30,2,0" HorizontalAlignment="Center">
             <local:MyTextButton x:Name="BtnRegister" Text="{DynamicResource LangPageLoginYggdrasilConnectRegister}" />
         </Grid>
     </Grid>
