@@ -474,7 +474,8 @@ Public Class MyPageRight
     Private Sub _GetAllAnimControls(Element As Control, ByRef AllControls As List(Of Control), IgnoreInvisibility As Boolean)
         If Element Is Nothing Then Return
         If Not IgnoreInvisibility AndAlso Not Element.IsVisible Then Return
-        If TypeOf Element Is MyCard OrElse TypeOf Element Is MyHint OrElse TypeOf Element Is TextBlock OrElse TypeOf Element Is MyTextButton Then
+        If TypeOf Element Is MyCard OrElse TypeOf Element Is MyHint OrElse TypeOf Element Is MyExtraTextButton OrElse
+           TypeOf Element Is TextBlock OrElse TypeOf Element Is MyTextButton Then
             AllControls.Add(Element)
         ElseIf TypeOf Element Is ContentControl Then
             Dim Inner = CType(Element, ContentControl).Content
