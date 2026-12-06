@@ -481,6 +481,30 @@ Public Class PageInstanceSetup
         End Try
     End Sub
 
+    ''' <summary>下拉关闭后再补一次保存，避免 SelectionChanged 时机不稳定导致首次修改丢失。</summary>
+    Private Sub ComboServerLogin_DropDownClosed(sender As Object, e As EventArgs) Handles ComboServerLogin.DropDownClosed
+        Avalonia.Threading.Dispatcher.UIThread.Post(
+            Sub()
+                Try
+                    If Not IsLoaded Then Return
+                    If ComboServerLogin.SelectedIndex < 0 Then Return
+                    Dim NewType As Integer = ComboServerLogin.SelectedIndex
+                    Dim TargetInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
+                    If TargetInstance Is Nothing Then Return
+                    If NewType = 3 AndAlso Not TextServerNide.IsValidated Then Return
+                    If NewType = 4 AndAlso Not TextServerAuthServer.IsValidated Then Return
+                    If NewType = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
+                    Dim Stored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=TargetInstance)
+                    If Stored = NewType Then Return
+                    Logger.Info($"下拉关闭后保存登录方式：{NewType}（原 {Stored}，版本 {TargetInstance.Name}）")
+                    ComboServerLoginLast = NewType
+                    Settings.Set("VersionServerLogin", NewType, Instance:=TargetInstance)
+                Catch ex As Exception
+                    Logger.Warn(ex, "下拉关闭后保存登录方式失败")
+                End Try
+            End Sub)
+    End Sub
+
     Private Sub UpdateServerLoginUI()
         If LabServerNide Is Nothing OrElse ComboServerLogin.SelectedIndex < 0 Then Return
         Dim Type = ComboServerLogin.SelectedIndex
