@@ -2124,5 +2124,11 @@
   "LangPageSetupSystemSystemCacheFolderDefault": "Default",
   "LangUpdateBtnAck": "Got it",
   "LangUpdateReadOnlyHint": "The launcher folder is not writable, so automatic update is unavailable. Please update via your package manager or build it yourself.",
-  "LangPageSetupSystemUpdateCheck": "Check for updates"
+  "LangPageSetupSystemUpdateCheck": "Check for updates",
+  "LangPageLoginAuthYggdrasilConnect": "Third-party login: Yggdrasil Connect OAuth",
+  "LangPageLoginAuthYggdrasilConnectNeedServer": "Please fill in the Yggdrasil Connect server address in Version Settings → Settings → Server first.",
+  "LangPageLoginAuthYggdrasilConnectCode": "Enter the code {0} in your browser to finish signing in.",
+  "LangPageLoginAuthYggdrasilConnectSuccess": "Signed in with Yggdrasil Connect: {0}",
+  "LangPageLoginAuthYggdrasilConnectFailed": "Yggdrasil Connect sign-in failed: {0}",
+  "LangPageLoginAuthYggdrasilConnectNoProfile": "This account has no available profile."
 }

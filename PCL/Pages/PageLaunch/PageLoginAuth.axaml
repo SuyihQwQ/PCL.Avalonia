@@ -8,6 +8,7 @@
         <RowDefinition Height="10" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <Grid.ColumnDefinitions>
         <ColumnDefinition />
@@ -18,5 +19,7 @@
     <local:MyTextBox Grid.Row="2" Grid.Column="1" x:Name="TextPass" PasswordChar="●" />
     <TextBlock Text="{DynamicResource LangPageLoginAuthPassword}" Grid.Row="2" VerticalAlignment="Center" />
     <local:MyCheckBox x:Name="CheckRemember" Tag="LoginRemember" Height="20" Margin="-1,12,80,0" Text="{DynamicResource LangPageLoginAuthRememberPassword}" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" />
+    <local:MyTextButton Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,14,0,0" x:Name="BtnYggdrasilConnect"
+                        Text="{DynamicResource LangPageLoginAuthYggdrasilConnect}" HorizontalAlignment="Left" FontSize="13" />
     <local:MyTextButton Margin="0,12,2,0" x:Name="BtnLink" Text="{DynamicResource LangPageLoginAuthRegister}" Grid.Row="3" HorizontalAlignment="Right" Grid.Column="1" Padding="20,0,0,0" HorizontalContentAlignment="Right" FontSize="13" VerticalContentAlignment="Center" />
 </Grid>

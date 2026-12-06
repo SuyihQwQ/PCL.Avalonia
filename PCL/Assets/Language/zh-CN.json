@@ -2124,5 +2124,11 @@
   "LangPageSetupSystemSystemCacheFolderDefault": "默认",
   "LangUpdateBtnAck": "我知道了",
   "LangUpdateReadOnlyHint": "启动器所在目录不可写，无法自动更新。请通过包管理器或自行编译更新。",
-  "LangPageSetupSystemUpdateCheck": "检查更新"
+  "LangPageSetupSystemUpdateCheck": "检查更新",
+  "LangPageLoginAuthYggdrasilConnect": "第三方登录：Yggdrasil Connect OAuth",
+  "LangPageLoginAuthYggdrasilConnectNeedServer": "请先在 版本设置 → 设置 → 服务器 中填写 Yggdrasil Connect 认证服务器地址。",
+  "LangPageLoginAuthYggdrasilConnectCode": "请在浏览器中输入授权码 {0} 完成登录。",
+  "LangPageLoginAuthYggdrasilConnectSuccess": "Yggdrasil Connect 登录成功：{0}",
+  "LangPageLoginAuthYggdrasilConnectFailed": "Yggdrasil Connect 登录失败：{0}",
+  "LangPageLoginAuthYggdrasilConnectNoProfile": "该账号没有可用的角色。"
 }

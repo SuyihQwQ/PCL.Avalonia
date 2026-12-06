@@ -12,15 +12,26 @@ Public Class MyMsgLogin
     Private ReadOnly DeviceCode As String
     Private ReadOnly Website As String
     Private IsLoginStarted As Boolean = False
+    ''' <summary>是否复用本弹窗处理 Yggdrasil Connect 的 OAuth 设备码登录。</summary>
+    Private ReadOnly IsConnect As Boolean = False
+    Private ReadOnly ConnectTokenUrl As String = ""
+    Private ReadOnly ConnectClientId As String = "hmcl"
 
     Public Sub New(Converter As MyMsgBoxConverter)
         MyBase.New(Converter)
         Data = CType(Converter.Content, JObject)
         UserCode = Data("user_code").ToString()
         DeviceCode = Data("device_code").ToString()
-        Website = Data("verification_uri").ToString()
+        IsConnect = Data("yggdrasil_connect") IsNot Nothing AndAlso Data("yggdrasil_connect").ToObject(Of Boolean)()
+        If IsConnect Then
+            ConnectTokenUrl = Data("token_url").ToString()
+            ConnectClientId = If(Data("client_id")?.ToString(), "hmcl")
+            Website = If(Data("verification_uri_complete")?.ToString(), Data("verification_uri").ToString())
+        Else
+            Website = Data("verification_uri").ToString()
+        End If
 
-        LabTitle.Text = "登录 Minecraft"
+        LabTitle.Text = If(IsConnect, "Yggdrasil Connect 登录", "登录 Minecraft")
         Btn1.Text = "重新打开网页"
         Btn1.IsVisible = True
         Btn2.Text = "复制代码"
@@ -42,10 +53,13 @@ Public Class MyMsgLogin
             .TextTrimming = TextTrimming.None,
             .Padding = New Thickness(1),
             .VerticalAlignment = VerticalAlignment.Top,
-            .Text =
+            .Text = If(IsConnect,
+                $"登录网页将自动开启，请在网页中输入授权码 {UserCode}，已自动复制。" & vbCrLf & vbCrLf &
+                $"若网页没有自动打开，可以手动访问 {Website}。" & vbCrLf &
+                $"授权完成后本窗口会自动关闭。",
                 $"登录网页将自动开启，请在网页中输入 {UserCode}（已自动复制）。" & vbCrLf & vbCrLf &
                 $"如果网络环境不佳，网页可能一直加载不出来，届时请使用加速器或 VPN 改善网络环境。" & vbCrLf &
-                $"你也可以用其他设备打开 {Website} 并输入上述代码。"}
+                $"你也可以用其他设备打开 {Website} 并输入上述代码。")}
         Caption.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray2")
         PanCaption.Content = Caption
         Grid.SetRow(PanCaption, 3)
@@ -80,6 +94,53 @@ Public Class MyMsgLogin
         Finished(New OperationCanceledException)
     End Sub
 
+    ''' <summary>Yggdrasil Connect 的设备码轮询，成功后返回 OAuth access_token。</summary>
+    Private Sub PollConnect()
+        Dim Deadline As Long = Environment.TickCount64 + 10 * 60 * 1000
+        Dim Interval As Integer = Math.Max(2, If(Data("interval") Is Nothing, 5, Data("interval").ToObject(Of Integer)()))
+        Do While Not Converter.IsExited
+            If Environment.TickCount64 > Deadline Then
+                Finished(New TimeoutException("等待授权超时，请重新发起登录。"))
+                Return
+            End If
+            Try
+                Dim Raw As String = NetRequestByClient(ConnectTokenUrl, HttpMethod.Post,
+                    Content:="grant_type=urn:ietf:params:oauth:grant-type:device_code" & "&" &
+                            "device_code=" & Uri.EscapeDataString(DeviceCode) & "&" &
+                            "client_id=" & Uri.EscapeDataString(ConnectClientId),
+                    ContentType:="application/x-www-form-urlencoded",
+                    Timeout:=10000, MakeLog:=False, RequireJson:=True)
+                Dim Json As JObject = Raw.DeserializeJson()
+                Dim Token As String = Json("access_token")?.ToString()
+                If Not String.IsNullOrWhiteSpace(Token) Then
+                    Hint("网页登录成功！", HintType.Green)
+                    Finished(Token)
+                    Return
+                End If
+                Thread.Sleep(Interval * 1000)
+            Catch ex As Exception
+                Dim Response As String = ""
+                If TypeOf ex Is HttpRequestCodeException Then Response = CType(ex, HttpRequestCodeException).Response
+                If Response.Contains("authorization_pending") Then
+                    Thread.Sleep(Interval * 1000)
+                    Continue Do
+                ElseIf Response.Contains("slow_down") Then
+                    Interval += 5
+                    Thread.Sleep(Interval * 1000)
+                    Continue Do
+                ElseIf Response.Contains("expired_token") Then
+                    Finished(New Exception("$设备码已过期，请重新发起登录。"))
+                    Return
+                ElseIf Response.Contains("access_denied") Then
+                    Finished(New Exception("$你拒绝了授权。"))
+                    Return
+                End If
+                Logger.Warn(ex, "Yggdrasil Connect 轮询失败")
+                Thread.Sleep(2000)
+            End Try
+        Loop
+    End Sub
+
     Private Sub Finished(Result As Object)
         If Converter.IsExited Then Return
         Converter.IsExited = True
@@ -95,6 +156,10 @@ Public Class MyMsgLogin
         OpenWebsite(Website)
         ClipboardSet(UserCode)
         Thread.Sleep((Data("interval").ToObject(Of Integer)() - 1) * 1000)
+        If IsConnect Then
+            PollConnect()
+            Return
+        End If
         '轮询
         Dim UnknownFailureCount As Integer = 0
         Do While Not Converter.IsExited
