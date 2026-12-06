@@ -386,17 +386,18 @@ Public Class PageInstanceSetup
         If ComboServerLogin.SelectedIndex < 0 Then Return
         UpdateServerLoginUI()
         Dim Type As Integer = ComboServerLogin.SelectedIndex
-        If ComboServerLoginLast = Type Then Return
         ComboServerLoginLast = Type
+        '与已保存的值比较而不是缓存的旧值，否则来回切换时会漏存
+        If Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance) = Type Then Return
         Settings.Set("VersionServerLogin", Type, Instance:=PageInstanceLeft.Instance)
     End Sub
-    Private Sub ServerLoginConfig_Changed() Handles TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged
+    Private Sub ServerLoginConfig_Changed() Handles TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
         If AniControlEnabled <> 0 OrElse ComboServerLogin.SelectedIndex < 0 Then Return
         Dim Type As Integer = ComboServerLogin.SelectedIndex
         If Type = 3 AndAlso Not TextServerNide.IsValidated Then Return
         If Type = 4 AndAlso Not TextServerAuthServer.IsValidated Then Return
-        If Type = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
-        If ComboServerLoginLast = Type Then Return
+        If ComboServerLoginLast = Type AndAlso
+           Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance) = Type Then Return
         ComboServerLoginLast = Type
         Settings.Set("VersionServerLogin", Type, Instance:=PageInstanceLeft.Instance)
     End Sub

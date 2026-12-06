@@ -229,6 +229,20 @@ Public Module ModMinecraft
                 Settings.Set("CacheAuthAccess", "")
                 Logger.Info("服务器改变，要求重新登录 Authlib-Injector")
             End If
+            'Yggdrasil Connect 重判
+            Dim InstanceYcServer As String = Settings.Get(Of String)("VersionServerYggdrasilConnect", Instance:=value)
+            Dim EffectiveYcServer As String = If(String.IsNullOrEmpty(InstanceYcServer), Settings.Get(Of String)("CacheYggdrasilConnectServer"), InstanceYcServer)
+            If AniControlEnabled = 0 AndAlso
+               EffectiveYcServer <> Settings.Get(Of String)("CacheYggdrasilConnectServer") AndAlso
+               Settings.Get(Of Integer)("VersionServerLogin", Instance:=value) = 5 Then
+                Settings.Set("CacheYggdrasilConnectAccess", "")
+                Logger.Info("服务器改变，要求重新登录 Yggdrasil Connect")
+            End If
+            If Settings.Get(Of Integer)("VersionServerLogin", Instance:=value) = 5 Then
+                If Not String.IsNullOrEmpty(EffectiveYcServer) Then Settings.Set("CacheYggdrasilConnectServer", EffectiveYcServer)
+                Dim InstanceYcName As String = Settings.Get(Of String)("VersionServerYggdrasilConnectName", Instance:=value)
+                If Not String.IsNullOrEmpty(InstanceYcName) Then Settings.Set("CacheYggdrasilConnectServerName", InstanceYcName)
+            End If
             If Settings.Get(Of Integer)("VersionServerLogin", Instance:=value) = 4 Then
                 If Not String.IsNullOrEmpty(EffectiveAuthServer) Then Settings.Set("CacheAuthServerServer", EffectiveAuthServer)
                 Dim InstanceAuthName As String = Settings.Get(Of String)("VersionServerAuthName", Instance:=value)
@@ -761,6 +775,7 @@ ExitDataLoad:
                 ElseIf State <> McInstanceState.Error Then
                     If Settings.Get(Of Integer)("VersionServerLogin", Instance:=Me) = 3 Then Info += ", 统一通行证验证"
                     If Settings.Get(Of Integer)("VersionServerLogin", Instance:=Me) = 4 Then Info += ", Authlib 验证"
+                    If Settings.Get(Of Integer)("VersionServerLogin", Instance:=Me) = 5 Then Info += ", Yggdrasil Connect 验证"
                 End If
             End If
         End Sub
@@ -1860,8 +1875,9 @@ OnLoaded:
             End Try
         End If
 
-        'Authlib-Injector 文件
-        If Settings.Get(Of Integer)("VersionServerLogin", Instance:=Instance) = 4 Then
+        'Authlib-Injector 文件（Yggdrasil Connect 也需要）
+        If Settings.Get(Of Integer)("VersionServerLogin", Instance:=Instance) = 4 OrElse
+           Settings.Get(Of Integer)("VersionServerLogin", Instance:=Instance) = 5 Then
             Dim TargetFile = PathPure.Value & "authlib-injector.jar"
             Try
                 Logger.Info("开始获取 Authlib-Injector 下载信息")

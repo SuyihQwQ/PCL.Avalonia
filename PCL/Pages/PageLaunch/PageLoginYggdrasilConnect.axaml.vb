@@ -41,8 +41,9 @@ Public Class PageLoginYggdrasilConnect
 
     Private Shared Function GetServerName() As String
         Try
-            Dim Value As String = If(IsNothing(McInstanceSelected), "",
-                Settings.Get(Of String)("VersionServerYggdrasilConnectName", Instance:=McInstanceSelected))
+            Dim Value As String = ""
+            If McInstanceSelected IsNot Nothing Then Value = Settings.Get(Of String)("VersionServerYggdrasilConnectName", Instance:=McInstanceSelected)
+            If String.IsNullOrWhiteSpace(Value) Then Value = Settings.Get(Of String)("CacheYggdrasilConnectServerName")
             Return If(Value, "").Trim()
         Catch ex As Exception
             Logger.Warn(ex, "读取 Yggdrasil Connect 服务器名称失败")
@@ -119,8 +120,10 @@ Public Class PageLoginYggdrasilConnect
         PanLoggedIn.IsVisible = HasSession
         If HasSession Then
             LabName.Text = Settings.Get(Of String)("CacheYggdrasilConnectName")
+            '只显示服务器名称，不暴露地址（与 Authlib-Injector 的已登录界面一致）
             Dim Name As String = GetServerName()
-            LabServer.Text = If(Name <> "", Name, Settings.Get(Of String)("CacheYggdrasilConnectServer"))
+            LabServer.Text = If(Name, "")
+            LabServer.IsVisible = Name <> ""
         End If
     End Sub
 

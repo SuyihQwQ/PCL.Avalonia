@@ -1444,12 +1444,18 @@ NextInstance:
             If String.IsNullOrEmpty(NideServer) Then NideServer = Settings.Get(Of String)("CacheNideServer")
             Args.Add("-javaagent:""${pure_directory}${path_separator}nide8auth.jar""=""" & NideServer & """")
         End If
-        'Authlib-Injector
-        If McLoginLoader.Output.Type = "Auth" Then
+        'Authlib-Injector（Yggdrasil Connect 与 Authlib-Injector 共用同一个 agent）
+        If McLoginLoader.Output.Type = "Auth" OrElse McLoginLoader.Output.Type = "YggdrasilConnect" Then
             'WINDOWS-ROOT 密钥库类型只在 Windows 上存在，其他平台沿用 Java 自带的 cacerts
             If OperatingSystem.IsWindows() AndAlso McLaunchJavaSelected.Version.Major >= 6 Then Args.Add("-Djavax.net.ssl.trustStoreType=WINDOWS-ROOT") '信任系统根证书（5252#）
-            Dim Server As String = Settings.Get(Of String)("VersionServerAuthServer", Instance:=McInstanceSelected)
-            If String.IsNullOrEmpty(Server) Then Server = Settings.Get(Of String)("CacheAuthServerServer")
+            Dim Server As String
+            If McLoginLoader.Output.Type = "YggdrasilConnect" Then
+                Server = Settings.Get(Of String)("VersionServerYggdrasilConnect", Instance:=McInstanceSelected)
+                If String.IsNullOrEmpty(Server) Then Server = Settings.Get(Of String)("CacheYggdrasilConnectServer")
+            Else
+                Server = Settings.Get(Of String)("VersionServerAuthServer", Instance:=McInstanceSelected)
+                If String.IsNullOrEmpty(Server) Then Server = Settings.Get(Of String)("CacheAuthServerServer")
+            End If
             Try
                 McLaunchLog($"开始 Authlib Injector Prefetch")
                 Dim Response As String = NetRequestByClientRetry(Server, Encoding:=Encoding.UTF8)

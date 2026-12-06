@@ -505,7 +505,9 @@ UnknownType:
                 PanType.IsVisible = False
                 PanTypeOne.IsVisible = True
                 PathTypeOne.Data = Geometry.Parse(Logo.IconButtonCard)
-                LabTypeOne.Text = "Yggdrasil Connect 登录"
+                Dim YcName As String = If(IsNothing(McInstanceSelected), "",
+                    Settings.Get(Of String)("VersionServerYggdrasilConnectName", Instance:=McInstanceSelected))
+                LabTypeOne.Text = If(String.IsNullOrWhiteSpace(YcName), "第三方登录", YcName)
             Case 4 'Authlib-Injector
                 If Settings.Get(Of String)("CacheAuthAccess") = "" AndAlso Settings.Get(Of String)("CacheAuthName") = "" Then
                     Type = PageType.Auth
