@@ -40,15 +40,16 @@ public class DataModePickerReentrancyTests {
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         var calls = 0;
         try {
-            // 第一次选择：用户取消（返回空）→ 回退到原模式，绝不能再次弹窗
             global::MeloongCore.Compat.Dialogs.SelectFolderOverride = (_, _, _) => { calls++; return []; };
+            // 切到自定义只展开路径行，不应主动弹选择器
             page.RadioDataModeCustom.SetChecked(true, true);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.Equal(1, calls);
+            Assert.Equal(0, calls);
+            Assert.True(page.PanDataFolderCustom.IsVisible, "自定义路径行没有展开");
             // 再点全局也不应该弹选择器
             page.RadioDataModeSystem.SetChecked(true, true);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.Equal(1, calls);
+            Assert.Equal(0, calls);
         } finally {
             global::MeloongCore.Compat.Dialogs.SelectFolderOverride = null;
             window.Close();

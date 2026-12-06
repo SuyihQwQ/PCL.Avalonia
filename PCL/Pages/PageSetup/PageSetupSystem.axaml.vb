@@ -179,9 +179,8 @@ Public Class PageSetupSystem
         If _SuppressModeCheck OrElse AniControlEnabled <> 0 Then Return
         PanDataFolderCustom.IsVisible = RadioDataModeCustom.Checked
         If RadioDataModeCustom.Checked Then
-            '只有用户手动点选“自定义”时才弹选择器，程序化回退不能再触发一次
-            If e IsNot Nothing AndAlso Not e.RaiseByMouse Then Return
-            PickCustomDataFolder()
+            '切到自定义时只展开路径行，等用户点输入框再选文件夹
+            If String.IsNullOrWhiteSpace(TextDataFolderCustom.Text) Then TextDataFolderCustom.Text = PathData
             Return
         End If
         CommitDataFolderMode()
