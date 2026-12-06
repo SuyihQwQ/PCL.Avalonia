@@ -409,7 +409,7 @@ Public Class PageInstanceSetup
     Private PendingServerLoginType As Integer = -1
     Private PendingServerLoginTimer As Avalonia.Threading.DispatcherTimer
     '与原版一致：选择变化与输入框校验通过时都走这里；Yggdrasil Connect 允许先选类型再填地址
-    Private Sub ComboServerLogin_Changed() Handles ComboServerLogin.SelectionChanged, TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
+    Private Sub ComboServerLogin_Changed(sender As Object, e As EventArgs) Handles ComboServerLogin.SelectionChanged, TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
         '页面切换动画期间会临时禁用设置保存；这里的改动不能直接丢掉，先记下来，等动画结束后补写
         If AniControlEnabled <> 0 Then
             If ComboServerLogin.SelectedIndex >= 0 Then
@@ -424,8 +424,16 @@ Public Class PageInstanceSetup
         If ComboServerLogin.SelectedIndex = 3 AndAlso Not TextServerNide.IsValidated Then Return
         If ComboServerLogin.SelectedIndex = 4 AndAlso Not TextServerAuthServer.IsValidated Then Return
         If ComboServerLogin.SelectedIndex = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
-        '检查结果是否发生改变
-        If ComboServerLoginLast = ComboServerLogin.SelectedIndex Then Return
+        '检查结果是否发生改变：下拉框看“上次选中的值”，输入框则直接和已保存的值比较。
+        '否则先选类型（当时地址还没填、被上面的校验挡住）再填地址时，会因为 Last 已等于当前索引而漏存。
+        Dim FromCombo As Boolean = TypeOf sender Is MyComboBox
+        If FromCombo Then
+            If ComboServerLoginLast = ComboServerLogin.SelectedIndex Then Return
+        Else
+            Dim CurrentInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
+            If CurrentInstance IsNot Nothing AndAlso
+               Settings.Get(Of Integer)("VersionServerLogin", Instance:=CurrentInstance) = ComboServerLogin.SelectedIndex Then Return
+        End If
         ComboServerLoginLast = ComboServerLogin.SelectedIndex
         'PageInstanceLeft.Instance 理论上已就绪，这里再兜一层，避免写入被静默丢弃
         Dim TargetInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
