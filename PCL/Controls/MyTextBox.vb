@@ -161,6 +161,22 @@ Public Class MyTextBox
 
     '颜色
 
+    ''' <summary>校验失败时把占位提示文字改成亮红色，保证深色模式下的对比度。</summary>
+    Private Sub RefreshHintColor(Invalid As Boolean)
+        Try
+            If _labHint Is Nothing Then Return
+            If Invalid Then
+                _labHint.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushRedLight")
+                _labHint.Opacity = 1
+            Else
+                _labHint.SetResourceReference(TextBlock.ForegroundProperty, "PlaceholderForeground")
+                _labHint.Opacity = 0.6
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "刷新输入框提示文字颜色失败")
+        End Try
+    End Sub
+
     Private Sub RefreshColor()
         Try
             If TemplatedParent IsNot Nothing AndAlso TypeOf TemplatedParent Is MyComboBox Then Return
@@ -192,6 +208,8 @@ Public Class MyTextBox
                 AnimationTime = 200
             End If
             If Not HasBackground Then BackColorName = "ColorBrushTransparent"
+            '校验失败时提示文字也要跟着变色，否则深色模式下会是灰底灰字
+            RefreshHintColor(Not (IsValidated OrElse Not IsTextChanged))
             If IsControlLoaded AndAlso AniControlEnabled = 0 Then
                 AniStart({
                          AaColor(Me, Border.BorderBrushProperty, ForeColorName, AnimationTime),
