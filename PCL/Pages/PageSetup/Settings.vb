@@ -418,7 +418,8 @@ Public Class Settings
             Entry.Set(CTypeDynamic(GotValue, Entry.Type), InstancePath)
         Catch ex As Exception
             Logger.Error(ex, $"读取设置失败：{Key}", LogBehavior.Toast)
-            Entry.Set(CTypeDynamic(Entry.DefaultValue, Entry.Type), InstancePath)
+            '不要把默认值写进缓存：否则一次读失败会让这个键永远返回默认值（例如版本还没加载完时读书失败）
+            Return CTypeDynamic(Entry.DefaultValue, Entry.Type)
         End Try
         Return Entry.GetCache(InstancePath)
     End Function
