@@ -60,6 +60,7 @@ Namespace Global.PCL
         Friend WithEvents TextServerEnter As PCL.MyTextBox
         Friend WithEvents PanServerNide As Avalonia.Controls.Grid
         Friend WithEvents BtnServerAuthLittle As PCL.MyButton
+        Friend WithEvents BtnServerYggdrasilConnectKa4u As PCL.MyButton
         Friend WithEvents CardAdvance As PCL.MyCard
         Friend WithEvents TextAdvanceJvm As PCL.MyTextBox
         Friend WithEvents TextAdvanceGame As PCL.MyTextBox
@@ -168,6 +169,8 @@ Namespace Global.PCL
             If PanServerNide Is Nothing Then Throw New InvalidOperationException("找不到控件：PanServerNide")
             BtnServerAuthLittle = FindControl(Of PCL.MyButton)("BtnServerAuthLittle")
             If BtnServerAuthLittle Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnServerAuthLittle")
+            BtnServerYggdrasilConnectKa4u = FindControl(Of PCL.MyButton)("BtnServerYggdrasilConnectKa4u")
+            If BtnServerYggdrasilConnectKa4u Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnServerYggdrasilConnectKa4u")
             CardAdvance = FindControl(Of PCL.MyCard)("CardAdvance")
             If CardAdvance Is Nothing Then Throw New InvalidOperationException("找不到控件：CardAdvance")
             TextAdvanceJvm = FindControl(Of PCL.MyTextBox)("TextAdvanceJvm")

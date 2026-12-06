@@ -56,4 +56,16 @@
     <SolidColorBrush x:Key="ColorBrushCard" Color="#f5ffffff" />
     <SolidColorBrush x:Key="ColorBrushBackgroundTransparentSidebar" Color="#F1FFFFFF" />
 
+
+    <!-- 校验失败时的红底：浅色/深色分别给一套，避免深色模式下糊成一片 -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="ColorBrushRedBack" Color="#33fbdddd" />
+            <SolidColorBrush x:Key="ColorBrushRedLight" Color="#ff4c4c" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="ColorBrushRedBack" Color="#40ff4c4c" />
+            <SolidColorBrush x:Key="ColorBrushRedLight" Color="#ff8080" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

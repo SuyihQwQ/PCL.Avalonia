@@ -453,7 +453,20 @@ Public Class PageLaunchLeft
             Settings.Set("LoginPageType", LoginPageType)
         Else
             LoginPageType = Settings.Get(Of Integer)("LoginPageType")
+            '没有选中版本时（例如实例列表正在重载）不要因为缓存的页面种类是“正版或离线”
+            '就把已经登录的第三方账号界面顶掉
+            If LoginPageType <= 2 Then
+                Select Case Settings.Get(Of McLoginType)("LoginType")
+                    Case McLoginType.YggdrasilConnect
+                        If Settings.Get(Of String)("CacheYggdrasilConnectAccess") <> "" Then LoginPageType = 5
+                    Case McLoginType.Auth
+                        If Settings.Get(Of String)("CacheAuthAccess") <> "" Then LoginPageType = 4
+                    Case McLoginType.Nide
+                        If Settings.Get(Of String)("CacheNideAccess") <> "" Then LoginPageType = 3
+                End Select
+            End If
         End If
+        Logger.Trace($"登录页面：种类 {LoginPageType}（选中版本：{If(McInstanceSelected Is Nothing, "无", McInstanceSelected.Name)}）")
         Select Case LoginPageType
             Case 0 '正版或离线
 UnknownType:

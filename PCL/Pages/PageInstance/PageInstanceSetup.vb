@@ -70,6 +70,7 @@ Public Class PageInstanceSetup
             UpdateJavaList()
 
             '服务器
+            IsReloadingServerLogin = True
             Dim LoginStored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance)
             ComboServerLoginLast = LoginStored
             ComboServerLogin.SelectedIndex = LoginStored
@@ -83,6 +84,7 @@ Public Class PageInstanceSetup
             End If
 
             SettingService.RefreshSettings(Me)
+            IsReloadingServerLogin = False
             ComboRamOptimize.IsEnabled = ModPlatform.SupportsRamOptimize
             RefreshJavaLaunchWrapperSetting()
 
@@ -379,25 +381,39 @@ Public Class PageInstanceSetup
     End Sub
 
     '全局
-    Private ComboServerLoginLast As Integer
+    Private ComboServerLoginLast As Integer = -1
+    ''' <summary>重载期间不保存登录方式，避免下拉框初始化选中第 0 项时把配置覆盖成"正版或离线"。</summary>
+    Private IsReloadingServerLogin As Boolean = True
     Private Sub ComboServerLogin_Changed() Handles ComboServerLogin.SelectionChanged
-        'XAML 的 IsSelected 会在页面挂上视觉树时触发一次选中，不能当作设置修改
-        If AniControlEnabled <> 0 OrElse Not IsLoaded Then Return
+        '这里只负责刷新界面；真正写设置放到下拉关闭（用户确认选择）时，避免初始化/重载把配置冲掉
         If ComboServerLogin.SelectedIndex < 0 Then Return
         UpdateServerLoginUI()
-        Dim Type As Integer = ComboServerLogin.SelectedIndex
-        ComboServerLoginLast = Type
-        '与已保存的值比较而不是缓存的旧值，否则来回切换时会漏存
-        If Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance) = Type Then Return
-        Settings.Set("VersionServerLogin", Type, Instance:=PageInstanceLeft.Instance)
     End Sub
-    Private Sub ServerLoginConfig_Changed() Handles TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
-        If AniControlEnabled <> 0 OrElse ComboServerLogin.SelectedIndex < 0 Then Return
+
+    Private Sub ComboServerLogin_DropDownClosed(sender As Object, e As EventArgs) Handles ComboServerLogin.DropDownClosed
+        Try
+            If IsReloadingServerLogin OrElse AniControlEnabled <> 0 OrElse Not IsLoaded Then Return
+            If PageInstanceLeft.Instance Is Nothing Then Return
+            If ComboServerLogin.SelectedIndex < 0 Then Return
+            Dim Type As Integer = ComboServerLogin.SelectedIndex
+            ComboServerLoginLast = Type
+            If Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance) = Type Then Return
+            Logger.Info($"保存登录方式：{Type}")
+            Settings.Set("VersionServerLogin", Type, Instance:=PageInstanceLeft.Instance)
+        Catch ex As Exception
+            Logger.Warn(ex, "保存登录方式失败")
+        End Try
+    End Sub
+    Private Sub ServerLoginConfig_Changed(sender As Object, e As EventArgs) Handles TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
+        If IsReloadingServerLogin OrElse AniControlEnabled <> 0 OrElse ComboServerLogin.SelectedIndex < 0 Then Return
+        If PageInstanceLeft.Instance Is Nothing Then Return
+        '只有当前显示的那个输入框被改动才需要保存类型，隐藏控件刷新文本时不应写设置
+        Dim ChangedBox = TryCast(sender, Control)
+        If ChangedBox IsNot Nothing AndAlso Not ChangedBox.IsVisible Then Return
         Dim Type As Integer = ComboServerLogin.SelectedIndex
         If Type = 3 AndAlso Not TextServerNide.IsValidated Then Return
         If Type = 4 AndAlso Not TextServerAuthServer.IsValidated Then Return
-        If ComboServerLoginLast = Type AndAlso
-           Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance) = Type Then Return
+        If Settings.Get(Of Integer)("VersionServerLogin", Instance:=PageInstanceLeft.Instance) = Type Then Return
         ComboServerLoginLast = Type
         Settings.Set("VersionServerLogin", Type, Instance:=PageInstanceLeft.Instance)
     End Sub
@@ -420,7 +436,31 @@ Public Class PageInstanceSetup
         TextServerYggdrasilConnectRegister.IsVisible = Type = 5
         LabServerYggdrasilConnectName.IsVisible = Type = 5
         TextServerYggdrasilConnectName.IsVisible = Type = 5
+        BtnServerYggdrasilConnectKa4u.IsVisible = Type = 5
         CardServer.TriggerForceResize()
+    End Sub
+
+    '卡死你皮肤站
+    Private Sub BtnServerYggdrasilConnectKa4u_Click(sender As Object, e As EventArgs) Handles BtnServerYggdrasilConnectKa4u.Click
+        If TextServerYggdrasilConnect.Text <> "" AndAlso
+           Not TextServerYggdrasilConnect.Text.StartsWith("http://skin.ka4u.cn", StringComparison.OrdinalIgnoreCase) AndAlso
+            MyMsgBox("即将把第三方登录设置覆盖为卡死你皮肤站登录。" & vbCrLf & "除非你是服主，或者服主要求你这样做，否则请不要继续。" & vbCrLf & vbCrLf & "是否确实需要覆盖当前设置？",
+                     "设置覆盖确认", "继续", "取消") = 2 Then Return
+        AniControlEnabled += 1
+        Try
+            ComboServerLogin.SelectedIndex = 5
+            TextServerYggdrasilConnect.Text = "http://skin.ka4u.cn/api/yggdrasil"
+            TextServerYggdrasilConnectRegister.Text = "https://skin.ka4u.cn/auth/register"
+            TextServerYggdrasilConnectName.Text = "卡死你皮肤站"
+        Finally
+            AniControlEnabled -= 1
+        End Try
+        UpdateServerLoginUI()
+        Settings.Set("VersionServerYggdrasilConnect", "http://skin.ka4u.cn/api/yggdrasil", Instance:=PageInstanceLeft.Instance)
+        Settings.Set("VersionServerYggdrasilConnectRegister", "https://skin.ka4u.cn/auth/register", Instance:=PageInstanceLeft.Instance)
+        Settings.Set("VersionServerYggdrasilConnectName", "卡死你皮肤站", Instance:=PageInstanceLeft.Instance)
+        Settings.Set("VersionServerLogin", 5, Instance:=PageInstanceLeft.Instance)
+        Hint("已切换为卡死你皮肤站登录。", HintType.Green)
     End Sub
 
     'LittleSkin

@@ -163,9 +163,13 @@
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginThirdPartyAuthlib}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect}" />
                         </local:MyComboBox>
-                        <TextBlock x:Name="LabServerYggdrasilConnect" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Left" Text="Yggdrasil Connect 服务器" Margin="0,8,25,0" IsVisible="False" />
+                        <TextBlock x:Name="LabServerYggdrasilConnect" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Left" Text="认证服务器（必填）" Margin="0,8,25,0" IsVisible="False" />
                         <local:MyTextBox x:Name="TextServerYggdrasilConnect" Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="1" Margin="0,8,0,0" IsVisible="False"
-                                         local:SettingService.Key="VersionServerYggdrasilConnect" HintText="https://example.com/api/yggdrasil" />
+                                         local:SettingService.Key="VersionServerYggdrasilConnect" HintText="https://example.com/api/yggdrasil">
+                            <local:MyTextBox.ValidateRules>
+                                <local:ValidateHttp />
+                            </local:MyTextBox.ValidateRules>
+                        </local:MyTextBox>
                         <TextBlock x:Name="LabServerNide" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionSetupServerLoginServerID}" Margin="0,8,25,0" IsVisible="False" />
                         <local:MyTextBox x:Name="TextServerNide" Grid.Row="1" Grid.ColumnSpan="2" ShowValidateResult="False" local:SettingService.Key="VersionServerNide" Grid.Column="1" Margin="0,8,0,0" IsVisible="False" HintText="{DynamicResource LangAvalonia0101}">
                             <local:MyTextBox.ValidateRules>
@@ -187,7 +191,11 @@
                         <TextBlock x:Name="LabServerAuthName" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionSetupServerLoginServerName}" Margin="0,8,25,0" IsVisible="False" />
                         <local:MyTextBox x:Name="TextServerAuthName" Grid.Row="3" Grid.ColumnSpan="2" ShowValidateResult="False" local:SettingService.Key="VersionServerAuthName" Grid.Column="1" Margin="0,8,0,0" IsVisible="False" HintText="{DynamicResource LangPageVersionSetupServerLoginServerNameToolTip}" />
                         <TextBlock x:Name="LabServerYggdrasilConnectRegister" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionSetupServerLoginRegister}" Margin="0,8,25,0" IsVisible="False" />
-                        <local:MyTextBox x:Name="TextServerYggdrasilConnectRegister" Grid.Row="2" Grid.ColumnSpan="2" ShowValidateResult="False" local:SettingService.Key="VersionServerYggdrasilConnectRegister" Grid.Column="1" Margin="0,8,0,0" IsVisible="False" HintText="{DynamicResource LangPageVersionSetupServerLoginRegisterWeb}" />
+                        <local:MyTextBox x:Name="TextServerYggdrasilConnectRegister" Grid.Row="2" Grid.ColumnSpan="2" ShowValidateResult="False" local:SettingService.Key="VersionServerYggdrasilConnectRegister" Grid.Column="1" Margin="0,8,0,0" IsVisible="False" HintText="{DynamicResource LangPageVersionSetupServerLoginRegisterWeb}">
+                            <local:MyTextBox.ValidateRules>
+                                <local:ValidateHttp />
+                            </local:MyTextBox.ValidateRules>
+                        </local:MyTextBox>
                         <TextBlock x:Name="LabServerYggdrasilConnectName" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionSetupServerLoginServerName}" Margin="0,8,25,0" IsVisible="False" />
                         <local:MyTextBox x:Name="TextServerYggdrasilConnectName" Grid.Row="3" Grid.ColumnSpan="2" ShowValidateResult="False" local:SettingService.Key="VersionServerYggdrasilConnectName" Grid.Column="1" Margin="0,8,0,0" IsVisible="False" HintText="{DynamicResource LangPageVersionSetupServerLoginServerNameToolTip}" />
                         <TextBlock VerticalAlignment="Center" Grid.Row="5" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionSetupServerLoginAutoEnterServer}" Margin="0,0,25,0" />
@@ -201,6 +209,7 @@
                                         local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://login.mc-user.com:233/server/intro" />
                     </Grid>
                     <local:MyButton x:Name="BtnServerAuthLittle" Height="35" MinWidth="150" Margin="0,12,0,0" Text="{DynamicResource LangPageVersionSetupServerLoginServerSetLittleSkin}" HorizontalAlignment="Left" ColorType="Highlight" />
+                    <local:MyButton x:Name="BtnServerYggdrasilConnectKa4u" Height="35" MinWidth="150" Margin="0,12,0,0" Text="设置为卡死你皮肤站" HorizontalAlignment="Left" ColorType="Highlight" IsVisible="False" />
                 </StackPanel>
             </local:MyCard>
             <local:MyCard x:Name="CardAdvance" Margin="0,0,0,15" Title="{DynamicResource LangPageSetupLaunchLaunchAdvanceOptions}" IsSwapped="True" CanSwap="True">
