@@ -408,6 +408,12 @@ Refresh:
                 FrmMain.BtnTitleSelect3.IsVisible = HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageSetup")
                 FrmMain.BtnTitleSelect4.IsVisible = HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageOther")
             End If
+            '启动页左侧的版本选择 / 版本设置入口
+            Try
+                ModMain.FrmLaunchLeft?.RefreshButtonsUI()
+            Catch ex As Exception
+                Logger.Warn(ex, "刷新启动页按钮可见性失败")
+            End Try
             '功能
             If Instance IsNot Nothing Then
                 Instance.CardSwitch.IsVisible = HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenFunctionHidden")

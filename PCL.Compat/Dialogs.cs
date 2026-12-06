@@ -51,7 +51,7 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return null;
         }
-        if (TryNativePicker("save", title, defaultDirectory, false, filter) is { Count: > 0 } nativeSave) {
+        if (ModalityHost.RunSync(() => TryNativePickerAsync("save", title, defaultDirectory, false, filter), 300_000) is { Count: > 0 } nativeSave) {
             return nativeSave[0];
         }
         var filters = filter?.ToList();
@@ -89,7 +89,7 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return [];
         }
-        if (TryNativePicker("open", title, defaultDirectory, multiselect) is { } nativeFiles) {
+        if (ModalityHost.RunSync(() => TryNativePickerAsync("open", title, defaultDirectory, multiselect), 300_000) is { } nativeFiles) {
             return nativeFiles;
         }
         var types = BuildFileTypes(filter);
@@ -121,7 +121,7 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return [];
         }
-        if (TryNativePicker("folder", title, defaultDirectory, multiselect) is { } nativeFolders) {
+        if (ModalityHost.RunSync(() => TryNativePickerAsync("folder", title, defaultDirectory, multiselect), 300_000) is { } nativeFolders) {
             return nativeFolders.Select(f => PathUtils.AddSlashSuffix(f)).ToList();
         }
         IReadOnlyList<IStorageFolder> folders;
@@ -144,7 +144,7 @@ public static class Dialogs {
     /// Avalonia 的 StorageProvider 依赖 xdg-desktop-portal，部分桌面/沙箱环境下会直接失败。
     /// 返回 null 表示没有可用的原生工具，需要退回 StorageProvider。
     /// </summary>
-    private static List<string>? TryNativePicker(string kind, string title, string? defaultDirectory, bool multiselect,
+    private static async Task<List<string>?> TryNativePickerAsync(string kind, string title, string? defaultDirectory, bool multiselect,
         IEnumerable<(string Extension, string Display)>? filter = null) {
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsFreeBSD()) return null;
         foreach (var tool in new[] { "zenity", "kdialog" }) {
@@ -193,11 +193,17 @@ public static class Dialogs {
                 foreach (var arg in args) info.ArgumentList.Add(arg);
                 using var process = Process.Start(info);
                 if (process is null) continue;
-                var output = process.StandardOutput.ReadToEnd();
-                process.WaitForExit(300_000);
-                if (process.ExitCode != 0) {
-                    Logger.Info($"{tool} 选择器被取消（退出码 {process.ExitCode}）");
+                var outputTask = process.StandardOutput.ReadToEndAsync();
+                await process.WaitForExitAsync();
+                var output = await outputTask;
+                if (process.ExitCode == 1) {
+                    Logger.Info($"{tool} 选择器被取消");
                     return [];
+                }
+                if (process.ExitCode != 0) {
+                    var error = process.StandardError.ReadToEnd().Trim();
+                    Logger.Warn($"{tool} 选择器失败（退出码 {process.ExitCode}）：{error}");
+                    continue;
                 }
                 var results = output
                     .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -270,14 +276,42 @@ public static class Dialogs {
     private static void Beep() {
         try {
             if (OperatingSystem.IsWindows()) {
-                Console.Out.Write('\a');
+                NativeBeep(0);
                 return;
             }
-            Console.Out.Write('\a');
-            Console.Out.Flush();
+            if (OperatingSystem.IsMacOS()) {
+                RunQuietly("afplay", "/System/Library/Sounds/Ping.aiff");
+                return;
+            }
+            // Linux / BSD：优先用 freedesktop 声音主题，避免往终端写 \a（会变成 konsole 的响铃）
+            if (RunQuietly("canberra-gtk-play", "-i", "dialog-warning")) return;
+            RunQuietly("paplay", "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga");
         }
-        catch { }
+        catch {
+        }
     }
+
+    private static bool RunQuietly(string file, params string[] args) {
+        try {
+            var info = new ProcessStartInfo(file) {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            foreach (var arg in args) info.ArgumentList.Add(arg);
+            using var process = Process.Start(info);
+            if (process is null) return false;
+            process.WaitForExit(1000);
+            return process.HasExited && process.ExitCode == 0;
+        }
+        catch {
+            return false;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool NativeBeep(uint frequency);
 
     #region 内部实现
 

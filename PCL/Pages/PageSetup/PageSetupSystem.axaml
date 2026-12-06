@@ -126,10 +126,10 @@
                         <TextBlock Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemSystemCacheFolder}" Margin="0,0,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}" />
-                        <TextBlock Grid.Row="4" VerticalAlignment="Center" HorizontalAlignment="Left"
+                        <TextBlock Grid.Row="4" x:Name="LabNoticeLevel" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncement}" Margin="0,10,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
-                        <Grid Grid.Row="4" Grid.Column="1" Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <Grid Grid.Row="4" Grid.Column="1" x:Name="PanNoticeRow" Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <local:MyComboBox x:Name="ComboNoticeLevel" Margin="0" Height="28" HorizontalAlignment="Stretch"
                                           local:SettingService.Key="HintNotice">
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementA}"

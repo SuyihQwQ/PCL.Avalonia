@@ -394,6 +394,15 @@ Public Class MyPageRight
                 Delay += 25
             Next
         Next
+        '兜底：动画若被打断，卡片可能停在半透明，这里在动画末尾强制恢复
+        AniList.Add(AaCode(
+            Sub()
+                For Each Element In RealElements
+                    For Each Item As Control In GetAllAnimControls(Element)
+                        If Item.Opacity < 0.05 Then Item.Opacity = 1
+                    Next
+                Next
+            End Sub, , True))
         '滚动条动画
         Dim Scroll As MyScrollBar = GetFirstScrollBar(RealElements)
         If Scroll IsNot Nothing Then

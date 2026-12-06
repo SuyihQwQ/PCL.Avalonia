@@ -677,12 +677,13 @@ Restart:
         Try
             Dim NewProgress As Double = LoaderTaskbarProgressGet()
             '若单个任务已中止，或全部任务已完成，则刷新并移除
-            For Each Task In LoaderTaskbar
-                If LoaderTaskbar.All(Function(l) l.State <> LoadState.Loading) OrElse
-                   (Task.State = LoadState.Waiting OrElse Task.State = LoadState.Canceled) Then
-                    LoaderTaskbar.Remove(Task)
-                    Logger.Info($"{Task.Name} 已移出任务列表")
-                End If
+            '任务一旦结束（完成/失败/取消）就立即移出列表，并把完成的任务进度补到 100%，
+            '避免界面上残留 90%~99% 的“已完成”任务
+            For Each Task In LoaderTaskbar.ToList()
+                If Task.State = LoadState.Loading Then Continue For
+                If Task.State = LoadState.Finished Then Task.Progress = 1
+                LoaderTaskbar.Remove(Task)
+                Logger.Info($"{Task.Name} 已移出任务列表")
             Next
             '更新平滑后的进度
             If NewProgress <= 0 OrElse NewProgress >= 1 OrElse LoaderTaskbarProgress > NewProgress Then

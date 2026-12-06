@@ -109,6 +109,8 @@ Public Module ModNotice
     ''' </summary>
     Public Sub ShowNoticeDialogOnce()
         Try
+            '没有注入公告地址时完全禁用公告（也不读缓存）
+            If Not IsNoticeEnabled Then Return
             Dim Shown As String = Settings.Get(Of String)("NoticeShownIds")
             Dim ShownSet As New HashSet(Of String)(Shown.Split("|"c, StringSplitOptions.RemoveEmptyEntries))
             Dim NewItems = GetVisibleNotices().Where(Function(n) n.Id = "" OrElse Not ShownSet.Contains(n.Id)).ToList()

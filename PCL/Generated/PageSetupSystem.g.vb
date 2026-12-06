@@ -33,6 +33,8 @@ Namespace Global.PCL
         Friend WithEvents PanDataFolderCustom As Avalonia.Controls.Grid
         Friend WithEvents TextDataFolderCustom As PCL.MyTextBox
         Friend WithEvents BtnDataFolderPick As PCL.MyButton
+        Friend WithEvents LabNoticeLevel As Avalonia.Controls.TextBlock
+        Friend WithEvents PanNoticeRow As Avalonia.Controls.Grid
         Friend WithEvents ComboNoticeLevel As PCL.MyComboBox
         Friend WithEvents BtnNoticeShow As PCL.MyButton
         Friend WithEvents TextSystemCache As PCL.MyTextBox
@@ -87,6 +89,10 @@ Namespace Global.PCL
             If TextDataFolderCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：TextDataFolderCustom")
             BtnDataFolderPick = FindControl(Of PCL.MyButton)("BtnDataFolderPick")
             If BtnDataFolderPick Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnDataFolderPick")
+            LabNoticeLevel = FindControl(Of Avalonia.Controls.TextBlock)("LabNoticeLevel")
+            If LabNoticeLevel Is Nothing Then Throw New InvalidOperationException("找不到控件：LabNoticeLevel")
+            PanNoticeRow = FindControl(Of Avalonia.Controls.Grid)("PanNoticeRow")
+            If PanNoticeRow Is Nothing Then Throw New InvalidOperationException("找不到控件：PanNoticeRow")
             ComboNoticeLevel = FindControl(Of PCL.MyComboBox)("ComboNoticeLevel")
             If ComboNoticeLevel Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboNoticeLevel")
             BtnNoticeShow = FindControl(Of PCL.MyButton)("BtnNoticeShow")

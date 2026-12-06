@@ -310,6 +310,22 @@ Public Class PageDownloadResourceDetail
         If ToCheck IsNot Nothing Then ToCheck.Checked = True
     End Sub
 
+    ''' <summary>点“更多”后把剩余版本追加到末尾，WrapPanel 会自动换到第二行。</summary>
+    Private Sub ExpandMoreFilters()
+        Try
+            For Each Child In PanFilter.Children.OfType(Of MyRadioButton)().ToList()
+                If Child.Text = "更多" Then Child.IsVisible = False
+            Next
+            For Each Version In AllFilterNames
+                If ShownFilters.Contains(Version) Then Continue For
+                ShownFilters.Add(Version)
+                PanFilter.Children.Add(CreateFilterButton(Version, Version))
+            Next
+        Catch ex As Exception
+            Logger.Warn(ex, "展开全部版本筛选失败")
+        End Try
+    End Sub
+
     Private Function CreateFilterButton(Text As String, Tag As String) As MyRadioButton
         Dim NewButton As New MyRadioButton With {
             .Text = Text, .Margin = New Thickness(2, 0, 2, 0), .ColorType = MyRadioButton.ColorState.Highlight}
@@ -318,13 +334,11 @@ Public Class PageDownloadResourceDetail
         Sub(sender As MyRadioButton, raiseByMouse As Boolean)
             If Not raiseByMouse Then Return
             If Tag = "更多" Then
-                '整体重建，延后到事件处理完之后执行
                 ShowAllFilters = True
-                Dim Current = If(VersionFilter, "全部")
                 Dispatcher.UIThread.Post(
                 Sub()
                     If Me.VisualRoot Is Nothing Then Return
-                    BuildFilterBar(Current)
+                    ExpandMoreFilters()
                 End Sub)
                 Return
             End If

@@ -105,6 +105,12 @@ Public Class PageSetupSystem
     ''' <summary>切换前的模式，取消时用于回退界面显示。</summary>
     Private Sub RefreshDataFolderPanel()
         Try
+            '未在构建时注入公告地址时，把公告相关设置置灰（保留位置，不隐藏）
+            Dim NoticeAvailable As Boolean = ModNotice.IsNoticeEnabled
+            LabNoticeLevel.IsEnabled = NoticeAvailable
+            LabNoticeLevel.Opacity = If(NoticeAvailable, 1, 0.45)
+            PanNoticeRow.IsEnabled = NoticeAvailable
+            PanNoticeRow.Opacity = If(NoticeAvailable, 1, 0.45)
             Dim Entry = ModDataPath.ReadEntry()
             '程序所在目录不可写时（例如安装在 /usr/bin）不能使用单实例模式，直接禁用该选项
             Dim SingleAvailable As Boolean = ModDataPath.IsWritable(ModDataPath.ExeBasePath)

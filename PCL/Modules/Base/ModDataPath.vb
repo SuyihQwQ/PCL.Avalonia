@@ -105,6 +105,11 @@ Public Module ModDataPath
     Public ReadOnly Property ExeBasePath As String
         Get
             Try
+                'dotnet run 调试时进程是 dotnet，数据目录改为构建输出目录，避免写进全局配置
+                Dim ProcessName As String = IO.Path.GetFileNameWithoutExtension(Environment.ProcessPath)
+                If String.Equals(ProcessName, "dotnet", StringComparison.OrdinalIgnoreCase) Then
+                    Return PathUtils.AddSlashSuffix(AppContext.BaseDirectory)
+                End If
                 Dim AppImage As String = Environment.GetEnvironmentVariable("APPIMAGE")
                 If Not String.IsNullOrEmpty(AppImage) Then
                     Dim Folder As String = IO.Path.GetDirectoryName(IO.Path.GetFullPath(AppImage))

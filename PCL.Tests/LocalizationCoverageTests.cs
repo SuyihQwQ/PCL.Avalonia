@@ -120,7 +120,6 @@ public class LocalizationCoverageTests {
             "LangSetTheme",           // 常规界面文案
             "LangSystemInfoTitle",    // PCL.Avalonia 新增：系统信息
             "LangNetProxyTitle",      // PCL.Avalonia 新增：网络代理
-            "LangSetFontTitle",       // PCL.Avalonia 新增：字体
             "LangDialogBtnCancel",    // 通用按钮
             "LangPageOtherHelpSearchSimilarity" // 代码中通过 GetText 使用
         };
