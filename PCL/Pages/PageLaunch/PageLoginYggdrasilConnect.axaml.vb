@@ -55,7 +55,6 @@ Public Class PageLoginYggdrasilConnect
         Dim IndexBefore = ComboAccounts.SelectedIndex
         Try
             RefreshAccountList(KeepInput, IndexBefore)
-            RefreshLoggedInState()
         Catch ex As Exception
             Logger.Warn(ex, "刷新 Yggdrasil Connect 页面失败")
         End Try
@@ -114,18 +113,6 @@ Public Class PageLoginYggdrasilConnect
         ComboAccounts.SelectedIndex = If(KeepInput, Math.Max(0, IndexBefore), 0)
     End Sub
 
-    Private Sub RefreshLoggedInState()
-        Dim HasSession As Boolean = Settings.Get(Of String)("CacheYggdrasilConnectAccess") <> ""
-        PanEmpty.IsVisible = Not HasSession
-        PanLoggedIn.IsVisible = HasSession
-        If HasSession Then
-            LabName.Text = Settings.Get(Of String)("CacheYggdrasilConnectName")
-            '只显示服务器名称，不暴露地址（与 Authlib-Injector 的已登录界面一致）
-            Dim Name As String = GetServerName()
-            LabServer.Text = If(Name, "")
-            LabServer.IsVisible = Name <> ""
-        End If
-    End Sub
 
     Private Sub BtnRegister_Click(sender As Object, e As EventArgs) Handles BtnRegister.Click
         Dim Url As String = GetRegisterUrl()
@@ -136,19 +123,6 @@ Public Class PageLoginYggdrasilConnect
         OpenWebsite(Url)
     End Sub
 
-    Private Sub BtnSwitchAccount_Click(sender As Object, e As EventArgs) Handles BtnSwitchAccount.Click
-        Try
-            Settings.Set("CacheYggdrasilConnectAccess", "")
-            Settings.Set("CacheYggdrasilConnectClient", "")
-            Settings.Set("CacheYggdrasilConnectUuid", "")
-            Settings.Set("CacheYggdrasilConnectName", "")
-            Settings.Set("CacheYggdrasilConnectPass", "")
-            Reload(False)
-            Hint("已退出 Yggdrasil Connect 账号。", HintType.Blue)
-        Catch ex As Exception
-            Logger.Warn(ex, "退出 Yggdrasil Connect 账号失败")
-        End Try
-    End Sub
 
     Private Sub BtnLogin_Click(sender As Object, e As EventArgs) Handles BtnLogin.Click
         Dim ApiRoot As String = GetServer()

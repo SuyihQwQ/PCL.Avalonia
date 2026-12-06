@@ -26,21 +26,4 @@
             <local:MyTextButton x:Name="BtnRegister" Text="{DynamicResource LangPageLoginYggdrasilConnectRegister}" />
         </Grid>
     </Grid>
-    <!-- 已登录：显示当前账号 -->
-    <Grid x:Name="PanLoggedIn" IsVisible="False" Margin="0,30,0,0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <TextBlock Grid.Row="0" x:Name="LabName" Text="{DynamicResource LangModMyLoadingLoading}"
-                   FontSize="17" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0" />
-        <TextBlock Grid.Row="1" x:Name="LabServer" Margin="8,5,8,0" FontSize="12"
-                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
-                   Foreground="{DynamicResource ColorBrushGray3}" />
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" Margin="0,12,0,0">
-            <local:MyButton x:Name="BtnSwitchAccount" Height="28" Padding="13,0"
-                            Text="{DynamicResource LangPageLoginYggdrasilConnectSwitch}" />
-        </StackPanel>
-    </Grid>
 </StackPanel>

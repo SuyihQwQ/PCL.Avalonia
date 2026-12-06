@@ -50,11 +50,9 @@ public class YggdrasilConnectTests {
             Assert.NotNull(page.ComboAccounts);
             Assert.NotNull(page.BtnLogin);
             Assert.NotNull(page.BtnRegister);
-            Assert.NotNull(page.BtnSwitchAccount);
             page.Reload(false);
             Dispatcher.UIThread.RunJobs();
             Assert.True(page.PanEmpty.IsVisible, "未登录时应显示登录界面");
-            Assert.False(page.PanLoggedIn.IsVisible);
             Assert.False(page.HintNoServer.IsVisible, "已配置服务器时不应显示红色提示");
         } finally {
             window.Close();

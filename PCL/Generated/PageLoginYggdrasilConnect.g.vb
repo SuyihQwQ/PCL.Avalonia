@@ -20,10 +20,6 @@ Namespace Global.PCL
         Friend WithEvents HintNoServer As PCL.MyHint
         Friend WithEvents PanRegister As Avalonia.Controls.Grid
         Friend WithEvents BtnRegister As PCL.MyTextButton
-        Friend WithEvents PanLoggedIn As Avalonia.Controls.Grid
-        Friend WithEvents LabName As Avalonia.Controls.TextBlock
-        Friend WithEvents LabServer As Avalonia.Controls.TextBlock
-        Friend WithEvents BtnSwitchAccount As PCL.MyButton
 
         Private Sub InitControls()
             AvaloniaXamlLoader.Load(Me)
@@ -39,14 +35,6 @@ Namespace Global.PCL
             If PanRegister Is Nothing Then Throw New InvalidOperationException("找不到控件：PanRegister")
             BtnRegister = FindControl(Of PCL.MyTextButton)("BtnRegister")
             If BtnRegister Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnRegister")
-            PanLoggedIn = FindControl(Of Avalonia.Controls.Grid)("PanLoggedIn")
-            If PanLoggedIn Is Nothing Then Throw New InvalidOperationException("找不到控件：PanLoggedIn")
-            LabName = FindControl(Of Avalonia.Controls.TextBlock)("LabName")
-            If LabName Is Nothing Then Throw New InvalidOperationException("找不到控件：LabName")
-            LabServer = FindControl(Of Avalonia.Controls.TextBlock)("LabServer")
-            If LabServer Is Nothing Then Throw New InvalidOperationException("找不到控件：LabServer")
-            BtnSwitchAccount = FindControl(Of PCL.MyButton)("BtnSwitchAccount")
-            If BtnSwitchAccount Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSwitchAccount")
         End Sub
 
     End Class

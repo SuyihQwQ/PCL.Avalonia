@@ -86,6 +86,7 @@ Public Module ModMain
     Public FrmLoginNideSkin As PageLoginNideSkin
     Public FrmLoginAuth As PageLoginAuth
     Public FrmLoginYggdrasilConnect As PageLoginYggdrasilConnect
+    Public FrmLoginYggdrasilConnectSkin As PageLoginYggdrasilConnectSkin
     Public FrmLoginAuthSkin As PageLoginAuthSkin
 
 #End Region

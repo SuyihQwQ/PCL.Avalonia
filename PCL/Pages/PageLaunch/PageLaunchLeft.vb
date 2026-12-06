@@ -357,6 +357,7 @@ Public Class PageLaunchLeft
         Ms
         MsSkin
         YggdrasilConnect
+        YggdrasilConnectSkin
     End Enum
     ''' <summary>
     ''' 当前页面的种类。
@@ -389,6 +390,9 @@ Public Class PageLaunchLeft
             Case PageType.YggdrasilConnect
                 If FrmLoginYggdrasilConnect Is Nothing Then FrmLoginYggdrasilConnect = New PageLoginYggdrasilConnect
                 Return FrmLoginYggdrasilConnect
+            Case PageType.YggdrasilConnectSkin
+                If FrmLoginYggdrasilConnectSkin Is Nothing Then FrmLoginYggdrasilConnectSkin = New PageLoginYggdrasilConnectSkin
+                Return FrmLoginYggdrasilConnectSkin
             Case Else
                 Throw New ArgumentOutOfRangeException("Type", "即将切换的登录分页编号越界")
         End Select
@@ -500,7 +504,11 @@ UnknownType:
                 PathTypeOne.Data = Geometry.Parse(Logo.IconButtonCard)
                 LabTypeOne.Text = "统一通行证登录"
             Case 5 'Yggdrasil Connect OAuth
-                Type = PageType.YggdrasilConnect
+                If Settings.Get(Of String)("CacheYggdrasilConnectAccess") = "" AndAlso Settings.Get(Of String)("CacheYggdrasilConnectName") = "" Then
+                    Type = PageType.YggdrasilConnect
+                Else
+                    Type = PageType.YggdrasilConnectSkin
+                End If
                 Settings.Set("LoginType", McLoginType.YggdrasilConnect)
                 PanType.IsVisible = False
                 PanTypeOne.IsVisible = True
@@ -765,7 +773,38 @@ Finish:
 
     '全部皮肤加载器
     '需要放在其中元素的后面，否则会因为它提前被加载而莫名其妙变成 Nothing
-    Public Shared SkinLoaders As New List(Of LoaderTask(Of (String, String), String)) From {SkinMs, SkinLegacy, SkinNide, SkinAuth}
+    'Yggdrasil Connect 皮肤
+    Public Shared SkinYggdrasilConnect As New LoaderTask(Of (String, String), String)("Loader Skin YggdrasilConnect", AddressOf SkinYggdrasilConnectLoad, AddressOf SkinYggdrasilConnectInput, ThreadPriority.AboveNormal)
+    Private Shared Function SkinYggdrasilConnectInput() As (String, String)
+        Return (Settings.Get(Of String)("CacheYggdrasilConnectName"), Settings.Get(Of String)("CacheYggdrasilConnectUuid"))
+    End Function
+    Private Shared Sub SkinYggdrasilConnectLoad(Data As LoaderTask(Of (String, String), String))
+        RunInUi(Sub() If FrmLoginYggdrasilConnectSkin IsNot Nothing AndAlso FrmLoginYggdrasilConnectSkin.Skin IsNot Nothing Then FrmLoginYggdrasilConnectSkin.Skin.Clear())
+        Dim UserName As String = Data.Input.Item1
+        Dim UUID As String = Data.Input.Item2
+        If UserName = "" Then
+            Data.Output = PathImage & "Skins/Steve.png"
+            GoTo Finish
+        End If
+        Try
+            Dim Result As String = McSkinGetAddress(UUID, "YggdrasilConnect")
+            If Data.IsCanceled Then Throw New OperationCanceledException("当前任务已取消：" & UserName)
+            Result = McSkinDownload(Result)
+            If Data.IsCanceled Then Throw New OperationCanceledException("当前任务已取消：" & UserName)
+            Data.Output = Result
+        Catch ex As Exception
+            Data.Output = PathImage & "Skins/Steve.png"
+            If Not ex.IsCanceled Then Logger.Info($"获取 Yggdrasil Connect 皮肤失败（{UserName}）：{ex.GetDisplay(False)}")
+        End Try
+Finish:
+        If FrmLoginYggdrasilConnectSkin IsNot Nothing Then
+            RunInUi(AddressOf FrmLoginYggdrasilConnectSkin.Skin.Load)
+        ElseIf Not Data.IsCanceled Then
+            Data.Input = Nothing
+        End If
+    End Sub
+
+    Public Shared SkinLoaders As New List(Of LoaderTask(Of (String, String), String)) From {SkinMs, SkinLegacy, SkinNide, SkinAuth, SkinYggdrasilConnect}
 
 #End Region
 
