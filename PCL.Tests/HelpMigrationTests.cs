@@ -48,6 +48,7 @@ public class HelpMigrationTests {
         ["启动器/备份设置"] = "备份启动器设置",
         ["启动器/密码登录正版"] = "使用密码登录正版账号",
         ["启动器/手动选择 Java 路径"] = "手动选择 Java",
+        ["启动器/PCL.Avalonia 移植版说明"] = "PCL.Avalonia 移植版说明",
         ["启动器/指定登录方式"] = "设置第三方登录、限制登录方式",
         ["启动器/角色皮肤导出"] = "导出角色皮肤",
         ["启动器/解锁主题 - Public"] = "解锁主题使用",
@@ -69,8 +70,8 @@ public class HelpMigrationTests {
     };
 
     /// <summary>原版 Help.zip 的 json / xaml 数量。</summary>
-    private const int OriginalJsonCount = 40;
-    private const int OriginalXamlCount = 30;
+    private const int OriginalJsonCount = 41;
+    private const int OriginalXamlCount = 31;
 
     /// <summary>帮助条目允许出现的分类（原版 Help.zip 只用了这 5 个）。</summary>
     private static readonly string[] KnownTypes = ["Minecraft", "个性化", "启动器", "指南", "百科"];

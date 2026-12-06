@@ -201,7 +201,9 @@ Public Module ModHelp
     Public Sub HelpTryExtract()
         SyncLock HelpLoadLock '与帮助列表加载共用锁，避免并发解压
             Dim HelpFolder As String = Path.Combine(PathTemp, "Help")
-            If Settings.Get(Of Integer)("SystemHelpVersion") <> VersionCode OrElse Not FileUtils.Exists(Path.Combine(HelpFolder, "启动器", "备份设置.xaml")) Then
+            If Settings.Get(Of Integer)("SystemHelpVersion") <> VersionCode OrElse
+               Not FileUtils.Exists(Path.Combine(HelpFolder, "启动器", "备份设置.xaml")) OrElse
+               Not FileUtils.Exists(Path.Combine(HelpFolder, "启动器", "PCL.Avalonia 移植版说明.json")) Then
                 DirectoryUtils.Delete(HelpFolder)
                 DirectoryUtils.Create(HelpFolder)
                 Using Stream As IO.Stream = AssetLoader.Open(New Uri("avares://PCL.Avalonia/Assets/Help.zip"))

@@ -45,18 +45,14 @@ Public Module ModLauncherBundle
         Dim PlatformName As String = If(Platform = BundlePlatform.Windows, "win", If(Platform = BundlePlatform.MacOS, "macos", "linux"))
         Dim ArchName As String = If(Arch = BundleArch.Arm64, "arm64", "amd64")
         Dim Ext As String = If(Platform = BundlePlatform.Linux, ".AppImage", If(Platform = BundlePlatform.MacOS, ".app.zip", ".zip"))
-        Return $"PCL.Avalonia-{PlatformName}-{ArchName}-{VersionBaseName}-Snapshot{Ext}"
+        '产物文件名不带版本号，下载后再按当前文件名替换（启动器更新与打包都依赖这一点）
+        Return $"PCL.Avalonia-{PlatformName}-{ArchName}{Ext}"
     End Function
 
     ''' <summary>拼接下载地址，应用 ghproxy 前缀（若已设置）。</summary>
     Public Function GetDownloadUrl(AssetName As String) As String
         Dim Raw As String = $"https://github.com/{RepoOwner}/{RepoName}/releases/download/v{VersionBaseName}-Snapshot/{AssetName}"
-        Dim Proxy As String = Settings.Get(Of String)("SystemGhProxy").Trim()
-        '留空表示直连 GitHub；"off" 或 "-" 也视为直连，方便临时关闭
-        If Proxy = "" OrElse Proxy = "off" OrElse Proxy = "-" Then Return Raw
-        If Not Proxy.StartsWith("http", StringComparison.OrdinalIgnoreCase) Then Proxy = "https://" & Proxy
-        If Not Proxy.EndsWith("/"c) Then Proxy &= "/"
-        Return Proxy & Raw
+        Return ModGhProxy.Apply(Raw)
     End Function
 
     ''' <summary>

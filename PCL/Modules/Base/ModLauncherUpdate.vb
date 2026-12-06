@@ -126,8 +126,45 @@ Public Module ModLauncherUpdate
     End Function
 
     ''' <summary>启动时检查更新：自动模式直接下载，手动模式弹窗询问。</summary>
+    ''' <summary>启动器所在目录是否可写，决定能否自动更新。</summary>
+    Public ReadOnly Property CanSelfUpdate As Boolean
+        Get
+            Try
+                Return ModDataPath.IsWritable(AppContext.BaseDirectory)
+            Catch
+                Return False
+            End Try
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' 每次启动检查目录权限变化。变为只读时把自动更新降级为手动更新，恢复可写时提示可以重新开启。
+    ''' </summary>
+    Public Sub SyncWritableState()
+        Try
+            Dim Now As String = If(CanSelfUpdate, "1", "0")
+            Dim Last As String = Settings.Get(Of String)("LauncherUpdateWritableState")
+            If Last = Now Then Return
+            Settings.Set("LauncherUpdateWritableState", Now)
+            If Now = "0" Then
+                If Mode = UpdateModes.Auto Then
+                    Settings.Set("LauncherUpdateMode", UpdateModes.Manual)
+                    Hint("启动器所在目录变为不可写，自动更新已切换为手动更新。", HintType.Blue)
+                Else
+                    Hint("启动器所在目录不可写，无法自动更新，请通过包管理器或自行编译更新。", HintType.Blue)
+                End If
+            ElseIf Last = "0" Then
+                Hint("启动器所在目录已可写，可以在 设置 → 其他 → 启动器更新 中重新开启自动更新。", HintType.Green)
+            End If
+            Logger.Info($"启动器目录可写状态变化：{Last} → {Now}")
+        Catch ex As Exception
+            Logger.Warn(ex, "同步启动器目录可写状态失败")
+        End Try
+    End Sub
+
     Public Sub CheckOnStartup()
         Try
+            SyncWritableState()
             If Mode = UpdateModes.None Then Return
             Dim Info As UpdateInfo = Nothing
             RunInThread(
@@ -181,14 +218,14 @@ Public Module ModLauncherUpdate
     ''' <summary>下载更新包，完成后触发替换与重启。</summary>
     Public Sub StartDownload(Info As UpdateInfo)
         Try
-            If Not ModDataPath.IsWritable(AppContext.BaseDirectory) Then
+            If Not CanSelfUpdate Then
                 Hint("启动器所在目录不可写，无法自动更新，请通过包管理器或自行编译更新。", HintType.Red)
                 Return
             End If
             Dim Folder As String = PathUtils.AddSlashSuffix(IO.Path.Combine(PathTemp, "Update"))
             DirectoryUtils.Create(Folder)
             Dim Target As String = IO.Path.Combine(Folder, Info.AssetName)
-            Dim Loader As New LoaderDownload($"下载 {Info.AssetName}", {New NetFile(Info.AssetUrl, Target)}) With {
+            Dim Loader As New LoaderDownload($"下载 {Info.AssetName}", {New NetFile(ModGhProxy.Apply(Info.AssetUrl), Target)}) With {
                 .OnStateChanged = Sub(L As LoaderBase)
                                        If L.State = LoadState.Finished Then RunInUi(Sub() ApplyUpdate(Target, Info))
                                    End Sub}

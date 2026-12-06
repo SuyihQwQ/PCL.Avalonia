@@ -109,11 +109,21 @@ Public Class PageSetupSystem
 
     Private Sub RefreshDataFolderPanel()
         Try
-            '启动器所在目录不可写时无法自动更新：锁定为手动更新并置灰
-            Dim UpdateWritable As Boolean = ModDataPath.IsWritable(AppContext.BaseDirectory)
-            ComboUpdateMode.IsEnabled = UpdateWritable
-            ComboUpdateMode.Opacity = If(UpdateWritable, 1, 0.45)
-            BtnUpdateCheck.IsEnabled = True
+            '启动器所在目录不可写时只能选手动更新或不更新：自动更新项置灰
+            Dim UpdateWritable As Boolean = ModLauncherUpdate.CanSelfUpdate
+            Dim AutoItem As MyComboBoxItem = Nothing
+            For Each Candidate In ComboUpdateMode.Items.OfType(Of MyComboBoxItem)()
+                Dim Content As String = If(Candidate.Content Is Nothing, "", Candidate.Content.ToString())
+                If Content = Lang("LangPageSetupSystemUpdateModeAuto") Then AutoItem = Candidate
+            Next
+            If AutoItem IsNot Nothing Then
+                AutoItem.IsEnabled = UpdateWritable
+                AutoItem.Opacity = If(UpdateWritable, 1, 0.45)
+            End If
+            If Not UpdateWritable AndAlso Settings.Get(Of Integer)("LauncherUpdateMode") = ModLauncherUpdate.UpdateModes.Auto Then
+                Settings.Set("LauncherUpdateMode", ModLauncherUpdate.UpdateModes.Manual)
+                ComboUpdateMode.SelectedIndex = ModLauncherUpdate.UpdateModes.Manual
+            End If
             '未在构建时注入公告地址时，把公告相关设置置灰（保留位置，不隐藏）
             Dim NoticeAvailable As Boolean = ModNotice.IsNoticeEnabled
             LabNoticeLevel.IsEnabled = NoticeAvailable
@@ -319,6 +329,17 @@ Public Class PageSetupSystem
     Private UpdatingUpdateMode As Boolean
     Private Sub ComboUpdateMode_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
         If UpdatingUpdateMode OrElse AniControlEnabled <> 0 Then Return
+        If Settings.Get(Of Integer)("LauncherUpdateMode") = ModLauncherUpdate.UpdateModes.Auto AndAlso Not ModLauncherUpdate.CanSelfUpdate Then
+            Hint("启动器所在目录不可写，无法自动更新，请选择手动更新。", HintType.Red)
+            UpdatingUpdateMode = True
+            Try
+                Settings.Set("LauncherUpdateMode", ModLauncherUpdate.UpdateModes.Manual)
+                ComboUpdateMode.SelectedIndex = ModLauncherUpdate.UpdateModes.Manual
+            Finally
+                UpdatingUpdateMode = False
+            End Try
+            Return
+        End If
         If Settings.Get(Of Integer)("LauncherUpdateMode") <> ModLauncherUpdate.UpdateModes.None Then Return
         If ModLauncherUpdate.ConfirmDisable() Then Return
         UpdatingUpdateMode = True
@@ -329,6 +350,16 @@ Public Class PageSetupSystem
             UpdatingUpdateMode = False
         End Try
     End Sub
+
+    Private Function Lang(Key As String) As String
+        Try
+            Dim Res As Object = Nothing
+            If Application.Current.TryGetResource(Key, Nothing, Res) AndAlso Res IsNot Nothing Then Return Res.ToString()
+            Return Key
+        Catch
+            Return Key
+        End Try
+    End Function
 
     Private Sub BtnNoticeShow_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnNoticeShow.Click
         Try

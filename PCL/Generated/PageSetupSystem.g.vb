@@ -48,10 +48,10 @@ Namespace Global.PCL
         Friend WithEvents RadioNetProxyNone As PCL.MyRadioBox
         Friend WithEvents RadioNetProxySocks5 As PCL.MyRadioBox
         Friend WithEvents RadioNetProxyHttp As PCL.MyRadioBox
+        Friend WithEvents TextGhProxy As PCL.MyTextBox
         Friend WithEvents PanNetProxyCustom As Avalonia.Controls.StackPanel
         Friend WithEvents TextNetProxyAddress As PCL.MyTextBox
         Friend WithEvents TextNetProxyPort As PCL.MyTextBox
-        Friend WithEvents TextGhProxy As PCL.MyTextBox
 
         Private Sub InitControls()
             AvaloniaXamlLoader.Load(Me)
@@ -123,14 +123,14 @@ Namespace Global.PCL
             If RadioNetProxySocks5 Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioNetProxySocks5")
             RadioNetProxyHttp = FindControl(Of PCL.MyRadioBox)("RadioNetProxyHttp")
             If RadioNetProxyHttp Is Nothing Then Throw New InvalidOperationException("找不到控件：RadioNetProxyHttp")
+            TextGhProxy = FindControl(Of PCL.MyTextBox)("TextGhProxy")
+            If TextGhProxy Is Nothing Then Throw New InvalidOperationException("找不到控件：TextGhProxy")
             PanNetProxyCustom = FindControl(Of Avalonia.Controls.StackPanel)("PanNetProxyCustom")
             If PanNetProxyCustom Is Nothing Then Throw New InvalidOperationException("找不到控件：PanNetProxyCustom")
             TextNetProxyAddress = FindControl(Of PCL.MyTextBox)("TextNetProxyAddress")
             If TextNetProxyAddress Is Nothing Then Throw New InvalidOperationException("找不到控件：TextNetProxyAddress")
             TextNetProxyPort = FindControl(Of PCL.MyTextBox)("TextNetProxyPort")
             If TextNetProxyPort Is Nothing Then Throw New InvalidOperationException("找不到控件：TextNetProxyPort")
-            TextGhProxy = FindControl(Of PCL.MyTextBox)("TextGhProxy")
-            If TextGhProxy Is Nothing Then Throw New InvalidOperationException("找不到控件：TextGhProxy")
         End Sub
 
     End Class
