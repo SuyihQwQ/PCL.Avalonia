@@ -67,7 +67,13 @@ public static class Dialogs {
                 var native = ModalityHost.RunSync(() => TryNativePickerAsync("save", title, defaultDirectory, false, filters), 300_000);
                 if (native is { Count: > 0 }) result = native[0];
             }
-            if (string.IsNullOrEmpty(result) || !result.Contains(Path.DirectorySeparatorChar)) return null;
+            if (!string.IsNullOrEmpty(result)) result = NormalizeLocalPath(result);
+            if (string.IsNullOrEmpty(result) || !result.Contains(Path.DirectorySeparatorChar) ||
+                !Directory.Exists(Path.GetDirectoryName(result))) {
+                if (!string.IsNullOrEmpty(result)) Logger.Warn($"保存弹窗返回的路径无效：{result}");
+                result = null;
+            }
+            if (string.IsNullOrEmpty(result)) return null;
             if (filters is { Count: > 0 } && !filters.Any(f => result.EndsWithF("." + f.Extension, true))) {
                 result += "." + filters[0].Extension;
                 Logger.Warn($"选择文件的返回无扩展名，将会手动添加，修改后为：{result}");
@@ -100,10 +106,14 @@ public static class Dialogs {
                 var results = files
                     .Select(f => f.TryGetLocalPath())
                     .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
-                    .Select(f => f!)
+                    .Select(f => NormalizeLocalPath(f!))
+                    .Where(File.Exists)
                     .ToList();
-                Logger.Info($"选择文件弹窗返回：{string.Join(",", results)}");
-                return results;
+                if (results.Count > 0) {
+                    Logger.Info($"选择文件弹窗返回：{string.Join(",", results)}");
+                    return results;
+                }
+                Logger.Warn("系统文件选择门户没有返回有效文件，改用 zenity / kdialog");
             }
             catch (Exception ex) {
                 Logger.Warn(ex, "系统文件选择门户不可用，改用 zenity / kdialog");
@@ -141,10 +151,15 @@ public static class Dialogs {
                 var results = folders
                     .Select(f => f.TryGetLocalPath())
                     .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
-                    .Select(f => PathUtils.AddSlashSuffix(f!))
+                    .Select(f => PathUtils.AddSlashSuffix(NormalizeLocalPath(f!)))
+                    .Where(f => Directory.Exists(f))
                     .ToList();
-                Logger.Info($"选择文件夹弹窗返回：{string.Join(",", results)}");
-                return results;
+                // 门户返回空目录或无效路径（Avalonia 在部分桌面会返回 "~"）时继续走原生兜底
+                if (results.Count > 0) {
+                    Logger.Info($"选择文件夹弹窗返回：{string.Join(",", results)}");
+                    return results;
+                }
+                Logger.Warn("系统文件选择门户没有返回有效目录，改用 zenity / kdialog");
             }
             catch (Exception ex) {
                 Logger.Warn(ex, "系统文件选择门户不可用，改用 zenity / kdialog");
@@ -337,6 +352,15 @@ public static class Dialogs {
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool NativeBeep(uint frequency);
+
+    /// <summary>把 "~" 展开为用户主目录，并去掉多余的引号。</summary>
+    private static string NormalizeLocalPath(string path) {
+        var value = path.Trim().Trim('"');
+        if (value == "~" || value.StartsWith("~/")) {
+            value = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), value.Length > 2 ? value[2..] : "");
+        }
+        return value;
+    }
 
     #region 内部实现
 
