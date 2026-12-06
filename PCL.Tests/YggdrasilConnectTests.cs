@@ -39,17 +39,22 @@ public class YggdrasilConnectTests {
 
     [AvaloniaFact]
     public void Login_page_shows_server_and_account_fields() {
+        //其它用例可能留下了令牌缓存，这里先清空以测试未登录界面
+        global::PCL.Settings.Set("CacheYggdrasilConnectAccess", "");
+        global::PCL.Settings.Set("CacheYggdrasilConnectName", "");
         var page = new global::PCL.PageLoginYggdrasilConnect();
         var window = new Window { Width = 560, Height = 240, Content = page };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         try {
             Assert.NotNull(page.TextServer);
-            Assert.NotNull(page.TextAccount);
             Assert.NotNull(page.BtnLogin);
+            Assert.NotNull(page.BtnRegister);
+            Assert.NotNull(page.BtnSwitchAccount);
             page.Reload(false);
             Dispatcher.UIThread.RunJobs();
-            Assert.True(page.TextServer.IsVisible);
+            Assert.True(page.PanEmpty.IsVisible, "未登录时应显示登录界面");
+            Assert.False(page.PanLoggedIn.IsVisible);
         } finally {
             window.Close();
         }

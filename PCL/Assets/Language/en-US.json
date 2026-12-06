@@ -2131,5 +2131,7 @@
   "LangPageLoginAuthYggdrasilConnectSuccess": "Signed in with Yggdrasil Connect: {0}",
   "LangPageLoginAuthYggdrasilConnectFailed": "Yggdrasil Connect sign-in failed: {0}",
   "LangPageLoginAuthYggdrasilConnectNoProfile": "This account has no available profile.",
-  "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "Third-party login: Yggdrasil Connect OAuth"
+  "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "Third-party login: Yggdrasil Connect OAuth",
+  "LangPageLoginYggdrasilConnectRegister": "Register",
+  "LangPageLoginYggdrasilConnectSwitch": "Switch account"
 }

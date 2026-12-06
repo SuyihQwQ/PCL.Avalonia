@@ -14,18 +14,33 @@ Namespace Global.PCL
 
     Partial Public Class PageLoginYggdrasilConnect
 
+        Friend WithEvents PanEmpty As Avalonia.Controls.Grid
         Friend WithEvents TextServer As PCL.MyTextBox
-        Friend WithEvents TextAccount As PCL.MyTextBox
-        Friend WithEvents BtnLogin As PCL.MyTextButton
+        Friend WithEvents BtnLogin As PCL.MyButton
+        Friend WithEvents BtnRegister As PCL.MyTextButton
+        Friend WithEvents PanLoggedIn As Avalonia.Controls.Grid
+        Friend WithEvents LabName As Avalonia.Controls.TextBlock
+        Friend WithEvents LabServer As Avalonia.Controls.TextBlock
+        Friend WithEvents BtnSwitchAccount As PCL.MyButton
 
         Private Sub InitControls()
             AvaloniaXamlLoader.Load(Me)
+            PanEmpty = FindControl(Of Avalonia.Controls.Grid)("PanEmpty")
+            If PanEmpty Is Nothing Then Throw New InvalidOperationException("找不到控件：PanEmpty")
             TextServer = FindControl(Of PCL.MyTextBox)("TextServer")
             If TextServer Is Nothing Then Throw New InvalidOperationException("找不到控件：TextServer")
-            TextAccount = FindControl(Of PCL.MyTextBox)("TextAccount")
-            If TextAccount Is Nothing Then Throw New InvalidOperationException("找不到控件：TextAccount")
-            BtnLogin = FindControl(Of PCL.MyTextButton)("BtnLogin")
+            BtnLogin = FindControl(Of PCL.MyButton)("BtnLogin")
             If BtnLogin Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnLogin")
+            BtnRegister = FindControl(Of PCL.MyTextButton)("BtnRegister")
+            If BtnRegister Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnRegister")
+            PanLoggedIn = FindControl(Of Avalonia.Controls.Grid)("PanLoggedIn")
+            If PanLoggedIn Is Nothing Then Throw New InvalidOperationException("找不到控件：PanLoggedIn")
+            LabName = FindControl(Of Avalonia.Controls.TextBlock)("LabName")
+            If LabName Is Nothing Then Throw New InvalidOperationException("找不到控件：LabName")
+            LabServer = FindControl(Of Avalonia.Controls.TextBlock)("LabServer")
+            If LabServer Is Nothing Then Throw New InvalidOperationException("找不到控件：LabServer")
+            BtnSwitchAccount = FindControl(Of PCL.MyButton)("BtnSwitchAccount")
+            If BtnSwitchAccount Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSwitchAccount")
         End Sub
 
     End Class

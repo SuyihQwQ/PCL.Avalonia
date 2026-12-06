@@ -228,6 +228,8 @@ Public Class Settings
         New Setting("VersionServerEnter", "", Source:=Sources.Instance),
         New Setting("VersionServerLogin", 0, Source:=Sources.Instance, OnChanged:=AddressOf PageInstanceSetup.OnVersionServerLoginChanged),
         New Setting("VersionServerYggdrasilConnect", "", Source:=Sources.Instance),
+        New Setting("VersionServerYggdrasilConnectRegister", "", Source:=Sources.Instance),
+        New Setting("VersionServerYggdrasilConnectName", "", Source:=Sources.Instance),
         New Setting("CacheYggdrasilConnectServer", "", Source:=Sources.Registry),
         New Setting("CacheYggdrasilConnectUsername", "", Source:=Sources.Registry),
         New Setting("CacheYggdrasilConnectPass", "", Source:=Sources.Registry),

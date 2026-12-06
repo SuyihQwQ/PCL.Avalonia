@@ -415,6 +415,10 @@ Public Class PageInstanceSetup
         BtnServerAuthLittle.IsVisible = Type = 4
         LabServerYggdrasilConnect.IsVisible = Type = 5
         TextServerYggdrasilConnect.IsVisible = Type = 5
+        LabServerYggdrasilConnectRegister.IsVisible = Type = 5
+        TextServerYggdrasilConnectRegister.IsVisible = Type = 5
+        LabServerYggdrasilConnectName.IsVisible = Type = 5
+        TextServerYggdrasilConnectName.IsVisible = Type = 5
         CardServer.TriggerForceResize()
     End Sub
 

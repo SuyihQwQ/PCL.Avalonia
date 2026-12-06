@@ -53,6 +53,10 @@ Namespace Global.PCL
         Friend WithEvents TextServerAuthRegister As PCL.MyTextBox
         Friend WithEvents LabServerAuthName As Avalonia.Controls.TextBlock
         Friend WithEvents TextServerAuthName As PCL.MyTextBox
+        Friend WithEvents LabServerYggdrasilConnectRegister As Avalonia.Controls.TextBlock
+        Friend WithEvents TextServerYggdrasilConnectRegister As PCL.MyTextBox
+        Friend WithEvents LabServerYggdrasilConnectName As Avalonia.Controls.TextBlock
+        Friend WithEvents TextServerYggdrasilConnectName As PCL.MyTextBox
         Friend WithEvents TextServerEnter As PCL.MyTextBox
         Friend WithEvents PanServerNide As Avalonia.Controls.Grid
         Friend WithEvents BtnServerAuthLittle As PCL.MyButton
@@ -150,6 +154,14 @@ Namespace Global.PCL
             If LabServerAuthName Is Nothing Then Throw New InvalidOperationException("找不到控件：LabServerAuthName")
             TextServerAuthName = FindControl(Of PCL.MyTextBox)("TextServerAuthName")
             If TextServerAuthName Is Nothing Then Throw New InvalidOperationException("找不到控件：TextServerAuthName")
+            LabServerYggdrasilConnectRegister = FindControl(Of Avalonia.Controls.TextBlock)("LabServerYggdrasilConnectRegister")
+            If LabServerYggdrasilConnectRegister Is Nothing Then Throw New InvalidOperationException("找不到控件：LabServerYggdrasilConnectRegister")
+            TextServerYggdrasilConnectRegister = FindControl(Of PCL.MyTextBox)("TextServerYggdrasilConnectRegister")
+            If TextServerYggdrasilConnectRegister Is Nothing Then Throw New InvalidOperationException("找不到控件：TextServerYggdrasilConnectRegister")
+            LabServerYggdrasilConnectName = FindControl(Of Avalonia.Controls.TextBlock)("LabServerYggdrasilConnectName")
+            If LabServerYggdrasilConnectName Is Nothing Then Throw New InvalidOperationException("找不到控件：LabServerYggdrasilConnectName")
+            TextServerYggdrasilConnectName = FindControl(Of PCL.MyTextBox)("TextServerYggdrasilConnectName")
+            If TextServerYggdrasilConnectName Is Nothing Then Throw New InvalidOperationException("找不到控件：TextServerYggdrasilConnectName")
             TextServerEnter = FindControl(Of PCL.MyTextBox)("TextServerEnter")
             If TextServerEnter Is Nothing Then Throw New InvalidOperationException("找不到控件：TextServerEnter")
             PanServerNide = FindControl(Of Avalonia.Controls.Grid)("PanServerNide")

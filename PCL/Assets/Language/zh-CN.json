@@ -2131,5 +2131,7 @@
   "LangPageLoginAuthYggdrasilConnectSuccess": "Yggdrasil Connect 登录成功：{0}",
   "LangPageLoginAuthYggdrasilConnectFailed": "Yggdrasil Connect 登录失败：{0}",
   "LangPageLoginAuthYggdrasilConnectNoProfile": "该账号没有可用的角色。",
-  "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "第三方登录：Yggdrasil Connect OAuth"
+  "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "第三方登录：Yggdrasil Connect OAuth",
+  "LangPageLoginYggdrasilConnectRegister": "前往注册",
+  "LangPageLoginYggdrasilConnectSwitch": "切换账号"
 }
