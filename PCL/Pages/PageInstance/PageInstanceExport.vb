@@ -40,6 +40,8 @@ Public Class PageInstanceExport
         AddHandler PageInstanceLeft.CurrentJavaWorker.Stopped, Sub() RunInUi(AddressOf RefreshJavaInfo)
     End Sub
     Private Sub PageInstanceExport_Loaded() Handles Me.Loaded
+        '没有选中版本时（例如页面被提前创建）不要崩溃
+        If PageInstanceLeft.Instance Is Nothing Then Return
         AniControlEnabled += 1
         If Not PathUtils.IsSame(CurrentInstance, PageInstanceLeft.Instance.PathVersion) Then RefreshAll() '切换到了另一个版本，重置页面
         CustomEventService.SetEventData(BtnAdvancedHelp,
@@ -826,6 +828,7 @@ End Sub
 #End Region
 
     Private Sub RefreshJavaInfo() Handles Me.Loaded
+        If PageInstanceLeft.Instance Is Nothing Then Return
         Dim JavaType As Integer = Settings.Get(Of Integer)("VersionArgumentJavaV2", PageInstanceLeft.Instance)
         Dim JavaWorker = PageInstanceLeft.CurrentJavaWorker
         '导出选项

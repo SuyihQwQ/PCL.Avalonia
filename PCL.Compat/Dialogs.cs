@@ -47,33 +47,34 @@ public static class Dialogs {
             Logger.Warn("保存弹窗失败：当前没有可用窗口。");
             return null;
         }
-
         if (_pickerOpen) {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return null;
         }
-        if (ModalityHost.RunSync(() => TryNativePickerAsync("save", title, defaultDirectory, false, filter), 300_000) is { Count: > 0 } nativeSave) {
-            return nativeSave[0];
-        }
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         var filters = filter?.ToList();
-        IStorageFile? file;
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
-            file = ModalityHost.RunSync(() => SaveFileAsync(owner, title, defaultFileName, defaultDirectory, filters), int.MaxValue);
+            string? result = null;
+            try {
+                var file = ModalityHost.RunSync(() => SaveFileAsync(owner, title, defaultFileName, defaultDirectory, filters), 120_000);
+                result = file?.TryGetLocalPath();
+            }
+            catch (Exception ex) {
+                Logger.Warn(ex, "系统文件选择门户不可用，改用 zenity / kdialog");
+            }
+            if (string.IsNullOrEmpty(result)) {
+                var native = ModalityHost.RunSync(() => TryNativePickerAsync("save", title, defaultDirectory, false, filters), 300_000);
+                if (native is { Count: > 0 }) result = native[0];
+            }
+            if (string.IsNullOrEmpty(result) || !result.Contains(Path.DirectorySeparatorChar)) return null;
+            if (filters is { Count: > 0 } && !filters.Any(f => result.EndsWithF("." + f.Extension, true))) {
+                result += "." + filters[0].Extension;
+                Logger.Warn($"选择文件的返回无扩展名，将会手动添加，修改后为：{result}");
+            }
+            Logger.Info($"保存弹窗返回：{result}");
+            return result;
         }
-        if (file is null) return null;
-
-        var result = file.TryGetLocalPath();
-        Logger.Info($"保存弹窗返回：{result}");
-        if (string.IsNullOrEmpty(result) || !result.Contains(Path.DirectorySeparatorChar)) return null;
-
-        // AddExtension 在部分平台可能失效，需要手动补全
-        if (filters is { Count: > 0 } && !filters.Any(f => result.EndsWithF("." + f.Extension, true))) {
-            result += "." + filters[0].Extension;
-            Logger.Warn($"选择文件的返回无扩展名，将会手动添加，修改后为：{result}");
-        }
-        return result;
     }
 
     /// <summary>
@@ -86,28 +87,35 @@ public static class Dialogs {
             Logger.Warn("选择文件弹窗失败：当前没有可用窗口。");
             return [];
         }
-
         if (_pickerOpen) {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return [];
         }
-        if (ModalityHost.RunSync(() => TryNativePickerAsync("open", title, defaultDirectory, multiselect), 300_000) is { } nativeFiles) {
-            return nativeFiles;
-        }
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         var types = BuildFileTypes(filter);
-        IReadOnlyList<IStorageFile> files;
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
-            files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), int.MaxValue);
+            try {
+                var files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), 120_000);
+                var results = files
+                    .Select(f => f.TryGetLocalPath())
+                    .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
+                    .Select(f => f!)
+                    .ToList();
+                Logger.Info($"选择文件弹窗返回：{string.Join(",", results)}");
+                return results;
+            }
+            catch (Exception ex) {
+                Logger.Warn(ex, "系统文件选择门户不可用，改用 zenity / kdialog");
+            }
+            var native = ModalityHost.RunSync(() => TryNativePickerAsync("open", title, defaultDirectory, multiselect), 300_000);
+            if (native is null) {
+                Logger.Warn("没有可用的文件选择器。");
+                return [];
+            }
+            Logger.Info($"选择文件弹窗返回（原生）：{string.Join(",", native)}");
+            return native;
         }
-        var results = files
-            .Select(f => f.TryGetLocalPath())
-            .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
-            .Select(f => f!)
-            .ToList();
-        Logger.Info($"选择文件弹窗返回：{string.Join(",", results)}");
-        return results;
     }
 
     /// <summary>
@@ -119,27 +127,38 @@ public static class Dialogs {
             Logger.Warn("选择文件夹弹窗失败：当前没有可用窗口。");
             return [];
         }
-
         if (_pickerOpen) {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return [];
         }
-        if (ModalityHost.RunSync(() => TryNativePickerAsync("folder", title, defaultDirectory, multiselect), 300_000) is { } nativeFolders) {
-            return nativeFolders.Select(f => PathUtils.AddSlashSuffix(f)).ToList();
-        }
         if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
-        IReadOnlyList<IStorageFolder> folders;
+        // 整个选择过程都持有遮罩与单实例锁，避免窗口可点、或弹出两个选择框
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
-            folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), int.MaxValue);
+            // 1) 系统文件选择门户（xdg-desktop-portal / GTK）
+            try {
+                var folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), 120_000);
+                var results = folders
+                    .Select(f => f.TryGetLocalPath())
+                    .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
+                    .Select(f => PathUtils.AddSlashSuffix(f!))
+                    .ToList();
+                Logger.Info($"选择文件夹弹窗返回：{string.Join(",", results)}");
+                return results;
+            }
+            catch (Exception ex) {
+                Logger.Warn(ex, "系统文件选择门户不可用，改用 zenity / kdialog");
+            }
+            // 2) 原生工具兜底
+            var native = ModalityHost.RunSync(() => TryNativePickerAsync("folder", title, defaultDirectory, multiselect), 300_000);
+            if (native is null) {
+                Logger.Warn("没有可用的文件夹选择器。");
+                return [];
+            }
+            var nativeResults = native.Select(f => PathUtils.AddSlashSuffix(f)).ToList();
+            Logger.Info($"选择文件夹弹窗返回（原生）：{string.Join(",", nativeResults)}");
+            return nativeResults;
         }
-        var results = folders
-            .Select(f => f.TryGetLocalPath())
-            .Where(f => !string.IsNullOrEmpty(f) && f!.Contains(Path.DirectorySeparatorChar))
-            .Select(f => PathUtils.AddSlashSuffix(f!))
-            .ToList();
-        Logger.Info($"选择文件夹弹窗返回：{string.Join(",", results)}");
-        return results;
     }
 
 

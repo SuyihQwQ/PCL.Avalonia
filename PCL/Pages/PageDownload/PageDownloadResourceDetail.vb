@@ -117,26 +117,10 @@ Public Class PageDownloadResourceDetail
         GroupedDrop = True : GroupedOld = True
         UpdateFilters()
 
-        '优先显示固定版本（存在才显示）
-        Const PinnedVersions As String = "1.21|1.20|1.16|1.12|1.8|1.7"
-        Dim Shown As New List(Of String)
-        Dim Latest As Integer = 0
-        For Each Version In AllFilters
-            If Version = "远古版" OrElse Version = "快照版" OrElse Version = "其他" Then Continue For
-            If Latest < 4 Then
-                Shown.Add(Version)
-                Latest += 1
-                Continue For
-            End If
-            If PinnedVersions.Split("|"c).Contains(Version) AndAlso Not Shown.Contains(Version) Then Shown.Add(Version)
-        Next
-        For Each Special In {"远古版", "快照版", "其他"}
-            If AllFilters.Contains(Special) Then Shown.Add(Special)
-        Next
-        '去重并保持顺序；折叠状态每次重新加载时复位
+        '全部版本都显示，WrapPanel 会自动换行；窗口拉宽/变窄时也会重新排布
         AllFilterNames = AllFilters
-        ShownFilters = Shown.Distinct().ToList()
-        ShowAllFilters = False
+        ShownFilters = AllFilters.ToList()
+        ShowAllFilters = True
 
         'UI 化筛选器
         Dim InitialSelection As String = Nothing
@@ -310,22 +294,6 @@ Public Class PageDownloadResourceDetail
         If ToCheck IsNot Nothing Then ToCheck.Checked = True
     End Sub
 
-    ''' <summary>点“更多”后把剩余版本追加到末尾，WrapPanel 会自动换到第二行。</summary>
-    Private Sub ExpandMoreFilters()
-        Try
-            For Each Child In PanFilter.Children.OfType(Of MyRadioButton)().ToList()
-                If Child.Text = "更多" Then Child.IsVisible = False
-            Next
-            For Each Version In AllFilterNames
-                If ShownFilters.Contains(Version) Then Continue For
-                ShownFilters.Add(Version)
-                PanFilter.Children.Add(CreateFilterButton(Version, Version))
-            Next
-        Catch ex As Exception
-            Logger.Warn(ex, "展开全部版本筛选失败")
-        End Try
-    End Sub
-
     Private Function CreateFilterButton(Text As String, Tag As String) As MyRadioButton
         Dim NewButton As New MyRadioButton With {
             .Text = Text, .Margin = New Thickness(2, 0, 2, 0), .ColorType = MyRadioButton.ColorState.Highlight}
@@ -333,15 +301,6 @@ Public Class PageDownloadResourceDetail
         AddHandler NewButton.Check,
         Sub(sender As MyRadioButton, raiseByMouse As Boolean)
             If Not raiseByMouse Then Return
-            If Tag = "更多" Then
-                ShowAllFilters = True
-                Dispatcher.UIThread.Post(
-                Sub()
-                    If Me.VisualRoot Is Nothing Then Return
-                    ExpandMoreFilters()
-                End Sub)
-                Return
-            End If
             VersionFilter = If(Tag = "全部", Nothing, Tag)
             UpdateFilterResult()
         End Sub

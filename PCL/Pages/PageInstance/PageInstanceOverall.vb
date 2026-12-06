@@ -245,7 +245,7 @@ Public Class PageInstanceOverall
                 If Settings.Get(Of McLoginType)("LoginType") = McLoginType.Legacy Then
                     Hint("正在导出启动脚本……")
                 Else
-                    Hint("正在导出启动脚本……（注意，使用脚本启动可能会导致登录失效！）")
+                    Hint("正在导出启动脚本……（注意，使用脚本启动可能会导致登录失效！）。")
                 End If
             End If
         Catch ex As Exception

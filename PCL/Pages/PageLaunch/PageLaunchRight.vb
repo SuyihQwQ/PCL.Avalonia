@@ -24,7 +24,16 @@ Public Class PageLaunchRight
                     Dim Lines = IO.File.ReadAllLines(LogFile)
                     Dim Start As Integer = Math.Max(0, Lines.Length - 200)
                     LabLog.Text = String.Join(vbLf, Lines.Skip(Start))
-                    LabLog.CaretIndex = LabLog.Text.Length
+                    LabLog.CaretIndex = 0
+                    '填充日志后再回到顶部：长文本会把外层 ScrollViewer 顶到底部
+                    Dispatcher.UIThread.Post(
+                        Sub()
+                            Try
+                                LabLog.CaretIndex = 0
+                                PanBack.ScrollToHome()
+                            Catch
+                            End Try
+                        End Sub, DispatcherPriority.Loaded)
                 End If
             End If
         Catch ex As Exception

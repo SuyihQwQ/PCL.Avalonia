@@ -103,6 +103,10 @@ Public Class PageSetupSystem
     '数据目录设置（不走 Settings，因为它是决定数据目录位置本身的前置配置）
 
     ''' <summary>切换前的模式，取消时用于回退界面显示。</summary>
+    ''' <summary>进入页面时记录的模式，取消时用它恢复界面。</summary>
+    Private _DataModeBeforeEdit As DataMode = DataMode.Undecided
+    Private _DataPathBeforeEdit As String = Nothing
+
     Private Sub RefreshDataFolderPanel()
         Try
             '未在构建时注入公告地址时，把公告相关设置置灰（保留位置，不隐藏）
@@ -112,6 +116,8 @@ Public Class PageSetupSystem
             PanNoticeRow.IsEnabled = NoticeAvailable
             PanNoticeRow.Opacity = If(NoticeAvailable, 1, 0.45)
             Dim Entry = ModDataPath.ReadEntry()
+            _DataModeBeforeEdit = Entry.Mode
+            _DataPathBeforeEdit = Entry.CustomPath
             '程序所在目录不可写时（例如安装在 /usr/bin）不能使用单实例模式，直接禁用该选项
             Dim SingleAvailable As Boolean = ModDataPath.IsWritable(ModDataPath.ExeBasePath)
             RadioDataModePortable.IsEnabled = SingleAvailable
@@ -210,12 +216,31 @@ Public Class PageSetupSystem
                     ModDataPath.WriteEntry(TargetMode, If(TargetMode = DataMode.Custom, TargetBase, Nothing))
                     Hint("数据目录设置已保存，重启启动器后生效", HintType.Blue)
                 Case Else
-                    RefreshDataFolderPanel()
+                    RestoreDataModeSelection()
             End Select
         Catch ex As Exception
             Logger.Warn(ex, "保存数据目录设置失败")
             Hint("保存数据目录设置失败：" & ex.Message, HintType.Red)
             RefreshDataFolderPanel()
+        End Try
+    End Sub
+
+    ''' <summary>取消时恢复成进入页面前的选择，保证用户总能改回去。</summary>
+    Private Sub RestoreDataModeSelection()
+        AniControlEnabled += 1
+        Try
+            Select Case _DataModeBeforeEdit
+                Case DataMode.SingleInstance
+                    RadioDataModePortable.SetChecked(True, False)
+                Case DataMode.Custom
+                    RadioDataModeCustom.SetChecked(True, False)
+                Case Else
+                    RadioDataModeSystem.SetChecked(True, False)
+            End Select
+            TextDataFolderCustom.Text = If(_DataModeBeforeEdit = DataMode.Custom, If(_DataPathBeforeEdit, ""), ModDataPath.PortableDataPath)
+            PanDataFolderCustom.IsVisible = _DataModeBeforeEdit = DataMode.Custom
+        Finally
+            AniControlEnabled -= 1
         End Try
     End Sub
 
