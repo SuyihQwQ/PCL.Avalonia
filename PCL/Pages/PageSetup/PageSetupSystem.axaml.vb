@@ -167,8 +167,9 @@ Public Class PageSetupSystem
         If _SuppressModeCheck OrElse AniControlEnabled <> 0 Then Return
         PanDataFolderCustom.IsVisible = RadioDataModeCustom.Checked
         If RadioDataModeCustom.Checked Then
-            '切到自定义时只展开路径行，等用户点输入框再选文件夹
+            '切到自定义时只展开路径行并提示，等用户点路径框再选文件夹
             If String.IsNullOrWhiteSpace(TextDataFolderCustom.Text) Then TextDataFolderCustom.Text = PathData
+            Hint("已切换到自定义数据目录，请点击下方路径框选择文件夹。", HintType.Blue, False)
             Return
         End If
         CommitDataFolderMode()
@@ -180,7 +181,8 @@ Public Class PageSetupSystem
             Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextDataFolderCustom.Text), PathData, TextDataFolderCustom.Text.Trim())
             Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, StartFolder).FirstOrDefault
             If String.IsNullOrWhiteSpace(Selected) Then
-                RestoreDataModeSelection()
+                '取消选择：保持当前模式，只提示，不回退
+                Hint("未选择文件夹，数据目录保持不变。", HintType.Blue, False)
                 Return
             End If
             TextDataFolderCustom.Text = Selected
@@ -192,10 +194,10 @@ Public Class PageSetupSystem
                 AniControlEnabled -= 1
                 _SuppressModeCheck = False
             End If
-            CommitDataFolderMode()
+            CommitDataFolderMode(Selected)
         Catch ex As Exception
             Logger.Warn(ex, "选择数据目录失败")
-            RestoreDataModeSelection()
+            Hint("打开文件夹选择器失败，请稍后重试。", HintType.Red)
         End Try
     End Sub
 
@@ -203,7 +205,7 @@ Public Class PageSetupSystem
     ''' <summary>
     ''' 提交数据目录切换。目标目录已有配置时直接写入；没有时询问迁移 / 新建 / 取消。
     ''' </summary>
-    Private Sub CommitDataFolderMode()
+    Private Sub CommitDataFolderMode(Optional SelectedPath As String = Nothing)
         Try
             Dim TargetMode As DataMode
             Dim TargetBase As String
@@ -235,7 +237,7 @@ Public Class PageSetupSystem
                 (IO.File.Exists(IO.Path.Combine(TargetData, "Setup.ini")) OrElse IO.File.Exists(IO.Path.Combine(TargetData, "Registry.ini")))
             If HasConfig Then
                 ModDataPath.WriteEntry(TargetMode, If(TargetMode = DataMode.Custom, TargetBase, Nothing))
-                Hint("数据目录设置已保存，重启启动器后生效。", HintType.Green)
+                Hint($"已切换数据目录：{TargetData}，重启启动器后生效。", HintType.Green)
                 Return
             End If
             '目标没有配置：询问
@@ -250,7 +252,7 @@ Public Class PageSetupSystem
                     MigrateDataFolder(TargetMode, TargetBase, TargetData)
                 Case 2
                     ModDataPath.WriteEntry(TargetMode, If(TargetMode = DataMode.Custom, TargetBase, Nothing))
-                    Hint("数据目录设置已保存，重启启动器后生效。", HintType.Green)
+                    Hint($"已切换数据目录：{TargetData}，重启启动器后生效。", HintType.Green)
                 Case Else
                     RestoreDataModeSelection()
             End Select
