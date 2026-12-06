@@ -278,19 +278,15 @@ Public Module ModDataPath
                 Return Nothing
             Case DataMode.Custom
                 If IsWritable(Entry.CustomPath) Then Return PathUtils.AddSlashSuffix(Entry.CustomPath)
-                Logger.Warn($"自定义目录不可写，回退到全局模式：{Entry.CustomPath}")
-                If IsWritable(ModPlatform.HomePath) Then
-                    WriteEntry(DataMode.GlobalMode)
-                    Return ModPlatform.HomePath
-                End If
+                '只对本次运行生效，保留用户的记录，避免临时不可用被永久改写成全局模式
+                Logger.Warn($"自定义目录不可写，本次回退到全局模式：{Entry.CustomPath}")
+                If IsWritable(ModPlatform.HomePath) Then Return ModPlatform.HomePath
                 Return Nothing
             Case DataMode.SingleInstance
                 If IsWritable(ExeBasePath) Then Return ExeBasePath
-                Logger.Warn($"启动器所在目录不可写，回退到全局模式：{ExeBasePath}")
-                If IsWritable(ModPlatform.HomePath) Then
-                    WriteEntry(DataMode.GlobalMode)
-                    Return ModPlatform.HomePath
-                End If
+                '同上：回退不改写记录
+                Logger.Warn($"启动器所在目录不可写，本次回退到全局模式：{ExeBasePath}")
+                If IsWritable(ModPlatform.HomePath) Then Return ModPlatform.HomePath
                 Return Nothing
             Case Else
                 '没有记录：先试程序目录（单实例），不可写则用全局并记录

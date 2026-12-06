@@ -51,7 +51,9 @@ Public Module ModLauncherBundle
 
     ''' <summary>拼接下载地址，应用 ghproxy 前缀（若已设置）。</summary>
     Public Function GetDownloadUrl(AssetName As String) As String
-        Dim Raw As String = $"https://github.com/{RepoOwner}/{RepoName}/releases/download/v{VersionBaseName}-Snapshot/{AssetName}"
+        'tag 跟随构建类型：Stable 用 -Stable，其余用 -Snapshot
+        Dim Channel As String = If(BuildType = BuildTypes.Release, "Stable", "Snapshot")
+        Dim Raw As String = $"https://github.com/{RepoOwner}/{RepoName}/releases/download/v{VersionBaseName}-{Channel}/{AssetName}"
         Return ModGhProxy.Apply(Raw)
     End Function
 

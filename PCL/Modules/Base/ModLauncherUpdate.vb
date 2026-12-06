@@ -121,7 +121,10 @@ Public Module ModLauncherUpdate
             For Each Asset As Newtonsoft.Json.Linq.JObject In Assets
                 Dim Name As String = Asset("name")?.ToString()
                 If String.IsNullOrWhiteSpace(Name) Then Continue For
-                If Not Name.Contains($"-{OsName}-{Arch}-") Then Continue For
+                '新命名不带版本号（PCL.Avalonia-linux-amd64.AppImage），旧命名带版本号，两者都要兼容
+                Dim Matched As Boolean = Name.Contains($"-{OsName}-{Arch}-") OrElse
+                    Name.Contains($"-{OsName}-{Arch}.")
+                If Not Matched Then Continue For
                 If Not Name.EndsWith(Ext, StringComparison.OrdinalIgnoreCase) Then Continue For
                 Return Tuple.Create(Name, Asset("browser_download_url")?.ToString())
             Next
@@ -129,7 +132,6 @@ Public Module ModLauncherUpdate
         Return Nothing
     End Function
 
-    ''' <summary>启动时检查更新：自动模式直接下载，手动模式弹窗询问。</summary>
     ''' <summary>启动器所在目录是否可写，决定能否自动更新。</summary>
     Public ReadOnly Property CanSelfUpdate As Boolean
         Get
@@ -253,7 +255,10 @@ Public Module ModLauncherUpdate
                     Hint("当前不是 AppImage 运行方式，请手动替换更新包。", HintType.Red)
                     Return
                 End If
-                IO.File.Copy(File, AppImage, True)
+                '先复制到同目录临时文件，再改名替换，避免直接覆盖正在运行的 AppImage
+                Dim TempTarget As String = AppImage & ".new"
+                IO.File.Copy(File, TempTarget, True)
+                IO.File.Move(TempTarget, AppImage, True)
                 RunInThread(
                     Sub()
                         Try
@@ -282,7 +287,7 @@ Public Module ModLauncherUpdate
                     "@echo off" & vbCrLf &
                     "timeout /t 2 /nobreak >nul" & vbCrLf &
                     $"xcopy /y /e /q ""{ExtractFolder}*"" ""{AppContext.BaseDirectory}""" & vbCrLf &
-                    $"start """" ""{IO.Path.Combine(AppContext.BaseDirectory, "PCL.Avalonia.exe")}""" & vbCrLf &
+                    $"start """" ""{Environment.ProcessPath}""" & vbCrLf &
                     "del ""%~f0""" & vbCrLf)
                 Process.Start(New ProcessStartInfo("cmd.exe", $"/c ""{Script}""") With {.UseShellExecute = True, .CreateNoWindow = True})
             Else
@@ -291,7 +296,7 @@ Public Module ModLauncherUpdate
                     "#!/bin/sh" & vbCrLf &
                     "sleep 2" & vbCrLf &
                     $"cp -R ""{ExtractFolder}""* ""{AppContext.BaseDirectory}""" & vbCrLf &
-                    $"open ""{AppContext.BaseDirectory}"" || true" & vbCrLf)
+                    $"open ""{MacAppBundlePath()}"" || true" & vbCrLf)
                 IO.File.SetUnixFileMode(Script, IO.UnixFileMode.UserRead Or IO.UnixFileMode.UserWrite Or IO.UnixFileMode.UserExecute)
                 Process.Start(New ProcessStartInfo("/bin/sh", Script) With {.UseShellExecute = True})
             End If
@@ -322,6 +327,22 @@ Public Module ModLauncherUpdate
             Logger.Warn(ex, "重命名更新包内的可执行文件失败")
         End Try
     End Sub
+
+    ''' <summary>当前进程所在的 .app 包路径，macOS 下用于重启。</summary>
+    Private Function MacAppBundlePath() As String
+        Try
+            Dim Current As IO.DirectoryInfo = New IO.DirectoryInfo(AppContext.BaseDirectory)
+            For i = 0 To 3
+                If Current Is Nothing Then Exit For
+                If String.Equals(Current.Extension, ".app", StringComparison.OrdinalIgnoreCase) Then Return Current.FullName
+                Current = Current.Parent
+            Next
+            Return AppContext.BaseDirectory
+        Catch ex As Exception
+            Logger.Warn(ex, "获取 .app 包路径失败")
+            Return AppContext.BaseDirectory
+        End Try
+    End Function
 
     Public Function ConfirmDisable() As Boolean
         Try

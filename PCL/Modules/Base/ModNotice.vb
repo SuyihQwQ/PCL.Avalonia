@@ -111,6 +111,8 @@ Public Module ModNotice
         Try
             '没有注入公告地址时完全禁用公告（也不读缓存）
             If Not IsNoticeEnabled Then Return
+            '启动时的刷新是异步的，这里等一下，否则新公告会因为还没拉下来而永远不显示
+            WaitForRefresh(15000)
             Dim Shown As String = Settings.Get(Of String)("NoticeShownIds")
             Dim ShownSet As New HashSet(Of String)(Shown.Split("|"c, StringSplitOptions.RemoveEmptyEntries))
             Dim NewItems = GetVisibleNotices().Where(Function(n) n.Id = "" OrElse Not ShownSet.Contains(n.Id)).ToList()
@@ -122,6 +124,19 @@ Public Module ModNotice
             Settings.Set("NoticeShownIds", String.Join("|", ShownSet))
         Catch ex As Exception
             Logger.Warn(ex, "显示启动器公告失败")
+        End Try
+    End Sub
+
+    ''' <summary>等待正在进行的公告刷新结束，调用方应在后台线程。</summary>
+    Private Sub WaitForRefresh(TimeoutMs As Integer)
+        Try
+            Dim Start As Long = Environment.TickCount64
+            Do While _LoadRunning
+                If Environment.TickCount64 - Start > TimeoutMs Then Exit Do
+                Thread.Sleep(50)
+            Loop
+        Catch ex As Exception
+            Logger.Warn(ex, "等待公告刷新失败")
         End Try
     End Sub
 

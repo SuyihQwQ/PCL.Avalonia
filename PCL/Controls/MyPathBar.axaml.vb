@@ -45,7 +45,13 @@ Public Class MyPathBar
 
     Protected Overrides Sub OnPropertyChanged(change As AvaloniaPropertyChangedEventArgs)
         MyBase.OnPropertyChanged(change)
-        If change.Property Is TextProperty OrElse change.Property Is HintTextProperty Then RefreshText()
+        If change.Property Is TextProperty Then
+            RefreshText()
+            '像输入框一样把新值写回设置（SettingService.Key 绑定的场景）
+            SettingService.SaveSetting(Me)
+        ElseIf change.Property Is HintTextProperty Then
+            RefreshText()
+        End If
     End Sub
 
     Private Sub RefreshText()

@@ -108,6 +108,8 @@ Public Class PageSetupSystem
     ''' <summary>切换前的模式，取消时用于回退界面显示。</summary>
     ''' <summary>进入页面时记录的模式，取消时用它恢复界面。</summary>
     Private _DataModeBeforeEdit As DataMode = DataMode.Undecided
+    Private _LastMode As DataMode = DataMode.Undecided
+    Private _LastCustomPath As String = Nothing
     Private _DataPathBeforeEdit As String = Nothing
 
     Private Sub RefreshDataFolderPanel()
@@ -136,6 +138,8 @@ Public Class PageSetupSystem
             Dim Entry = ModDataPath.ReadEntry()
             _DataModeBeforeEdit = Entry.Mode
             _DataPathBeforeEdit = Entry.CustomPath
+            _LastMode = Entry.Mode
+            _LastCustomPath = Entry.CustomPath
             '程序所在目录不可写时（例如安装在 /usr/bin）不能使用单实例模式，直接禁用该选项
             Dim SingleAvailable As Boolean = ModDataPath.IsWritable(ModDataPath.ExeBasePath)
             RadioDataModePortable.IsEnabled = SingleAvailable
@@ -167,9 +171,10 @@ Public Class PageSetupSystem
         If _SuppressModeCheck OrElse AniControlEnabled <> 0 Then Return
         PanDataFolderCustom.IsVisible = RadioDataModeCustom.Checked
         If RadioDataModeCustom.Checked Then
-            '切到自定义时只展开路径行并提示，等用户点路径框再选文件夹
-            If String.IsNullOrWhiteSpace(TextDataFolderCustom.Text) Then TextDataFolderCustom.Text = PathData
-            Hint("已切换到自定义数据目录，请点击下方路径框选择文件夹。", HintType.Blue, False)
+            '切到自定义时立刻弹一次选择器
+            If String.IsNullOrWhiteSpace(TextDataFolderCustom.Text) Then TextDataFolderCustom.Text = If(_LastCustomPath, PathData)
+            If e IsNot Nothing AndAlso Not e.RaiseByMouse Then Return
+            PickCustomDataFolder()
             Return
         End If
         CommitDataFolderMode()
@@ -177,12 +182,19 @@ Public Class PageSetupSystem
 
     ''' <summary>选择自定义数据目录，用户取消时回退到之前的模式。</summary>
     Friend Sub PickCustomDataFolder()
+        '取消时：本来就在自定义模式就回到上一个自定义文件夹，其它模式则回到原来的模式
+        Dim WasCustom As Boolean = _LastMode = DataMode.Custom
+        Dim PreviousCustom As String = If(WasCustom, If(_LastCustomPath, ""), If(TextDataFolderCustom.Text, ""))
         Try
             Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextDataFolderCustom.Text), PathData, TextDataFolderCustom.Text.Trim())
             Dim Selected As String = Dialogs.SelectFolder("选择数据目录", False, StartFolder).FirstOrDefault
             If String.IsNullOrWhiteSpace(Selected) Then
-                '取消选择：保持当前模式，只提示，不回退
-                Hint("未选择文件夹，数据目录保持不变。", HintType.Blue, False)
+                If WasCustom Then
+                    TextDataFolderCustom.Text = PreviousCustom
+                    Hint("未选择文件夹，已保留上一个自定义目录。", HintType.Blue, False)
+                Else
+                    RestoreDataModeSelection()
+                End If
                 Return
             End If
             TextDataFolderCustom.Text = Selected
@@ -237,6 +249,8 @@ Public Class PageSetupSystem
                 (IO.File.Exists(IO.Path.Combine(TargetData, "Setup.ini")) OrElse IO.File.Exists(IO.Path.Combine(TargetData, "Registry.ini")))
             If HasConfig Then
                 ModDataPath.WriteEntry(TargetMode, If(TargetMode = DataMode.Custom, TargetBase, Nothing))
+                _LastMode = TargetMode
+                If TargetMode = DataMode.Custom Then _LastCustomPath = TargetBase
                 Hint($"已切换数据目录：{TargetData}，重启启动器后生效。", HintType.Green)
                 Return
             End If
@@ -252,6 +266,8 @@ Public Class PageSetupSystem
                     MigrateDataFolder(TargetMode, TargetBase, TargetData)
                 Case 2
                     ModDataPath.WriteEntry(TargetMode, If(TargetMode = DataMode.Custom, TargetBase, Nothing))
+                    _LastMode = TargetMode
+                    If TargetMode = DataMode.Custom Then _LastCustomPath = TargetBase
                     Hint($"已切换数据目录：{TargetData}，重启启动器后生效。", HintType.Green)
                 Case Else
                     RestoreDataModeSelection()
