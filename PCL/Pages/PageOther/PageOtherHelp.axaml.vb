@@ -161,6 +161,8 @@ Public Class PageOtherHelp
             '进行搜索，构造列表
             Dim SearchResult As List(Of SearchEntry(Of HelpEntry)) = Search(QueryList, SearchBox.Text, MaxBlurCount:=5, MinBlurSimilarity:=0.08)
             PanSearchList.Children.Clear()
+            '重建列表后指针没有移动，新控件收不到 PointerEntered，手动补一次悬停刷新
+            Dispatcher.UIThread.Post(Sub() ModMain.FrmMain?.RefreshHoverAtLastPosition())
             If Not SearchResult.Any() Then
                 PanSearch.Title = Localization.GetText("LangPageVersionModSearchNoResult")
                 PanSearchList.IsVisible = False

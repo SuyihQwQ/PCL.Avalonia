@@ -192,7 +192,7 @@ Public Module ModLauncherUpdate
     Private Sub OnUpdateFound(Info As UpdateInfo)
         Try
             If Mode = UpdateModes.Auto Then
-                Hint($"{Lang("LangUpdateAutoStart")}（{Info.Version}）", HintType.Blue)
+                Hint($"{Lang("LangUpdateAutoStart")}：{Info.Version}", HintType.Blue)
                 StartDownload(Info)
                 Return
             End If

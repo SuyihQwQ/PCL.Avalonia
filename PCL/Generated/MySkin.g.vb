@@ -14,19 +14,19 @@ Namespace Global.PCL
 
     Partial Public Class MySkin
 
-        Friend WithEvents BtnSkinSave As Avalonia.Controls.MenuItem
-        Friend WithEvents BtnSkinRefresh As Avalonia.Controls.MenuItem
-        Friend WithEvents BtnSkinCape As Avalonia.Controls.MenuItem
+        Friend WithEvents BtnSkinSave As PCL.MyMenuItem
+        Friend WithEvents BtnSkinRefresh As PCL.MyMenuItem
+        Friend WithEvents BtnSkinCape As PCL.MyMenuItem
         Friend WithEvents ImgBack As Avalonia.Controls.Image
         Friend WithEvents ImgFore As Avalonia.Controls.Image
 
         Private Sub InitControls()
             AvaloniaXamlLoader.Load(Me)
-            BtnSkinSave = FindControl(Of Avalonia.Controls.MenuItem)("BtnSkinSave")
+            BtnSkinSave = FindControl(Of PCL.MyMenuItem)("BtnSkinSave")
             If BtnSkinSave Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkinSave")
-            BtnSkinRefresh = FindControl(Of Avalonia.Controls.MenuItem)("BtnSkinRefresh")
+            BtnSkinRefresh = FindControl(Of PCL.MyMenuItem)("BtnSkinRefresh")
             If BtnSkinRefresh Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkinRefresh")
-            BtnSkinCape = FindControl(Of Avalonia.Controls.MenuItem)("BtnSkinCape")
+            BtnSkinCape = FindControl(Of PCL.MyMenuItem)("BtnSkinCape")
             If BtnSkinCape Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkinCape")
             ImgBack = FindControl(Of Avalonia.Controls.Image)("ImgBack")
             If ImgBack Is Nothing Then Throw New InvalidOperationException("找不到控件：ImgBack")

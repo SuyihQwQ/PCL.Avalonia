@@ -368,6 +368,8 @@ Public Class MyPageRight
 
     '逐个进入动画
     Public Sub TriggerEnterAnimation(ParamArray Elements As Control())
+        '先停掉上一轮同名动画，避免来回切换页面时进出动画叠加产生闪烁
+        AniStop("PageRight PageChange " & PageUuid)
         Dim RealElements = Elements.Where(Function(e) e IsNot Nothing).ToList()
         If RealElements.Count = 0 Then
             PageOnEnterAnimationFinished()
@@ -422,6 +424,7 @@ Public Class MyPageRight
 
     '逐个退出动画
     Public Sub TriggerExitAnimation(ParamArray Elements As Control())
+        AniStop("PageRight PageChange " & PageUuid)
         Dim RealElements = Elements.Where(Function(e) e IsNot Nothing).ToList()
         If RealElements.Count = 0 Then
             PageOnExitAnimationFinished()

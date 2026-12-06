@@ -252,7 +252,7 @@
                             <local:MyCheckBox.Tag>
                                 <local:ExportOption
                                 Title="PCL 启动器程序"
-                                Description="打包正式版 PCL，以便没有启动器的玩家安装整合包"
+                                Description="导出正式版 PCL，以便没有启动器的玩家安装整合包"
                                 DefaultChecked="True" />
                             </local:MyCheckBox.Tag>
                         </local:MyCheckBox>
@@ -268,7 +268,7 @@
                         </StackPanel>
                     </StackPanel>
                 </local:MyCard>
-                <local:MyCard Title="{DynamicResource LangPageVersionExportAdvancedOptions}" Margin="0,0,0,15" CanSwap="True" IsSwapped="True">
+                <local:MyCard Title="{DynamicResource LangPageSetupLaunchLaunchAdvanceOptions}" Margin="0,0,0,15" CanSwap="True" IsSwapped="True">
                     <StackPanel Margin="25,44,23,20">
                         <local:MyHint x:Name="HintAdvancedInclude" Text="{DynamicResource LangPageVersionExportArchiveModeHint}"
                                       Theme="Yellow" Margin="0,2,0,8" IsVisible="False" />
@@ -278,21 +278,25 @@
                                           ToolTip.Tip="{DynamicResource LangAvalonia0131}" />
                         <local:MyHint Theme="Yellow" x:Name="HintModrinthFormat" Margin="26,2,0,2" IsVisible="False"
                                       Text="{DynamicResource LangAvalonia0130}" />
-                        <TextBlock Text="打包启动器" Margin="0,16,0,6" FontSize="12" Opacity="0.6" />
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <local:MyRadioBox x:Name="RadioBundleWin" Text="Windows exe"
-                                              local:SettingService.Key="BundlePlatform" local:SettingService.Value="0" />
-                            <local:MyRadioBox x:Name="RadioBundleLinux" Text="Linux AppImage"
-                                              local:SettingService.Key="BundlePlatform" local:SettingService.Value="1" />
-                            <local:MyRadioBox x:Name="RadioBundleMac" Text="macOS app"
-                                              local:SettingService.Key="BundlePlatform" local:SettingService.Value="2" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,8,0,0">
-                            <local:MyRadioBox x:Name="RadioBundleAmd64" Text="amd64"
-                                              local:SettingService.Key="BundleArch" local:SettingService.Value="0" />
-                            <local:MyRadioBox x:Name="RadioBundleArm64" Text="arm64"
-                                              local:SettingService.Key="BundleArch" local:SettingService.Value="1" />
-                        </StackPanel>
+                        <TextBlock Text="启动器导出选项" Margin="0,16,0,8" FontSize="12" Opacity="0.6" />
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="28,8,28">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="系统" VerticalAlignment="Center" Margin="0,0,20,0" />
+                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                                <local:MyRadioBox x:Name="RadioBundleWin" Text="Windows exe"
+                                                  local:SettingService.Key="BundlePlatform" local:SettingService.Value="0" />
+                                <local:MyRadioBox x:Name="RadioBundleLinux" Text="Linux AppImage"
+                                                  local:SettingService.Key="BundlePlatform" local:SettingService.Value="1" />
+                                <local:MyRadioBox x:Name="RadioBundleMac" Text="macOS app"
+                                                  local:SettingService.Key="BundlePlatform" local:SettingService.Value="2" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="架构" VerticalAlignment="Center" Margin="0,0,20,0" />
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                                <local:MyRadioBox x:Name="RadioBundleAmd64" Text="amd64"
+                                                  local:SettingService.Key="BundleArch" local:SettingService.Value="0" />
+                                <local:MyRadioBox x:Name="RadioBundleArm64" Text="arm64"
+                                                  local:SettingService.Key="BundleArch" local:SettingService.Value="1" />
+                            </StackPanel>
+                        </Grid>
                         <local:MyHint x:Name="HintBundlePlatform" Theme="Yellow" Margin="0,8,0,0" IsVisible="False" />
                         <local:MyHint Theme="Blue" RelativeSetup="HintExportConfig" CanClose="True" Margin="0,20,0,2"
                                       Text="{DynamicResource LangPageVersionExportExportConfigDesc}" />

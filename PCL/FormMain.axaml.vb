@@ -522,6 +522,16 @@ Public Class FormMain
     ''' </summary>
     Public Property LastMousePosition As Point = New Point(0, 0)
 
+    ''' <summary>列表重建后按最后的指针位置重算悬停状态。</summary>
+    Public Sub RefreshHoverAtLastPosition()
+        Try
+            ModHover.RefreshAfterScroll(Me, LastMousePosition)
+        Catch ex As Exception
+            Logger.Warn(ex, "刷新悬停状态失败")
+        End Try
+    End Sub
+
+
     Private Sub FormMain_PointerMoved(sender As Object, e As PointerEventArgs)
         LastMousePosition = e.GetPosition(Me)
         StopHoverScrollTracking()

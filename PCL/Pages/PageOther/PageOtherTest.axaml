@@ -20,8 +20,8 @@
     </local:MyPageRight.Styles>
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10">
-            <local:MyCard Title="{DynamicResource LangPageOtherTestUtility}" Margin="0,15">
-                <WrapPanel Margin="25,30,25,20">
+            <local:MyCard Title="{DynamicResource LangPageOtherTestUtility}" Margin="0,15,0,0">
+                <WrapPanel Margin="25,26,25,12">
                     <local:MyButton x:Name="BtnDetectChinaUser" Text="{DynamicResource LangPageOtherTestDetectChinaUser}"
                                     MinWidth="140" Padding="13,0" Margin="0,13,20,0" Height="35" ColorType="Highlight" />
                     <local:MyButton x:Name="BtnMemoryOptimize" Text="{DynamicResource LangPageOtherTestMemoryOptimize}"

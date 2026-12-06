@@ -65,7 +65,7 @@ Public Class PageSelectLeft
                 Dim NewItem As New MyListItem With {.IsScaleAnimationEnabled = False, .Type = MyListItem.CheckType.RadioBox, .MinPaddingRight = 30, .Title = Folder.Name, .Info = Folder.Location, .Height = 40, .ContextMenu = ContMenu, .Tag = Folder}
                 AddHandler NewItem.Changed, AddressOf Folder_Change
                 Dim NewIconButton As New MyIconButton With {.Logo = Logo.IconButtonSetup, .LogoScale = 1.1}
-                AddHandler NewIconButton.Click, Sub(sender, e) ContMenu.Open(NewItem)
+                AddHandler NewIconButton.Click, Sub(sender, e) Dispatcher.UIThread.Post(Sub() ShowContextMenu(ContMenu, NewItem))
                 NewItem.Buttons = {NewIconButton}
                 PanList.Children.Add(NewItem)
                 Logger.Info($"有效的 Minecraft 文件夹：{Folder.Name} > {Folder.Location}")
@@ -140,11 +140,32 @@ Public Class PageSelectLeft
         Dim Item As New MyMenuItem With {.Header = Header, .Icon = GetMenuIcon(Header)}
         AddHandler Item.Click,
             Sub()
-                'Avalonia 中通过 Open 手动打开的 ContextMenu 不会在点击项后自动关闭
+                '先关闭再延后执行：直接在点击事件里弹模态框会让菜单关不干净，下次就打不开了
                 Menu.Close()
-                Handler()
+                Dispatcher.UIThread.Post(
+                    Sub()
+                        Try
+                            Handler()
+                        Catch ex As Exception
+                            Logger.Warn(ex, "右键菜单项执行失败")
+                        End Try
+                    End Sub)
             End Sub
         Menu.Items.Add(Item)
+    End Sub
+
+    ''' <summary>打开右键菜单，保证同一时间只有一个菜单打开。</summary>
+    Private Sub ShowContextMenu(Menu As ContextMenu, Target As Control)
+        Try
+            For Each Child In PanList.Children
+                Dim Item = TryCast(Child, Control)
+                If Item IsNot Nothing AndAlso Item.ContextMenu IsNot Nothing Then Item.ContextMenu.Close()
+            Next
+            Menu.Close()
+            Menu.Open(Target)
+        Catch ex As Exception
+            Logger.Warn(ex, "打开右键菜单失败")
+        End Try
     End Sub
 
     '添加文件夹

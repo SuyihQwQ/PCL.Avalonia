@@ -18,15 +18,15 @@ Namespace Global.PCL
         Friend WithEvents TextName As Avalonia.Controls.TextBlock
         Friend WithEvents PanButtons As Avalonia.Controls.Border
         Friend WithEvents BtnSkin As PCL.MyIconButton
-        Friend WithEvents BtnSkinEdit As Avalonia.Controls.MenuItem
-        Friend WithEvents BtnSkinRefresh As Avalonia.Controls.MenuItem
-        Friend WithEvents BtnSkinSave As Avalonia.Controls.MenuItem
-        Friend WithEvents BtnSkinCape As Avalonia.Controls.MenuItem
-        Friend WithEvents BtnSkinCapeRefresh As Avalonia.Controls.MenuItem
-        Friend WithEvents BtnCdkey As Avalonia.Controls.MenuItem
+        Friend WithEvents BtnSkinEdit As PCL.MyMenuItem
+        Friend WithEvents BtnSkinRefresh As PCL.MyMenuItem
+        Friend WithEvents BtnSkinSave As PCL.MyMenuItem
+        Friend WithEvents BtnSkinCape As PCL.MyMenuItem
+        Friend WithEvents BtnSkinCapeRefresh As PCL.MyMenuItem
+        Friend WithEvents BtnCdkey As PCL.MyMenuItem
         Friend WithEvents BtnEdit As PCL.MyIconButton
-        Friend WithEvents BtnEditPwd As Avalonia.Controls.MenuItem
-        Friend WithEvents BtnEditName As Avalonia.Controls.MenuItem
+        Friend WithEvents BtnEditPwd As PCL.MyMenuItem
+        Friend WithEvents BtnEditName As PCL.MyMenuItem
         Friend WithEvents BtnExit As PCL.MyIconButton
         Friend WithEvents Skin As PCL.MySkin
 
@@ -40,23 +40,23 @@ Namespace Global.PCL
             If PanButtons Is Nothing Then Throw New InvalidOperationException("找不到控件：PanButtons")
             BtnSkin = FindControl(Of PCL.MyIconButton)("BtnSkin")
             If BtnSkin Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkin")
-            BtnSkinEdit = FindControl(Of Avalonia.Controls.MenuItem)("BtnSkinEdit")
+            BtnSkinEdit = FindControl(Of PCL.MyMenuItem)("BtnSkinEdit")
             If BtnSkinEdit Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkinEdit")
-            BtnSkinRefresh = FindControl(Of Avalonia.Controls.MenuItem)("BtnSkinRefresh")
+            BtnSkinRefresh = FindControl(Of PCL.MyMenuItem)("BtnSkinRefresh")
             If BtnSkinRefresh Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkinRefresh")
-            BtnSkinSave = FindControl(Of Avalonia.Controls.MenuItem)("BtnSkinSave")
+            BtnSkinSave = FindControl(Of PCL.MyMenuItem)("BtnSkinSave")
             If BtnSkinSave Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkinSave")
-            BtnSkinCape = FindControl(Of Avalonia.Controls.MenuItem)("BtnSkinCape")
+            BtnSkinCape = FindControl(Of PCL.MyMenuItem)("BtnSkinCape")
             If BtnSkinCape Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkinCape")
-            BtnSkinCapeRefresh = FindControl(Of Avalonia.Controls.MenuItem)("BtnSkinCapeRefresh")
+            BtnSkinCapeRefresh = FindControl(Of PCL.MyMenuItem)("BtnSkinCapeRefresh")
             If BtnSkinCapeRefresh Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnSkinCapeRefresh")
-            BtnCdkey = FindControl(Of Avalonia.Controls.MenuItem)("BtnCdkey")
+            BtnCdkey = FindControl(Of PCL.MyMenuItem)("BtnCdkey")
             If BtnCdkey Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnCdkey")
             BtnEdit = FindControl(Of PCL.MyIconButton)("BtnEdit")
             If BtnEdit Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnEdit")
-            BtnEditPwd = FindControl(Of Avalonia.Controls.MenuItem)("BtnEditPwd")
+            BtnEditPwd = FindControl(Of PCL.MyMenuItem)("BtnEditPwd")
             If BtnEditPwd Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnEditPwd")
-            BtnEditName = FindControl(Of Avalonia.Controls.MenuItem)("BtnEditName")
+            BtnEditName = FindControl(Of PCL.MyMenuItem)("BtnEditName")
             If BtnEditName Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnEditName")
             BtnExit = FindControl(Of PCL.MyIconButton)("BtnExit")
             If BtnExit Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnExit")
