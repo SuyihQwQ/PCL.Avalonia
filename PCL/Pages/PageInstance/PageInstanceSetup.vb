@@ -443,20 +443,20 @@ Public Class PageInstanceSetup
     '卡死你皮肤站
     Private Sub BtnServerYggdrasilConnectKa4u_Click(sender As Object, e As EventArgs) Handles BtnServerYggdrasilConnectKa4u.Click
         If TextServerYggdrasilConnect.Text <> "" AndAlso
-           Not TextServerYggdrasilConnect.Text.StartsWith("http://skin.ka4u.cn", StringComparison.OrdinalIgnoreCase) AndAlso
+           Not TextServerYggdrasilConnect.Text.StartsWith("https://skin.ka4u.cn", StringComparison.OrdinalIgnoreCase) AndAlso
             MyMsgBox("即将把第三方登录设置覆盖为卡死你皮肤站登录。" & vbCrLf & "除非你是服主，或者服主要求你这样做，否则请不要继续。" & vbCrLf & vbCrLf & "是否确实需要覆盖当前设置？",
                      "设置覆盖确认", "继续", "取消") = 2 Then Return
         AniControlEnabled += 1
         Try
             ComboServerLogin.SelectedIndex = 5
-            TextServerYggdrasilConnect.Text = "http://skin.ka4u.cn/api/yggdrasil"
+            TextServerYggdrasilConnect.Text = "https://skin.ka4u.cn/api/yggdrasil"
             TextServerYggdrasilConnectRegister.Text = "https://skin.ka4u.cn/auth/register"
             TextServerYggdrasilConnectName.Text = "卡死你皮肤站"
         Finally
             AniControlEnabled -= 1
         End Try
         UpdateServerLoginUI()
-        Settings.Set("VersionServerYggdrasilConnect", "http://skin.ka4u.cn/api/yggdrasil", Instance:=PageInstanceLeft.Instance)
+        Settings.Set("VersionServerYggdrasilConnect", "https://skin.ka4u.cn/api/yggdrasil", Instance:=PageInstanceLeft.Instance)
         Settings.Set("VersionServerYggdrasilConnectRegister", "https://skin.ka4u.cn/auth/register", Instance:=PageInstanceLeft.Instance)
         Settings.Set("VersionServerYggdrasilConnectName", "卡死你皮肤站", Instance:=PageInstanceLeft.Instance)
         Settings.Set("VersionServerLogin", 5, Instance:=PageInstanceLeft.Instance)

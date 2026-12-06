@@ -447,22 +447,22 @@ Public Class PageLaunchLeft
         '获取页面的可用种类并回写缓存
         Dim Type As PageType
         Dim LoginPageType As Integer
-        If McInstanceSelected IsNot Nothing AndAlso Not IgnoreInstanceLoginType Then
+        '版本还没加载完（PathVersion 为空）时读不到版本独立设置，此时回退到上次使用的登录方式，
+        '否则会误读成默认值 0，界面跳回“正版 + 离线登录”
+        Dim InstanceReady As Boolean = McInstanceSelected IsNot Nothing AndAlso
+            Not String.IsNullOrWhiteSpace(McInstanceSelected.PathVersion)
+        If InstanceReady AndAlso Not IgnoreInstanceLoginType Then
             LoginPageType = Settings.Get(Of Integer)("VersionServerLogin", Instance:=McInstanceSelected)
             '缓存当前版本的页面种类，下一次打开 McInstanceSelected 为空时才能加载出正确的页面
             Settings.Set("LoginPageType", LoginPageType)
         Else
             LoginPageType = Settings.Get(Of Integer)("LoginPageType")
-            '没有选中版本时（例如实例列表正在重载）不要因为缓存的页面种类是“正版或离线”
-            '就把已经登录的第三方账号界面顶掉
+            '缓存不可用（或读取失败）时按上次使用的登录方式决定页面
             If LoginPageType <= 2 Then
                 Select Case Settings.Get(Of McLoginType)("LoginType")
-                    Case McLoginType.YggdrasilConnect
-                        If Settings.Get(Of String)("CacheYggdrasilConnectAccess") <> "" Then LoginPageType = 5
-                    Case McLoginType.Auth
-                        If Settings.Get(Of String)("CacheAuthAccess") <> "" Then LoginPageType = 4
-                    Case McLoginType.Nide
-                        If Settings.Get(Of String)("CacheNideAccess") <> "" Then LoginPageType = 3
+                    Case McLoginType.YggdrasilConnect : LoginPageType = 5
+                    Case McLoginType.Auth : LoginPageType = 4
+                    Case McLoginType.Nide : LoginPageType = 3
                 End Select
             End If
         End If

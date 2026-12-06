@@ -59,7 +59,9 @@ Public Class PageLoginYggdrasilConnectSkin
     End Sub
 
     Private Sub BtnEdit_Click() Handles BtnEdit.Click
-        'Yggdrasil Connect 更换角色需要重新走一次授权
+        'Yggdrasil Connect 的角色选择绑定在 OAuth 授权结果上，换角色需要重新授权
+        Settings.Set("CacheYggdrasilConnectAccess", "")
+        Settings.Set("CacheYggdrasilConnectClient", "")
         Settings.Set("CacheYggdrasilConnectUuid", "")
         Settings.Set("CacheYggdrasilConnectName", "")
         FrmLaunchLeft.RefreshPage(False, True)

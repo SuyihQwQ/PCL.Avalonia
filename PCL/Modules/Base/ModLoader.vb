@@ -670,38 +670,25 @@ Restart:
     Public LoaderTaskbarProgress As Double = 0 '平滑后的进度
 
     Public Sub LoaderTaskbarAdd(Of T)(Loader As LoaderCombo(Of T))
+        ModMain.FrmSpeedLeft?.TaskRemove(Loader)
         LoaderTaskbar.Add(Loader)
         Logger.Info($"{Loader.Name} 已加入任务列表")
     End Sub
     Public Sub LoaderTaskbarProgressRefresh()
         Try
             Dim NewProgress As Double = LoaderTaskbarProgressGet()
-            '若单个任务已中止，或全部任务已完成，则刷新并移除
-            '任务一旦结束（完成/失败/取消）就立即移出列表，并把完成的任务进度补到 100%，
-            '避免界面上残留 90%~99% 的“已完成”任务
+            '与原版一致：单个任务中止或全部任务结束时刷新并移出列表
+            '失败的任务会保留在任务管理页里显示错误详情，由玩家手动关闭
             For Each Task In LoaderTaskbar.ToList()
-                If Task.State = LoadState.Loading Then Continue For
-                Dim FailedAsState As Boolean = Task.State = LoadState.Failed
-                Dim CanceledAsState As Boolean = Task.State = LoadState.Canceled
-                Dim ErrorText As String = ""
-                If FailedAsState Then
+                If LoaderTaskbar.All(Function(l) l.State <> LoadState.Loading) OrElse
+                   (Task.State = LoadState.Waiting OrElse Task.State = LoadState.Canceled) Then
                     Try
-                        ErrorText = If(Task.Error?.Message, "")
-                    Catch
-                        ErrorText = ""
+                        ModMain.FrmSpeedLeft?.TaskRefresh(Task)
+                    Catch ex As Exception
+                        Logger.Warn(ex, "刷新任务管理卡片失败")
                     End Try
-                End If
-                If Task.State = LoadState.Finished Then Task.Progress = 1
-                LoaderTaskbar.Remove(Task)
-                Logger.Info($"{Task.Name} 已移出任务列表")
-                Try
-                    ModMain.FrmSpeedLeft?.TaskRemove(Task)
-                Catch ex As Exception
-                    Logger.Warn(ex, "移除任务管理卡片失败")
-                End Try
-                '失败或取消时给出提示，并退出任务界面，避免界面停在半路
-                If FailedAsState OrElse CanceledAsState Then
-                    NotifyTaskStopped(Task, FailedAsState, ErrorText)
+                    LoaderTaskbar.Remove(Task)
+                    Logger.Info($"{Task.Name} 已移出任务列表")
                 End If
             Next
             '更新平滑后的进度
@@ -714,27 +701,6 @@ Restart:
         Catch ex As Exception
             Logger.Error(ex, "刷新任务栏进度显示失败")
         End Try
-    End Sub
-    ''' <summary>任务失败或取消时提示用户，并退出任务管理界面。</summary>
-    Private Sub NotifyTaskStopped(Task As LoaderBase, Failed As Boolean, ErrorText As String)
-        RunInUi(
-        Sub()
-            Try
-                If Failed Then
-                    Dim Message As String = If(String.IsNullOrWhiteSpace(ErrorText), $"{Task.Name} 失败。", $"{Task.Name} 失败：{ErrorText}")
-                    Hint(Message, HintType.Red)
-                    MyMsgBox(Message, "任务失败", "确定", IsWarn:=True)
-                Else
-                    Hint($"{Task.Name} 已取消。", HintType.Blue)
-                End If
-                '没有任何任务时退出任务界面
-                If ModMain.FrmMain?.PageCurrent = FormMain.PageType.TaskManager AndAlso Not LoaderTaskbar.Any() Then
-                    ModMain.FrmMain.PageBack()
-                End If
-            Catch ex As Exception
-                Logger.Warn(ex, "提示任务失败信息时出错")
-            End Try
-        End Sub)
     End Sub
 
     Public Function LoaderTaskbarProgressGet() As Double
