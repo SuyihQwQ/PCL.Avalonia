@@ -1,0 +1,24 @@
+<Grid xmlns="https://github.com/avaloniaui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:PCL"
+      x:Class="PCL.PageLoginYggdrasilConnect"
+      Tag="False" Margin="0,0,0,-2">
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="10" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition />
+        <ColumnDefinition Width="224" />
+    </Grid.ColumnDefinitions>
+    <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="认证服务器" />
+    <local:MyTextBox Grid.Row="0" Grid.Column="1" x:Name="TextServer" Height="28"
+                     HintText="https://example.com/api/yggdrasil" />
+    <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="登录账号" />
+    <local:MyTextBox Grid.Row="2" Grid.Column="1" x:Name="TextAccount" Height="28" IsReadOnly="True" Cursor="Hand"
+                     HintText="尚未登录" />
+    <local:MyTextButton Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,14,0,0" x:Name="BtnLogin"
+                        Text="使用 Yggdrasil Connect OAuth 登录" HorizontalAlignment="Left" FontSize="13" />
+</Grid>

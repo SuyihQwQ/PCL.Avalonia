@@ -284,6 +284,8 @@ Public Class PageLaunchLeft
                 LabLaunchingMethod.Text = "统一通行证"
             Case McLoginType.Auth
                 LabLaunchingMethod.Text = "Authlib-Injector"
+            Case McLoginType.YggdrasilConnect
+                LabLaunchingMethod.Text = "Yggdrasil Connect"
         End Select
         '初始化页面
         LabLaunchingName.Text = If(McInstanceSelected Is Nothing, "未知版本", McInstanceSelected.Name)
@@ -354,6 +356,7 @@ Public Class PageLaunchLeft
         AuthSkin
         Ms
         MsSkin
+        YggdrasilConnect
     End Enum
     ''' <summary>
     ''' 当前页面的种类。
@@ -383,6 +386,9 @@ Public Class PageLaunchLeft
             Case PageType.MsSkin
                 If FrmLoginMsSkin Is Nothing Then FrmLoginMsSkin = New PageLoginMsSkin
                 Return FrmLoginMsSkin
+            Case PageType.YggdrasilConnect
+                If FrmLoginYggdrasilConnect Is Nothing Then FrmLoginYggdrasilConnect = New PageLoginYggdrasilConnect
+                Return FrmLoginYggdrasilConnect
             Case Else
                 Throw New ArgumentOutOfRangeException("Type", "即将切换的登录分页编号越界")
         End Select
@@ -493,6 +499,13 @@ UnknownType:
                 PanTypeOne.IsVisible = True
                 PathTypeOne.Data = Geometry.Parse(Logo.IconButtonCard)
                 LabTypeOne.Text = "统一通行证登录"
+            Case 5 'Yggdrasil Connect OAuth
+                Type = PageType.YggdrasilConnect
+                Settings.Set("LoginType", McLoginType.YggdrasilConnect)
+                PanType.IsVisible = False
+                PanTypeOne.IsVisible = True
+                PathTypeOne.Data = Geometry.Parse(Logo.IconButtonCard)
+                LabTypeOne.Text = "Yggdrasil Connect 登录"
             Case 4 'Authlib-Injector
                 If Settings.Get(Of String)("CacheAuthAccess") = "" AndAlso Settings.Get(Of String)("CacheAuthName") = "" Then
                     Type = PageType.Auth

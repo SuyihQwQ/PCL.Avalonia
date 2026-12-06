@@ -155,6 +155,30 @@ Public Module ModYggdrasilConnect
         Return CStr(Converter.Result)
     End Function
 
+    ''' <summary>多角色时用弹窗让用户选择，返回角色 UUID。</summary>
+    Public Function SelectProfileDialog(Profiles As List(Of Tuple(Of String, String))) As String
+        Try
+            If Profiles Is Nothing OrElse Profiles.Count = 0 Then Return Nothing
+            If Profiles.Count = 1 Then Return Profiles(0).Item1
+            Dim Names As New List(Of String)
+            For i = 0 To Math.Min(2, Profiles.Count - 1)
+                Names.Add(Profiles(i).Item2)
+            Next
+            '弹窗最多支持三个按钮，角色更多时用前两个并要求用户到网页端整理
+            Dim Choice As Integer
+            If Names.Count = 2 Then
+                Choice = MyMsgBox($"该账号有 {Profiles.Count} 个角色，请选择本次登录使用的角色。", "选择角色", Names(0), Names(1))
+            Else
+                Choice = MyMsgBox($"该账号有 {Profiles.Count} 个角色，请选择本次登录使用的角色。", "选择角色", Names(0), Names(1), Names(2))
+            End If
+            If Choice < 1 Then Return Nothing
+            Return Profiles(Choice - 1).Item1
+        Catch ex As Exception
+            Logger.Warn(ex, "选择 Yggdrasil Connect 角色失败")
+            Return Profiles(0).Item1
+        End Try
+    End Function
+
     ''' <summary>完整登录：设备码 → 角色列表 → Minecraft token，并写入登录缓存。</summary>
     Public Function Login(ApiRoot As String, Optional SelectProfile As Func(Of List(Of Tuple(Of String, String)), String) = Nothing) As ConnectSession
         Dim Bearer As String = LoginWithDialog(ApiRoot)
@@ -176,14 +200,15 @@ Public Module ModYggdrasilConnect
     ''' <summary>把 OAuth 得到的 Minecraft token 写入 Authlib-Injector 的登录缓存。</summary>
     Public Sub SaveSession(Session As ConnectSession)
         Try
-            Settings.Set("CacheAuthServerServer", Session.ApiRoot)
-            Settings.Set("CacheAuthUsername", Session.Name)
-            Settings.Set("CacheAuthPass", "")
-            Settings.Set("CacheAuthAccess", Session.AccessToken)
-            Settings.Set("CacheAuthClient", Session.ClientToken)
-            Settings.Set("CacheAuthUuid", Session.Uuid)
-            Settings.Set("CacheAuthName", Session.Name)
-            Settings.Set("LoginType", McLoginType.Auth)
+            'Yggdrasil Connect 使用自己的一套缓存，与 Authlib-Injector 完全独立
+            Settings.Set("CacheYggdrasilConnectServer", Session.ApiRoot)
+            Settings.Set("CacheYggdrasilConnectUsername", Session.Name)
+            Settings.Set("CacheYggdrasilConnectPass", "")
+            Settings.Set("CacheYggdrasilConnectAccess", Session.AccessToken)
+            Settings.Set("CacheYggdrasilConnectClient", Session.ClientToken)
+            Settings.Set("CacheYggdrasilConnectUuid", Session.Uuid)
+            Settings.Set("CacheYggdrasilConnectName", Session.Name)
+            Settings.Set("LoginType", McLoginType.YggdrasilConnect)
             Logger.Info($"已保存 Yggdrasil Connect 登录缓存：{Session.ApiRoot} / {Session.Name}")
         Catch ex As Exception
             Logger.Warn(ex, "保存 Yggdrasil Connect 登录缓存失败")

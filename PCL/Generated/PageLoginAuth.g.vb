@@ -17,7 +17,6 @@ Namespace Global.PCL
         Friend WithEvents ComboName As PCL.MyComboBox
         Friend WithEvents TextPass As PCL.MyTextBox
         Friend WithEvents CheckRemember As PCL.MyCheckBox
-        Friend WithEvents BtnYggdrasilConnect As PCL.MyTextButton
         Friend WithEvents BtnLink As PCL.MyTextButton
 
         Private Sub InitControls()
@@ -28,8 +27,6 @@ Namespace Global.PCL
             If TextPass Is Nothing Then Throw New InvalidOperationException("找不到控件：TextPass")
             CheckRemember = FindControl(Of PCL.MyCheckBox)("CheckRemember")
             If CheckRemember Is Nothing Then Throw New InvalidOperationException("找不到控件：CheckRemember")
-            BtnYggdrasilConnect = FindControl(Of PCL.MyTextButton)("BtnYggdrasilConnect")
-            If BtnYggdrasilConnect Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnYggdrasilConnect")
             BtnLink = FindControl(Of PCL.MyTextButton)("BtnLink")
             If BtnLink Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnLink")
         End Sub

@@ -395,6 +395,7 @@ Public Class PageInstanceSetup
         Dim Type As Integer = ComboServerLogin.SelectedIndex
         If Type = 3 AndAlso Not TextServerNide.IsValidated Then Return
         If Type = 4 AndAlso Not TextServerAuthServer.IsValidated Then Return
+        If Type = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
         If ComboServerLoginLast = Type Then Return
         ComboServerLoginLast = Type
         Settings.Set("VersionServerLogin", Type, Instance:=PageInstanceLeft.Instance)
@@ -412,6 +413,8 @@ Public Class PageInstanceSetup
         LabServerAuthServer.IsVisible = Type = 4
         TextServerAuthServer.IsVisible = Type = 4
         BtnServerAuthLittle.IsVisible = Type = 4
+        LabServerYggdrasilConnect.IsVisible = Type = 5
+        TextServerYggdrasilConnect.IsVisible = Type = 5
         CardServer.TriggerForceResize()
     End Sub
 

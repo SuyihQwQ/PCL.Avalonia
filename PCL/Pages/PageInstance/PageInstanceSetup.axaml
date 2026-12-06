@@ -161,7 +161,11 @@
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginOffline}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginThirdParty}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginThirdPartyAuthlib}" />
+                            <local:MyComboBoxItem Content="Yggdrasil Connect OAuth" />
                         </local:MyComboBox>
+                        <TextBlock x:Name="LabServerYggdrasilConnect" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Left" Text="Yggdrasil Connect 服务器" Margin="0,8,25,0" IsVisible="False" />
+                        <local:MyTextBox x:Name="TextServerYggdrasilConnect" Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="1" Margin="0,8,0,0" IsVisible="False"
+                                         local:SettingService.Key="VersionServerYggdrasilConnect" HintText="https://example.com/api/yggdrasil" />
                         <TextBlock x:Name="LabServerNide" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionSetupServerLoginServerID}" Margin="0,8,25,0" IsVisible="False" />
                         <local:MyTextBox x:Name="TextServerNide" Grid.Row="1" Grid.ColumnSpan="2" ShowValidateResult="False" local:SettingService.Key="VersionServerNide" Grid.Column="1" Margin="0,8,0,0" IsVisible="False" HintText="{DynamicResource LangAvalonia0101}">
                             <local:MyTextBox.ValidateRules>

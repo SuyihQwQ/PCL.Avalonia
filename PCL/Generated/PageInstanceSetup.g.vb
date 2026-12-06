@@ -43,6 +43,8 @@ Namespace Global.PCL
         Friend WithEvents LabRamGame As Avalonia.Controls.TextBlock
         Friend WithEvents CardServer As PCL.MyCard
         Friend WithEvents ComboServerLogin As PCL.MyComboBox
+        Friend WithEvents LabServerYggdrasilConnect As Avalonia.Controls.TextBlock
+        Friend WithEvents TextServerYggdrasilConnect As PCL.MyTextBox
         Friend WithEvents LabServerNide As Avalonia.Controls.TextBlock
         Friend WithEvents TextServerNide As PCL.MyTextBox
         Friend WithEvents LabServerAuthServer As Avalonia.Controls.TextBlock
@@ -128,6 +130,10 @@ Namespace Global.PCL
             If CardServer Is Nothing Then Throw New InvalidOperationException("找不到控件：CardServer")
             ComboServerLogin = FindControl(Of PCL.MyComboBox)("ComboServerLogin")
             If ComboServerLogin Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboServerLogin")
+            LabServerYggdrasilConnect = FindControl(Of Avalonia.Controls.TextBlock)("LabServerYggdrasilConnect")
+            If LabServerYggdrasilConnect Is Nothing Then Throw New InvalidOperationException("找不到控件：LabServerYggdrasilConnect")
+            TextServerYggdrasilConnect = FindControl(Of PCL.MyTextBox)("TextServerYggdrasilConnect")
+            If TextServerYggdrasilConnect Is Nothing Then Throw New InvalidOperationException("找不到控件：TextServerYggdrasilConnect")
             LabServerNide = FindControl(Of Avalonia.Controls.TextBlock)("LabServerNide")
             If LabServerNide Is Nothing Then Throw New InvalidOperationException("找不到控件：LabServerNide")
             TextServerNide = FindControl(Of PCL.MyTextBox)("TextServerNide")

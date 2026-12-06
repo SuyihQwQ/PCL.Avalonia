@@ -68,57 +68,6 @@ Public Class PageLoginAuth
     End Function
 
 
-    ''' <summary>使用 Yggdrasil Connect OAuth 登录：设备码 → 角色 → Minecraft token。</summary>
-    Private Sub BtnYggdrasilConnect_Click(sender As Object, e As EventArgs) Handles BtnYggdrasilConnect.Click
-        Dim ApiRoot As String = GetAuthServerRoot()
-        If String.IsNullOrWhiteSpace(ApiRoot) Then
-            Hint("请先在 版本设置 → 设置 → 服务器 中填写 Yggdrasil Connect 认证服务器地址。", HintType.Red)
-            Return
-        End If
-        Hint("正在发起 Yggdrasil Connect 登录……", HintType.Blue)
-        RunInThread(
-            Sub()
-                Try
-                    Dim Session = ModYggdrasilConnect.Login(ApiRoot,
-                        Function(Profiles)
-                            Return RunInUiWait(Of String)(
-                                Function()
-                                    If Profiles.Count = 2 Then
-                                        Return If(MyMsgBox($"请选择要登录的角色：{vbCrLf}{Profiles(0).Item2} 或 {Profiles(1).Item2}",
-                                            "选择角色", Profiles(0).Item2, Profiles(1).Item2) = 1, Profiles(0).Item1, Profiles(1).Item1)
-                                    End If
-                                    '角色过多时只取前两个，避免按钮放不下
-                                    Return If(MyMsgBox($"该账号有 {Profiles.Count} 个角色，本次登录使用 {Profiles(0).Item2}。{vbCrLf}如需切换角色，请重新登录。",
-                                        "选择角色", "继续") = 1, Profiles(0).Item1, Profiles(0).Item1)
-                                End Function)
-                        End Function)
-                    RunInUi(
-                        Sub()
-                            Try
-                                FrmLoginAuth.ComboName.Text = Session.Name
-                                FrmLoginAuth.TextPass.Text = ""
-                                Settings.Set("CacheAuthServerServer", Session.ApiRoot)
-                                Settings.Set("CacheAuthName", Session.Name)
-                                Settings.Set("LoginType", McLoginType.Auth)
-                                Hint($"Yggdrasil Connect 登录成功：{Session.Name}", HintType.Green)
-                                FrmLaunchLeft.RefreshPage(True, False)
-                            Catch ex As Exception
-                                Logger.Warn(ex, "刷新 Yggdrasil Connect 登录界面失败")
-                            End Try
-                        End Sub)
-                Catch ex As Exception
-                    Logger.Warn(ex, "Yggdrasil Connect 登录失败")
-                    RunInUi(Sub() Hint($"Yggdrasil Connect 登录失败：{ex.Message}", HintType.Red))
-                End Try
-            End Sub)
-    End Sub
-
-    ''' <summary>取当前认证服务器的 API Root。</summary>
-    Private Shared Function GetAuthServerRoot() As String
-        Dim ServerSetting As String = If(IsNothing(McInstanceSelected), Settings.Get(Of String)("CacheAuthServerServer"), Settings.Get(Of String)("VersionServerAuthServer", Instance:=McInstanceSelected))
-        If String.IsNullOrEmpty(ServerSetting) Then ServerSetting = Settings.Get(Of String)("CacheAuthServerServer")
-        Return If(String.IsNullOrWhiteSpace(ServerSetting), "", ServerSetting.TrimEnd("/"c))
-    End Function
 
     '保存输入信息
     Private Sub ComboName_TextChanged(sender As Object, e As EventArgs) Handles ComboName.TextChanged

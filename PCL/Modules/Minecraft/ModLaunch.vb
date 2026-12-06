@@ -449,6 +449,7 @@ NextInner:
         Nide = 2
         Auth = 3
         Ms = 5
+        YggdrasilConnect = 6
     End Enum
 
     '各个登录方式的对应数据
@@ -567,6 +568,8 @@ NextInner:
                 If Settings.Get(Of String)("CacheNideName") <> "" Then Return Settings.Get(Of String)("CacheNideName")
             Case McLoginType.Auth
                 If Settings.Get(Of String)("CacheAuthName") <> "" Then Return Settings.Get(Of String)("CacheAuthName")
+            Case McLoginType.YggdrasilConnect
+                If Settings.Get(Of String)("CacheYggdrasilConnectName") <> "" Then Return Settings.Get(Of String)("CacheYggdrasilConnectName")
         End Select
         '查找所有可能的项
         If Settings.Get(Of String)("CacheMsV2Name") <> "" Then Return Settings.Get(Of String)("CacheMsV2Name")
@@ -600,6 +603,11 @@ NextInner:
                 Else
                     Return PageLoginAuth.IsVaild(PageLoginAuthSkin.GetLoginData())
                 End If
+            Case McLoginType.YggdrasilConnect
+                If Settings.Get(Of String)("CacheYggdrasilConnectAccess") = "" Then
+                    Return "请先完成 Yggdrasil Connect 登录。"
+                End If
+                Return ""
             Case Else
                 Return "未知的登录方式"
         End Select
@@ -671,6 +679,8 @@ NextInner:
             Case McLoginType.Nide
                 Loader = McLoginNideLoader
             Case McLoginType.Auth
+                Loader = McLoginAuthLoader
+            Case McLoginType.YggdrasilConnect
                 Loader = McLoginAuthLoader
         End Select
         '尝试加载
@@ -764,7 +774,7 @@ SkipLogin:
         Dim NeedRefresh As Boolean = False, WasRefreshed As Boolean = False
         McLaunchLog("登录方式：" & Input.Description)
         Data.Progress = 0.05
-        If Input.Type = McLoginType.Auth AndAlso
+        If (Input.Type = McLoginType.Auth OrElse Input.Type = McLoginType.YggdrasilConnect) AndAlso
            (String.IsNullOrWhiteSpace(Input.BaseUrl) OrElse Not Input.BaseUrl.Contains("://")) Then
             Throw New Exception("$登录失败：未配置 Authlib-Injector 认证服务器地址。" & vbCrLf &
                                 "请在版本设置 → 设置 → 服务器选项中重新选择或填写认证服务器。")

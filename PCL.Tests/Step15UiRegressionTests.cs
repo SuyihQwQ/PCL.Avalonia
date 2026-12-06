@@ -268,7 +268,8 @@ public class UiRegressionTests {
             var stored = global::PCL.Settings.Get<int>("VersionServerLogin", instance);
             Assert.True(stored == 4, $"进入版本设置后登录方式被改写为 {stored}");
             var page = Assert.IsType<global::PCL.PageInstanceSetup>(window.PageRight);
-            Assert.Equal(5, page.ComboServerLogin.ItemCount);
+            // 0 正版或离线 / 1 仅正版 / 2 仅离线 / 3 统一通行证 / 4 Authlib / 5 Yggdrasil Connect
+            Assert.Equal(6, page.ComboServerLogin.ItemCount);
             Assert.Equal(4, page.ComboServerLogin.SelectedIndex);
 
             global::PCL.Settings.Set("VersionServerLogin", 1, instance);
