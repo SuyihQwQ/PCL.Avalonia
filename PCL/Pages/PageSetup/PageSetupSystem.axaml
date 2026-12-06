@@ -105,26 +105,51 @@
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="{DynamicResource LangPageSetupSystemSystem}">
                 <StackPanel Margin="25,40,25,20" x:Name="PanLauncherSettings" Grid.IsSharedSizeScope="True">
-                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="28,28,Auto,12,28,28">
-                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left"
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="28,28,28,Auto,12,28">
+                        <!-- 启动器更新 -->
+                        <TextBlock Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemUpdateTitle}" Margin="0,0,25,0" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                            <local:MyComboBox x:Name="ComboUpdateMode" Width="130" Height="28" Margin="0" SelectionChanged="ComboUpdateMode_SelectionChanged"
+                        <Grid Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,8,*" VerticalAlignment="Center">
+                            <local:MyComboBox x:Name="ComboUpdateMode" Grid.Column="0" Height="28" Margin="0" HorizontalAlignment="Stretch"
+                                              SelectionChanged="ComboUpdateMode_SelectionChanged"
                                               local:SettingService.Key="LauncherUpdateMode">
                                 <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemUpdateModeAuto}" local:SettingService.Value="0" />
                                 <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemUpdateModeManual}" local:SettingService.Value="1" />
                                 <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemUpdateModeNone}" local:SettingService.Value="2" />
                             </local:MyComboBox>
-                            <local:MyComboBox x:Name="ComboUpdateChannel" Width="130" Height="28" Margin="0"
+                            <local:MyComboBox x:Name="ComboUpdateChannel" Grid.Column="2" Height="28" Margin="0" HorizontalAlignment="Stretch"
                                               local:SettingService.Key="LauncherUpdateChannel">
                                 <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemUpdateChannelStable}" local:SettingService.Value="0" />
                                 <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemUpdateChannelSnapshot}" local:SettingService.Value="1" />
                             </local:MyComboBox>
-                        </StackPanel>
-                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left"
+                        </Grid>
+                        <local:MyIconButton x:Name="BtnUpdateCheck" Grid.Row="0" Grid.Column="2" Width="28" Height="28" Margin="8,0,0,0"
+                                            VerticalAlignment="Center" HorizontalAlignment="Right"
+                                            ToolTip.Tip="{DynamicResource LangPageSetupSystemUpdateCheck}"
+                                            LogoScale="0.85"
+                                            Logo="M530 0c287 0 521 229 521 511s-233 511-521 511c-233 0-436-151-500-368a63 63 0 0 1 44-79 65 65 0 0 1 80 43c48 162 200 276 375 276 215 0 390-171 390-383s-174-383-390-383c-103 0-199 39-270 106l21-5a63 63 0 0 1 33 123l-157 42a65 65 0 0 1-90-42l-49-183a65 65 0 1 1 126-33l6 26A524 524 0 0 1 530 0z" />
+                        <!-- 启动器公告 -->
+                        <TextBlock Grid.Row="1" x:Name="LabNoticeLevel" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                   Text="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncement}" Margin="0,0,25,0"
+                                   ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
+                        <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="PanNoticeRow" VerticalAlignment="Center" ColumnDefinitions="*,Auto">
+                            <local:MyComboBox x:Name="ComboNoticeLevel" Grid.Column="0" Margin="0" Height="28" HorizontalAlignment="Stretch"
+                                              local:SettingService.Key="HintNotice">
+                                <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementA}"
+                                                      ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
+                                <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementB}" />
+                                <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementC}" />
+                            </local:MyComboBox>
+                            <local:MyIconButton x:Name="BtnNoticeShow" Grid.Column="1" Width="28" Height="28" Margin="8,0,0,0"
+                                                VerticalAlignment="Center" ToolTip.Tip="{DynamicResource LangPageSetupSystemNoticeShow}"
+                                                LogoScale="0.8"
+                                                Logo="M512 64a448 448 0 1 1 0 896 448 448 0 0 1 0-896z m0 192a64 64 0 1 0 0 128 64 64 0 0 0 0-128z m0 192a64 64 0 0 0-64 64v192a64 64 0 1 0 128 0V512a64 64 0 0 0-64-64z" />
+                        </Grid>
+                        <!-- 数据目录 -->
+                        <TextBlock Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemDataFolder}" Margin="0,0,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderToolTip}" />
-                        <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+                        <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
                             <local:MyRadioBox x:Name="RadioDataModeSystem" Text="{DynamicResource LangPageSetupSystemDataFolderSystem}"
                                               ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderSystemToolTip}" />
                             <local:MyRadioBox x:Name="RadioDataModePortable" Text="{DynamicResource LangPageSetupSystemDataFolderPortable}"
@@ -132,40 +157,28 @@
                             <local:MyRadioBox x:Name="RadioDataModeCustom" Text="{DynamicResource LangPageSetupSystemDataFolderCustom}"
                                               ToolTip.Tip="{DynamicResource LangPageSetupSystemDataFolderCustomToolTip}" />
                         </StackPanel>
-                        <Grid x:Name="PanDataFolderCustom" Grid.Row="2" Grid.ColumnSpan="2" IsVisible="False" Margin="0,6,0,0"
+                        <Grid x:Name="PanDataFolderCustom" Grid.Row="3" Grid.ColumnSpan="3" IsVisible="False" Margin="0,6,0,0"
                               ColumnDefinitions="*,Auto">
-                            <local:MyTextBox x:Name="TextDataFolderCustom" HintText="{DynamicResource LangPageSetupSystemDataFolderCustomHint}" />
-                            <local:MyButton x:Name="BtnDataFolderPick" Grid.Column="1" Text="{DynamicResource LangModBaseSelectFolder}"
-                                            Margin="8,0,0,0" Width="96" Height="28" Padding="0" VerticalAlignment="Center" />
+                            <local:MyTextBox x:Name="TextDataFolderCustom" IsReadOnly="True" Cursor="Hand"
+                                             HintText="{DynamicResource LangPageSetupSystemDataFolderCustomHint}" />
+                            <local:MyIconButton x:Name="BtnDataFolderPick" Grid.Column="1" Width="28" Height="28" Margin="8,0,0,0"
+                                                VerticalAlignment="Center" ToolTip.Tip="{DynamicResource LangModBaseSelectFolder}"
+                                                LogoScale="0.8"
+                                                Logo="M512 64a448 448 0 1 1 0 896 448 448 0 0 1 0-896z m0 192a64 64 0 1 0 0 128 64 64 0 0 0 0-128z m0 192a64 64 0 0 0-64 64v192a64 64 0 1 0 128 0V512a64 64 0 0 0-64-64z" />
                         </Grid>
-                        <TextBlock Grid.Row="4" VerticalAlignment="Center" HorizontalAlignment="Left"
+                        <!-- 缓存文件夹 -->
+                        <TextBlock Grid.Row="5" VerticalAlignment="Center" HorizontalAlignment="Left"
                                    Text="{DynamicResource LangPageSetupSystemSystemCacheFolder}" Margin="0,0,25,0"
                                    ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}" />
-                        <TextBlock Grid.Row="5" x:Name="LabNoticeLevel" VerticalAlignment="Center" HorizontalAlignment="Left"
-                                   Text="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncement}" Margin="0,10,25,0"
-                                   ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
-                        <Grid Grid.Row="5" Grid.Column="1" x:Name="PanNoticeRow" Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <local:MyComboBox x:Name="ComboNoticeLevel" Margin="0" Height="28" HorizontalAlignment="Stretch"
-                                          local:SettingService.Key="HintNotice">
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementA}"
-                                                  ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementAToolTip}" />
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementB}" />
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemSystemLaunchAnnouncementC}" />
-                        </local:MyComboBox>
-                        <local:MyButton x:Name="BtnNoticeShow" Grid.Column="1" Margin="8,0,0,0" Width="96" Height="28" Padding="0"
-                                        VerticalAlignment="Center" HorizontalAlignment="Right" Text="{DynamicResource LangPageSetupSystemNoticeShow}" />
-                        </Grid>
-                        <Grid Grid.Row="4" Grid.Column="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <local:MyTextBox x:Name="TextSystemCache" local:SettingService.Key="SystemSystemCache"
+                        <Grid Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
+                            <local:MyTextBox x:Name="TextSystemCache" Grid.Column="0" IsReadOnly="True" Cursor="Hand"
+                                             local:SettingService.Key="SystemSystemCache"
                                              ToolTip.Tip="{DynamicResource LangPageSetupSystemSystemCacheFolderToolTip}"
-                                             HintText="{DynamicResource LangPageSetupLaunchLaunchWindowSizeDefault}">
-                                <local:MyTextBox.ValidateRules>
-                                    <local:ValidateNullable />
-                                    <local:ValidateFolderPath UseMinecraftCharCheck="False" />
-                                </local:MyTextBox.ValidateRules>
-                            </local:MyTextBox>
-                            <local:MyButton x:Name="BtnSystemCachePick" Grid.Column="1" Text="{DynamicResource LangModBaseSelectFolder}"
-                                            Margin="8,0,0,0" Width="96" Height="28" Padding="0" VerticalAlignment="Center" />
+                                             HintText="{DynamicResource LangPageSetupSystemSystemCacheFolderDefault}" />
+                            <local:MyIconButton x:Name="BtnSystemCacheReset" Grid.Column="1" Width="28" Height="28" Margin="8,0,0,0"
+                                                VerticalAlignment="Center" ToolTip.Tip="{DynamicResource LangReset}"
+                                                LogoScale="0.8"
+                                                Logo="M530 0c287 0 521 229 521 511s-233 511-521 511c-233 0-436-151-500-368a63 63 0 0 1 44-79 65 65 0 0 1 80 43c48 162 200 276 375 276 215 0 390-171 390-383s-174-383-390-383c-103 0-199 39-270 106l21-5a63 63 0 0 1 33 123l-157 42a65 65 0 0 1-90-42l-49-183a65 65 0 1 1 126-33l6 26A524 524 0 0 1 530 0z" />
                         </Grid>
                     </Grid>
                 </StackPanel>

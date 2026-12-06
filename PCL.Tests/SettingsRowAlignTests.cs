@@ -11,7 +11,7 @@ public class SettingsRowAlignTests {
         Dispatcher.UIThread.RunJobs();
         try {
             var cacheBox = page.TextSystemCache;
-            var cacheBtn = page.BtnSystemCachePick;
+            var cacheBtn = page.BtnSystemCacheReset;
             var combo = page.ComboNoticeLevel;
             var noticeBtn = page.BtnNoticeShow;
             var cacheRight = cacheBox.TranslatePoint(new Point(cacheBox.Bounds.Width, 0), page)!.Value.X;

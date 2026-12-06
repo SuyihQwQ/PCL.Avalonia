@@ -1566,7 +1566,7 @@
   "LangPageSpeedRightInstallGame": "安装游戏",
   "LangPageSpeedRightInstallNeoForge": "安装 NeoForge",
   "LangPageSpeedRightInstallOptiFineMethodA": "安装 OptiFine（方式 A）",
-  "LangPageVersionExportAdvancedOptions": "高级选项",
+  "LangPageVersionExportAdvancedOptions": "启动器打包选项",
   "LangPageVersionExportArchiveMode": "打包资源文件，以避免在导入时下载",
   "LangPageVersionExportArchiveModeDesc": "将 Mod、资源包、光影包的文件直接放入整合包中，这样在导入时就无需联网下载它们。\n建议仅在无法稳定连接 CurseForge 或 Modrinth 时才考虑勾选。",
   "LangPageVersionExportArchiveModeHint": "建议仅在无法稳定连接 CurseForge 或 Modrinth 时才打包资源文件。\n请不要公开发布含资源文件的整合包，这会违反部分 Mod 的使用协议！",
@@ -2120,5 +2120,9 @@
   "LangUpdateDisableTitle": "关闭更新",
   "LangUpdateDisableContent": "如果您关闭更新，您将无法体验启动器的最新功能，并且可能会错过一些漏洞修补，这可能会导致严重的安全问题。\n除非您在制作整合包，否则我们不推荐您这样做。\n\n确定关闭更新吗？",
   "LangUpdateConfirm": "确定",
-  "LangUpdateCancel": "取消"
+  "LangUpdateCancel": "取消",
+  "LangPageSetupSystemSystemCacheFolderDefault": "默认（跟随系统临时目录）",
+  "LangUpdateBtnAck": "我知道了",
+  "LangUpdateReadOnlyHint": "启动器所在目录不可写，无法自动更新。请通过包管理器或自行编译更新。",
+  "LangPageSetupSystemUpdateCheck": "检查更新"
 }

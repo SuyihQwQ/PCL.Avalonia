@@ -1566,7 +1566,7 @@
   "LangPageSpeedRightInstallGame": "Install the instance",
   "LangPageSpeedRightInstallNeoForge": "Install NeoForge",
   "LangPageSpeedRightInstallOptiFineMethodA": "Install OptiFine (method A)",
-  "LangPageVersionExportAdvancedOptions": "Advanced options",
+  "LangPageVersionExportAdvancedOptions": "Launcher bundling options",
   "LangPageVersionExportArchiveMode": "Package resource files to avoid downloading",
   "LangPageVersionExportArchiveModeDesc": "Package the files of mods, resource packs, and shader packs directly in the modpack, so they do not need to be downloaded online during import.\nIt is recommended to select this option only if you cannot stably connect to CurseForge or Modrinth.",
   "LangPageVersionExportArchiveModeHint": "It is recommended to package resource files only when you cannot stably connect to CurseForge or Modrinth.\nPlease avoid publicly releasing modpacks that contain resource files, as it may violate the usage agreements of some mods!",
@@ -2120,5 +2120,9 @@
   "LangUpdateDisableTitle": "Disable updates",
   "LangUpdateDisableContent": "If you disable updates you will miss new features and bug fixes, which may cause serious security issues.\nUnless you are building a modpack, we do not recommend this.\n\nDisable updates?",
   "LangUpdateConfirm": "OK",
-  "LangUpdateCancel": "Cancel"
+  "LangUpdateCancel": "Cancel",
+  "LangPageSetupSystemSystemCacheFolderDefault": "Default (system temp folder)",
+  "LangUpdateBtnAck": "Got it",
+  "LangUpdateReadOnlyHint": "The launcher folder is not writable, so automatic update is unavailable. Please update via your package manager or build it yourself.",
+  "LangPageSetupSystemUpdateCheck": "Check for updates"
 }

@@ -141,6 +141,11 @@ Public Module ModLauncherUpdate
         End Try
     End Sub
 
+    ''' <summary>显示更新弹窗，手动检查与启动检查共用。</summary>
+    Public Sub ShowUpdateDialog(Info As UpdateInfo)
+        OnUpdateFound(Info)
+    End Sub
+
     Private Sub OnUpdateFound(Info As UpdateInfo)
         Try
             If Mode = UpdateModes.Auto Then
@@ -154,6 +159,12 @@ Public Module ModLauncherUpdate
                 Lang("LangUpdateContentLabel") & vbCrLf &
                 If(String.IsNullOrWhiteSpace(Info.Notes), "—", Info.Notes.Trim()) & vbCrLf & vbCrLf &
                 Lang("LangUpdateHintDisable")
+            Dim CanApply As Boolean = ModDataPath.IsWritable(AppContext.BaseDirectory)
+            If Not CanApply Then
+                MyMsgBox(Content & vbCrLf & vbCrLf & Lang("LangUpdateReadOnlyHint"), Lang("LangUpdateFoundTitle"),
+                    Lang("LangUpdateBtnAck"))
+                Return
+            End If
             Dim Choice As Integer = MyMsgBox(Content, Lang("LangUpdateFoundTitle"),
                 Lang("LangUpdateBtnUpdate"), Lang("LangUpdateBtnIgnore"), Lang("LangUpdateBtnSkipVersion"))
             Select Case Choice
@@ -170,6 +181,10 @@ Public Module ModLauncherUpdate
     ''' <summary>下载更新包，完成后触发替换与重启。</summary>
     Public Sub StartDownload(Info As UpdateInfo)
         Try
+            If Not ModDataPath.IsWritable(AppContext.BaseDirectory) Then
+                Hint("启动器所在目录不可写，无法自动更新，请通过包管理器或自行编译更新。", HintType.Red)
+                Return
+            End If
             Dim Folder As String = PathUtils.AddSlashSuffix(IO.Path.Combine(PathTemp, "Update"))
             DirectoryUtils.Create(Folder)
             Dim Target As String = IO.Path.Combine(Folder, Info.AssetName)
@@ -213,10 +228,12 @@ Public Module ModLauncherUpdate
                 FrmMain.EndProgram(False)
                 Return
             End If
-            'Windows / macOS：解压后由脚本替换并重启
+            'Windows / macOS：发布产物是 zip，先解压，再把可执行文件改回当前文件名
             Dim ExtractFolder As String = PathUtils.AddSlashSuffix(IO.Path.Combine(PathTemp, "Update", "Extract"))
             If IO.Directory.Exists(ExtractFolder) Then IO.Directory.Delete(ExtractFolder, True)
+            IO.Directory.CreateDirectory(ExtractFolder)
             IO.Compression.ZipFile.ExtractToDirectory(File, ExtractFolder)
+            RenameToCurrentExe(ExtractFolder)
             Dim Script As String
             If ModPlatform.IsWindows Then
                 Script = IO.Path.Combine(PathTemp, "Update", "update.bat")
@@ -245,6 +262,26 @@ Public Module ModLauncherUpdate
     End Sub
 
     ''' <summary>用户选择“不更新”时的红色确认弹窗。</summary>
+    ''' <summary>把解压出来的可执行文件改回当前正在运行的名字，便于直接覆盖。</summary>
+    Private Sub RenameToCurrentExe(Folder As String)
+        Try
+            Dim Current As String = Environment.ProcessPath
+            If String.IsNullOrWhiteSpace(Current) Then Return
+            Dim CurrentName As String = IO.Path.GetFileName(Current)
+            For Each Candidate In IO.Directory.GetFiles(Folder, "*", IO.SearchOption.AllDirectories)
+                Dim Name As String = IO.Path.GetFileName(Candidate)
+                If Not Name.StartsWith("PCL.Avalonia", StringComparison.OrdinalIgnoreCase) Then Continue For
+                If Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) OrElse Name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase) Then Continue For
+                If Name.Equals(CurrentName, StringComparison.OrdinalIgnoreCase) Then Return
+                IO.File.Move(Candidate, IO.Path.Combine(IO.Path.GetDirectoryName(Candidate), CurrentName), True)
+                Logger.Info($"更新包内的 {Name} 已重命名为 {CurrentName}")
+                Return
+            Next
+        Catch ex As Exception
+            Logger.Warn(ex, "重命名更新包内的可执行文件失败")
+        End Try
+    End Sub
+
     Public Function ConfirmDisable() As Boolean
         Try
             Return MyMsgBox(Lang("LangUpdateDisableContent"), Lang("LangUpdateDisableTitle"),

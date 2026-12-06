@@ -94,7 +94,7 @@ public class SetupPageTests {
             Assert.NotNull(page.CheckUpdateRelease);
             Assert.NotNull(page.CheckHelpChinese);
             Assert.NotNull(page.TextSystemCache);
-            Assert.NotNull(page.BtnSystemCachePick);
+            Assert.NotNull(page.BtnSystemCacheReset);
             Assert.NotNull(page.RadioDataModeSystem);
             Assert.NotNull(page.BtnDataFolderPick);
 

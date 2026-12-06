@@ -109,6 +109,11 @@ Public Class PageSetupSystem
 
     Private Sub RefreshDataFolderPanel()
         Try
+            '启动器所在目录不可写时无法自动更新：锁定为手动更新并置灰
+            Dim UpdateWritable As Boolean = ModDataPath.IsWritable(AppContext.BaseDirectory)
+            ComboUpdateMode.IsEnabled = UpdateWritable
+            ComboUpdateMode.Opacity = If(UpdateWritable, 1, 0.45)
+            BtnUpdateCheck.IsEnabled = True
             '未在构建时注入公告地址时，把公告相关设置置灰（保留位置，不隐藏）
             Dim NoticeAvailable As Boolean = ModNotice.IsNoticeEnabled
             LabNoticeLevel.IsEnabled = NoticeAvailable
@@ -333,7 +338,8 @@ Public Class PageSetupSystem
         End Try
     End Sub
 
-    Private Sub BtnSystemCachePick_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemCachePick.Click
+    ''' <summary>点击缓存文件夹输入框：打开文件夹选择器。</summary>
+    Private Sub TextSystemCache_PointerPressed(sender As Object, e As PointerPressedEventArgs) Handles TextSystemCache.PointerPressed
         Try
             Dim StartFolder As String = If(String.IsNullOrWhiteSpace(TextSystemCache.Text), PathTemp, TextSystemCache.Text.Trim())
             Dim Selected As String = Dialogs.SelectFolder("选择缓存文件夹", False, StartFolder).FirstOrDefault
@@ -343,6 +349,44 @@ Public Class PageSetupSystem
             Logger.Warn(ex, "选择缓存文件夹失败")
         End Try
     End Sub
+
+    ''' <summary>重置缓存文件夹为默认位置。</summary>
+    Private Sub BtnSystemCacheReset_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnSystemCacheReset.Click
+        Try
+            TextSystemCache.Text = ""
+            Hint("缓存文件夹已恢复为默认位置。", HintType.Blue)
+        Catch ex As Exception
+            Logger.Warn(ex, "重置缓存文件夹失败")
+        End Try
+    End Sub
+
+    ''' <summary>点击自定义数据目录输入框：打开文件夹选择器。</summary>
+    Private Sub TextDataFolderCustom_PointerPressed(sender As Object, e As PointerPressedEventArgs) Handles TextDataFolderCustom.PointerPressed
+        PickCustomDataFolder()
+    End Sub
+
+    ''' <summary>手动检查启动器更新。</summary>
+    Private Sub BtnUpdateCheck_Click(sender As Object, e As PointerReleasedEventArgs) Handles BtnUpdateCheck.Click
+        Try
+            Hint("正在检查启动器更新……", HintType.Blue)
+            RunInThread(
+                Sub()
+                    Dim Info = ModLauncherUpdate.Check()
+                    RunInUi(
+                        Sub()
+                            If Info Is Nothing Then
+                                Hint("当前已是最新版本。", HintType.Green)
+                            Else
+                                ModLauncherUpdate.ShowUpdateDialog(Info)
+                            End If
+                        End Sub)
+                End Sub)
+        Catch ex As Exception
+            Logger.Warn(ex, "手动检查更新失败")
+            Hint($"检查更新失败：{ex.Message}", HintType.Red)
+        End Try
+    End Sub
+
 
 
 End Class
