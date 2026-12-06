@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
@@ -54,6 +55,7 @@ public static class Dialogs {
         if (ModalityHost.RunSync(() => TryNativePickerAsync("save", title, defaultDirectory, false, filter), 300_000) is { Count: > 0 } nativeSave) {
             return nativeSave[0];
         }
+        if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         var filters = filter?.ToList();
         IStorageFile? file;
         using (new PickerScope())
@@ -92,6 +94,7 @@ public static class Dialogs {
         if (ModalityHost.RunSync(() => TryNativePickerAsync("open", title, defaultDirectory, multiselect), 300_000) is { } nativeFiles) {
             return nativeFiles;
         }
+        if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         var types = BuildFileTypes(filter);
         IReadOnlyList<IStorageFile> files;
         using (new PickerScope())
@@ -124,6 +127,7 @@ public static class Dialogs {
         if (ModalityHost.RunSync(() => TryNativePickerAsync("folder", title, defaultDirectory, multiselect), 300_000) is { } nativeFolders) {
             return nativeFolders.Select(f => PathUtils.AddSlashSuffix(f)).ToList();
         }
+        if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
         IReadOnlyList<IStorageFolder> folders;
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
@@ -165,7 +169,8 @@ public static class Dialogs {
                         var patterns = string.Join(" ", filter.Select(f => $"*.{f.Extension}"));
                         if (!string.IsNullOrWhiteSpace(patterns)) args.Add($"--file-filter={patterns}");
                     }
-                    if (!string.IsNullOrWhiteSpace(defaultDirectory)) {
+                    // 目录不存在时 zenity 会直接报错退出，此时不要传 --filename
+                    if (!string.IsNullOrWhiteSpace(defaultDirectory) && Directory.Exists(defaultDirectory)) {
                         var name = kind == "save" ? defaultDirectory : defaultDirectory.TrimEnd('/');
                         args.Add($"--filename={name}{(kind == "save" ? "" : "/")}");
                     }
@@ -176,7 +181,7 @@ public static class Dialogs {
                         "save" => "--getsavefilename",
                         _ => "--getopenfilename"
                     });
-                    args.Add(string.IsNullOrWhiteSpace(defaultDirectory) ? "." : defaultDirectory);
+                    args.Add(string.IsNullOrWhiteSpace(defaultDirectory) || !Directory.Exists(defaultDirectory) ? "." : defaultDirectory);
                     if (filter is not null) args.Add(string.Join(" ", filter.Select(f => $"*.{f.Extension}")));
                     args.Add("--title");
                     args.Add(title);
@@ -238,7 +243,8 @@ public static class Dialogs {
     private static Control? _overlay;
 
     private static IDisposable ShowModalOverlay(TopLevel? owner) {
-        if (owner is not ContentControl { Content: Panel root }) return new NoopScope();
+        var layer = OverlayLayer.GetOverlayLayer(owner);
+        if (layer is null) return new NoopScope();
         if (_overlayDepth++ == 0) {
             _overlay = new Border {
                 Background = Avalonia.Media.Brushes.Transparent,
@@ -252,12 +258,12 @@ public static class Dialogs {
                 Beep();
                 e.Handled = true;
             }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
-            root.Children.Add(_overlay);
+            layer.Children.Add(_overlay);
         }
-        return new OverlayScope(root);
+        return new OverlayScope(layer);
     }
 
-    private sealed class OverlayScope(Panel root) : IDisposable {
+    private sealed class OverlayScope(OverlayLayer root) : IDisposable {
         public void Dispose() {
             if (--_overlayDepth > 0) return;
             _overlayDepth = 0;

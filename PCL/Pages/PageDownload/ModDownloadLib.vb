@@ -2171,15 +2171,6 @@ Retry:
             Case LoadState.Finished
                 WriteIni(McFolderSelected & "PCL.ini", "InstanceCache", "") '清空缓存（合并安装会先生成文件夹，这会在刷新时误判为可以使用缓存）
                 Hint(Loader.Name & "成功！", HintType.Green)
-                '安装完成后自动退出下载任务界面
-                Try
-                    If FrmMain IsNot Nothing AndAlso FrmMain.PageCurrent.Page = FormMain.PageType.Download AndAlso
-                       FrmMain.PageCurrentSub = FormMain.PageSubType.DownloadInstall Then
-                        RunInUi(Sub() FrmMain.PageBack())
-                    End If
-                Catch ex As Exception
-                    Logger.Warn(ex, "安装完成后退出下载界面失败")
-                End Try
                 '自动选择刚安装成功的版本：安装类加载器的 Output 即版本名
                 Try
                     '安装类加载器的 Output 就是安装出的版本名；LoaderBase 没有该成员，用反射取

@@ -586,7 +586,7 @@ Finish:
         Select Case Type
             Case 0
                 If FrmLoginLegacy IsNot Nothing AndAlso FrmLoginLegacy.IsReloaded Then
-                    Return ("0", If(FrmLoginLegacy.ComboName.Text.Trim, ""))
+                    Return ("0", If(FrmLoginLegacy.ComboName.Text, "").Trim)
                 ElseIf Settings.Get(Of String)("LoginLegacyName") = "" Then
                     Return ("0", "")
                 Else
