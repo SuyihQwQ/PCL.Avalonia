@@ -215,6 +215,71 @@ Public Module ModYggdrasilConnect
         Return Session
     End Function
 
+    ''' <summary>已保存的 Yggdrasil Connect 账号表，键为"名称@服务器"。</summary>
+    Public Function GetAccounts() As Newtonsoft.Json.Linq.JObject
+        Try
+            Dim Raw As String = Settings.Get(Of String)("LoginYggdrasilConnectJson")
+            If String.IsNullOrWhiteSpace(Raw) Then Return New Newtonsoft.Json.Linq.JObject()
+            Return Newtonsoft.Json.Linq.JObject.Parse(Raw)
+        Catch ex As Exception
+            Logger.Warn(ex, "读取 Yggdrasil Connect 账号列表失败")
+            Return New Newtonsoft.Json.Linq.JObject()
+        End Try
+    End Function
+
+    ''' <summary>把账号写入账号表；同名同服务器会覆盖。</summary>
+    Private Sub UpsertAccount(Session As ConnectSession)
+        Try
+            Dim Accounts As Newtonsoft.Json.Linq.JObject = GetAccounts()
+            Dim Key As String = AccountKey(Session.Name, Session.ApiRoot)
+            Accounts(Key) = New Newtonsoft.Json.Linq.JObject From {
+                {"server", Session.ApiRoot},
+                {"access", Session.AccessToken},
+                {"client", Session.ClientToken},
+                {"uuid", Session.Uuid},
+                {"name", Session.Name}}
+            Settings.Set("LoginYggdrasilConnectJson", Accounts.ToString(Newtonsoft.Json.Formatting.None))
+        Catch ex As Exception
+            Logger.Warn(ex, "保存 Yggdrasil Connect 账号表失败")
+        End Try
+    End Sub
+
+    Public Function AccountKey(Name As String, ApiRoot As String) As String
+        Return If(Name, "") & "@" & If(ApiRoot, "")
+    End Function
+
+    ''' <summary>切换到账号表里的某个账号，写入当前生效的缓存。</summary>
+    Public Function Activate(Key As String) As Boolean
+        Try
+            Dim Accounts As Newtonsoft.Json.Linq.JObject = GetAccounts()
+            Dim Entry = Accounts(Key)
+            If Entry Is Nothing Then Return False
+            Settings.Set("CacheYggdrasilConnectServer", Entry("server")?.ToString())
+            Settings.Set("CacheYggdrasilConnectUsername", Entry("name")?.ToString())
+            Settings.Set("CacheYggdrasilConnectPass", "")
+            Settings.Set("CacheYggdrasilConnectAccess", Entry("access")?.ToString())
+            Settings.Set("CacheYggdrasilConnectClient", Entry("client")?.ToString())
+            Settings.Set("CacheYggdrasilConnectUuid", Entry("uuid")?.ToString())
+            Settings.Set("CacheYggdrasilConnectName", Entry("name")?.ToString())
+            Settings.Set("LoginType", McLoginType.YggdrasilConnect)
+            Return True
+        Catch ex As Exception
+            Logger.Warn(ex, "切换 Yggdrasil Connect 账号失败")
+            Return False
+        End Try
+    End Function
+
+    ''' <summary>从账号表删除账号。</summary>
+    Public Sub RemoveAccount(Key As String)
+        Try
+            Dim Accounts As Newtonsoft.Json.Linq.JObject = GetAccounts()
+            Accounts.Remove(Key)
+            Settings.Set("LoginYggdrasilConnectJson", Accounts.ToString(Newtonsoft.Json.Formatting.None))
+        Catch ex As Exception
+            Logger.Warn(ex, "删除 Yggdrasil Connect 账号失败")
+        End Try
+    End Sub
+
     ''' <summary>把 OAuth 得到的 Minecraft token 写入 Authlib-Injector 的登录缓存。</summary>
     Public Sub SaveSession(Session As ConnectSession)
         Try
@@ -227,6 +292,7 @@ Public Module ModYggdrasilConnect
             Settings.Set("CacheYggdrasilConnectUuid", Session.Uuid)
             Settings.Set("CacheYggdrasilConnectName", Session.Name)
             Settings.Set("LoginType", McLoginType.YggdrasilConnect)
+            UpsertAccount(Session)
             Logger.Info($"已保存 Yggdrasil Connect 登录缓存：{Session.ApiRoot} / {Session.Name}")
         Catch ex As Exception
             Logger.Warn(ex, "保存 Yggdrasil Connect 登录缓存失败")

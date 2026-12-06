@@ -2133,5 +2133,6 @@
   "LangPageLoginAuthYggdrasilConnectNoProfile": "该账号没有可用的角色。",
   "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "第三方登录：Yggdrasil Connect OAuth",
   "LangPageLoginYggdrasilConnectRegister": "前往注册",
-  "LangPageLoginYggdrasilConnectSwitch": "切换账号"
+  "LangPageLoginYggdrasilConnectSwitch": "切换账号",
+  "LangPageLoginYggdrasilConnectNoServer": "尚未配置服务器地址，请先在 版本设置 → 设置 → 服务器 中填写"
 }

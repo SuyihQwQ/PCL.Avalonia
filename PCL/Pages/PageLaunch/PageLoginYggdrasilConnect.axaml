@@ -3,7 +3,7 @@
             xmlns:local="using:PCL"
             x:Class="PCL.PageLoginYggdrasilConnect"
             Tag="False" Orientation="Vertical">
-    <!-- 未登录：与正版登录页一致的布局 -->
+    <!-- 未登录：与正版登录页一致的多账号下拉 + 登录按钮 -->
     <Grid x:Name="PanEmpty" Margin="0,10,0,0">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="1*" />
@@ -14,19 +14,19 @@
             <RowDefinition Height="18" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Path Data="M660.338 528.065c63.61-46.825 105.131-121.964 105.131-206.83 0-141.7-115.29-256.987-256.997-256.987-141.706 0-256.998 115.288-256.998 256.987 0 85.901 42.52 161.887 107.456 208.562-152.1 59.92-260.185 207.961-260.185 381.077 0 21.276 17.253 38.53 38.53 38.53 21.278 0 38.53-17.254 38.53-38.53 0-183.426 149.232-332.671 332.667-332.671 1.589 0 3.113-0.207 4.694-0.244 0.8 0.056 1.553 0.244 2.362 0.244 183.434 0 332.664 149.245 332.664 332.671 0 21.276 17.255 38.53 38.533 38.53 21.277 0 38.53-17.254 38.53-38.53 0-174.885-110.354-324.13-264.917-382.809z m-331.803-206.83c0-99.22 80.72-179.927 179.935-179.927s179.937 80.708 179.937 179.927c0 99.203-80.721 179.91-179.937 179.91s-179.935-80.708-179.935-179.91z"
               Fill="{DynamicResource ColorBrush2}" Opacity="0.7" Width="40" Stretch="Uniform" Grid.ColumnSpan="2" />
-        <local:MyTextBox x:Name="TextServer" Grid.Row="2" Grid.Column="0" Height="28"
-                         HintText="https://example.com/api/yggdrasil" />
+        <local:MyComboBox x:Name="ComboAccounts" Grid.Row="2" Grid.Column="0" />
         <local:MyButton x:Name="BtnLogin" Grid.Row="2" Grid.Column="1" Height="28" Width="64" Margin="10,0,0,0"
                         ColorType="Highlight" Text="{DynamicResource LangModLaunchLogin}" />
-        <Grid Grid.Row="4" Grid.ColumnSpan="2" Opacity="0.3" Margin="2,26,2,0" HorizontalAlignment="Center">
+        <local:MyHint x:Name="HintNoServer" Grid.Row="3" Grid.ColumnSpan="2" Theme="Red" Margin="2,14,2,0" IsVisible="False"
+                      Text="{DynamicResource LangPageLoginYggdrasilConnectNoServer}" />
+        <Grid Grid.Row="3" Grid.ColumnSpan="2" x:Name="PanRegister" Opacity="0.3" Margin="2,26,2,0" HorizontalAlignment="Center">
             <local:MyTextButton x:Name="BtnRegister" Text="{DynamicResource LangPageLoginYggdrasilConnectRegister}" />
         </Grid>
     </Grid>
-    <!-- 已登录：显示账号，与正版的皮肤页顶部一致 -->
+    <!-- 已登录：显示当前账号 -->
     <Grid x:Name="PanLoggedIn" IsVisible="False" Margin="0,30,0,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -35,7 +35,7 @@
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" x:Name="LabName" Text="{DynamicResource LangModMyLoadingLoading}"
                    FontSize="17" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0" />
-        <TextBlock Grid.Row="1" x:Name="LabServer" Text="" Margin="8,5,8,0" FontSize="12"
+        <TextBlock Grid.Row="1" x:Name="LabServer" Margin="8,5,8,0" FontSize="12"
                    HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
                    Foreground="{DynamicResource ColorBrushGray3}" />
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" Margin="0,12,0,0">

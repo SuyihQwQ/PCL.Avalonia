@@ -15,8 +15,10 @@ Namespace Global.PCL
     Partial Public Class PageLoginYggdrasilConnect
 
         Friend WithEvents PanEmpty As Avalonia.Controls.Grid
-        Friend WithEvents TextServer As PCL.MyTextBox
+        Friend WithEvents ComboAccounts As PCL.MyComboBox
         Friend WithEvents BtnLogin As PCL.MyButton
+        Friend WithEvents HintNoServer As PCL.MyHint
+        Friend WithEvents PanRegister As Avalonia.Controls.Grid
         Friend WithEvents BtnRegister As PCL.MyTextButton
         Friend WithEvents PanLoggedIn As Avalonia.Controls.Grid
         Friend WithEvents LabName As Avalonia.Controls.TextBlock
@@ -27,10 +29,14 @@ Namespace Global.PCL
             AvaloniaXamlLoader.Load(Me)
             PanEmpty = FindControl(Of Avalonia.Controls.Grid)("PanEmpty")
             If PanEmpty Is Nothing Then Throw New InvalidOperationException("找不到控件：PanEmpty")
-            TextServer = FindControl(Of PCL.MyTextBox)("TextServer")
-            If TextServer Is Nothing Then Throw New InvalidOperationException("找不到控件：TextServer")
+            ComboAccounts = FindControl(Of PCL.MyComboBox)("ComboAccounts")
+            If ComboAccounts Is Nothing Then Throw New InvalidOperationException("找不到控件：ComboAccounts")
             BtnLogin = FindControl(Of PCL.MyButton)("BtnLogin")
             If BtnLogin Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnLogin")
+            HintNoServer = FindControl(Of PCL.MyHint)("HintNoServer")
+            If HintNoServer Is Nothing Then Throw New InvalidOperationException("找不到控件：HintNoServer")
+            PanRegister = FindControl(Of Avalonia.Controls.Grid)("PanRegister")
+            If PanRegister Is Nothing Then Throw New InvalidOperationException("找不到控件：PanRegister")
             BtnRegister = FindControl(Of PCL.MyTextButton)("BtnRegister")
             If BtnRegister Is Nothing Then Throw New InvalidOperationException("找不到控件：BtnRegister")
             PanLoggedIn = FindControl(Of Avalonia.Controls.Grid)("PanLoggedIn")

@@ -2133,5 +2133,6 @@
   "LangPageLoginAuthYggdrasilConnectNoProfile": "This account has no available profile.",
   "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "Third-party login: Yggdrasil Connect OAuth",
   "LangPageLoginYggdrasilConnectRegister": "Register",
-  "LangPageLoginYggdrasilConnectSwitch": "Switch account"
+  "LangPageLoginYggdrasilConnectSwitch": "Switch account",
+  "LangPageLoginYggdrasilConnectNoServer": "No server configured. Please set it in Version Settings → Settings → Server first."
 }

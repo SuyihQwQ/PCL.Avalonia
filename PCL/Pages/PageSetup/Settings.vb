@@ -237,6 +237,7 @@ Public Class Settings
         New Setting("CacheYggdrasilConnectClient", "", Source:=Sources.Registry),
         New Setting("CacheYggdrasilConnectUuid", "", Source:=Sources.Registry),
         New Setting("CacheYggdrasilConnectName", "", Source:=Sources.Registry),
+        New Setting("LoginYggdrasilConnectJson", "{}", Source:=Sources.Registry),
         New Setting("VersionServerNide", "", Source:=Sources.Instance),
         New Setting("VersionServerAuthRegister", "", Source:=Sources.Instance),
         New Setting("VersionServerAuthName", "", Source:=Sources.Instance),
