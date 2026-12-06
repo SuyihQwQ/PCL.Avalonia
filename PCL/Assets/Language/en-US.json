@@ -1801,8 +1801,8 @@
   "LangPageVersionSetupServerLoginServerName": "Server name",
   "LangPageVersionSetupServerLoginServerNameToolTip": "Server name displayed on the login page",
   "LangPageVersionSetupServerLoginServerSetLittleSkin": "Set to LittleSkin",
-  "LangPageVersionSetupServerLoginThirdParty": "Third-party: Unified Pass",
-  "LangPageVersionSetupServerLoginThirdPartyAuthlib": "Third-party: Authlib Injector & LittleSkin",
+  "LangPageVersionSetupServerLoginThirdParty": "Third-party login: Unified Pass",
+  "LangPageVersionSetupServerLoginThirdPartyAuthlib": "Third-party login: Authlib Injector & LittleSkin",
   "LangPageVersionSetupServerLoginYggdrasil": "Full address of the Yggdrasil API auth server",
   "LangPageVersionSetupTips": "The settings on this page will only be applied to the current instance.",
   "LangPageVersionSetupUseGlobal": "Follow the global settings",
@@ -2130,5 +2130,6 @@
   "LangPageLoginAuthYggdrasilConnectCode": "Enter the code {0} in your browser to finish signing in.",
   "LangPageLoginAuthYggdrasilConnectSuccess": "Signed in with Yggdrasil Connect: {0}",
   "LangPageLoginAuthYggdrasilConnectFailed": "Yggdrasil Connect sign-in failed: {0}",
-  "LangPageLoginAuthYggdrasilConnectNoProfile": "This account has no available profile."
+  "LangPageLoginAuthYggdrasilConnectNoProfile": "This account has no available profile.",
+  "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "Third-party login: Yggdrasil Connect OAuth"
 }
