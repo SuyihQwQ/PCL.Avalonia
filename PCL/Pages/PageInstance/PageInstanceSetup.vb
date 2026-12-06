@@ -85,7 +85,7 @@ Public Class PageInstanceSetup
             If NewType = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
             If Settings.Get(Of Integer)("VersionServerLogin", Instance:=TargetInstance) = NewType Then Return
             Logger.Info($"离开页面时保存登录方式：{NewType}（版本 {TargetInstance.Name}）")
-            Settings.Set("VersionServerLogin", NewType, Instance:=TargetInstance)
+            PersistLoginType(NewType, TargetInstance)
         Catch ex As Exception
             Logger.Warn(ex, "离开页面时保存登录方式失败")
         End Try
@@ -448,7 +448,7 @@ Public Class PageInstanceSetup
             Return
         End If
         Logger.Info($"保存登录方式：{ComboServerLogin.SelectedIndex}（版本 {TargetInstance.Name}，路径 {TargetInstance.PathVersion}）")
-        Settings.Set("VersionServerLogin", ComboServerLogin.SelectedIndex, Instance:=TargetInstance)
+        PersistLoginType(ComboServerLogin.SelectedIndex, TargetInstance)
     End Sub
 
     ''' <summary>把动画期间暂存的登录方式补写进设置。</summary>
@@ -481,7 +481,7 @@ Public Class PageInstanceSetup
             If Settings.Get(Of Integer)("VersionServerLogin", Instance:=TargetInstance) = Value Then Return
             ComboServerLoginLast = Value
             Logger.Info($"补写登录方式：{Value}（版本 {TargetInstance.Name}）")
-            Settings.Set("VersionServerLogin", Value, Instance:=TargetInstance)
+            PersistLoginType(Value, TargetInstance)
         Catch ex As Exception
             Logger.Warn(ex, "补写登录方式失败")
         End Try
@@ -504,11 +504,18 @@ Public Class PageInstanceSetup
                     If Stored = NewType Then Return
                     Logger.Info($"下拉关闭后保存登录方式：{NewType}（原 {Stored}，版本 {TargetInstance.Name}）")
                     ComboServerLoginLast = NewType
-                    Settings.Set("VersionServerLogin", NewType, Instance:=TargetInstance)
+                    PersistLoginType(NewType, TargetInstance)
                 Catch ex As Exception
                     Logger.Warn(ex, "下拉关闭后保存登录方式失败")
                 End Try
             End Sub)
+    End Sub
+
+    ''' <summary>写入登录方式，并同步全局页面种类缓存，保证回启动页时即使版本还没加载也能显示正确页面。</summary>
+    Private Sub PersistLoginType(NewType As Integer, TargetInstance As McInstance)
+        If TargetInstance Is Nothing Then Return
+        Settings.Set("VersionServerLogin", NewType, Instance:=TargetInstance)
+        Settings.Set("LoginPageType", NewType)
     End Sub
 
     Private Sub UpdateServerLoginUI()
