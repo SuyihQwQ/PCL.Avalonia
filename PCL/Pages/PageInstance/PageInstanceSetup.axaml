@@ -102,7 +102,7 @@
                         </Grid.RowDefinitions>
                         <TextBlock Margin="0,6,30,0" Text="{DynamicResource LangPageSetupLaunchLaunchMemReduceMemBeforeLaunch}" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" />
                         <local:MyComboBox x:Name="ComboRamOptimize" Margin="10,0,0,0" Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="2" local:SettingService.Key="VersionRamOptimize">
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupUseGlobal}" IsSelected="True" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupUseGlobal}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupEnable}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupLaunchLaunchVersionIsolationClose}" />
                         </local:MyComboBox>
@@ -156,7 +156,7 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangLaunchLeftStageLogin}" Margin="0,0,25,0" />
                         <local:MyComboBox x:Name="ComboServerLogin" Grid.Row="0" Grid.ColumnSpan="2" Grid.Column="1">
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginOnlineOrOffline}" IsSelected="True" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginOnlineOrOffline}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginOnline}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginOffline}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginThirdParty}" />

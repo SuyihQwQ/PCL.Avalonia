@@ -427,6 +427,7 @@ Public Class PageInstanceSetup
     ''' <summary>用户是否真的改过登录方式；没改过就绝不回写，避免把误读的默认值写进配置。</summary>
     Private LoginTypeUserChanged As Boolean
     Private LoginTypeReloadTimer As Avalonia.Threading.DispatcherTimer
+    Private LoginTypeReloadRemaining As Integer
     Private PendingServerLoginTimer As Avalonia.Threading.DispatcherTimer
     '与原版一致：选择变化与输入框校验通过时都走这里；Yggdrasil Connect 允许先选类型再填地址
     Private Sub ComboServerLogin_Changed(sender As Object, e As EventArgs) Handles ComboServerLogin.SelectionChanged, TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
@@ -537,11 +538,18 @@ Public Class PageInstanceSetup
     ''' <summary>版本就绪后补读一次登录方式，避免首次进入时因为版本没加载完而显示默认值。</summary>
     Private Sub ScheduleLoginTypeReload()
         Try
+            If Not IsLoaded Then Return
+            LoginTypeReloadRemaining = 12
             If LoginTypeReloadTimer Is Nothing Then
                 LoginTypeReloadTimer = New Avalonia.Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(150)}
                 AddHandler LoginTypeReloadTimer.Tick,
                     Sub(sender, e)
                         Try
+                            LoginTypeReloadRemaining -= 1
+                            If LoginTypeReloadRemaining <= 0 Then
+                                LoginTypeReloadTimer.Stop()
+                                Return
+                            End If
                             Dim Current As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
                             If Current Is Nothing OrElse String.IsNullOrWhiteSpace(Current.PathVersion) Then Return
                             LoginTypeReloadTimer.Stop()
