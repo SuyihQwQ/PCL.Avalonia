@@ -68,6 +68,7 @@ Public Class PageInstanceSetup
         '离开页面时停掉补写计时器，避免测试/切换页面后仍在后台触发
         Try
             PendingServerLoginTimer?.Stop()
+            LoginTypeReloadTimer?.Stop()
         Catch
         End Try
         PendingServerLoginType = -1
@@ -110,8 +111,9 @@ Public Class PageInstanceSetup
                 ComboServerLoginLast = ComboServerLogin.SelectedIndex
                 UpdateServerLoginUI()
             Else
-                '版本还没就绪时读不到版本独立设置，不能让默认值顶掉界面上的当前值
-                Logger.Info("版本未就绪，跳过登录方式的读取")
+                '版本还没就绪时读不到版本独立设置，先不要用默认值顶掉界面，等就绪后重试一次
+                Logger.Info("版本未就绪，稍后重试读取登录方式")
+                ScheduleLoginTypeReload()
             End If
 
             '高级设置
@@ -424,6 +426,7 @@ Public Class PageInstanceSetup
     Private PendingServerLoginType As Integer = -1
     ''' <summary>用户是否真的改过登录方式；没改过就绝不回写，避免把误读的默认值写进配置。</summary>
     Private LoginTypeUserChanged As Boolean
+    Private LoginTypeReloadTimer As Avalonia.Threading.DispatcherTimer
     Private PendingServerLoginTimer As Avalonia.Threading.DispatcherTimer
     '与原版一致：选择变化与输入框校验通过时都走这里；Yggdrasil Connect 允许先选类型再填地址
     Private Sub ComboServerLogin_Changed(sender As Object, e As EventArgs) Handles ComboServerLogin.SelectionChanged, TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
@@ -529,6 +532,35 @@ Public Class PageInstanceSetup
         If TargetInstance Is Nothing Then Return
         Settings.Set("VersionServerLogin", NewType, Instance:=TargetInstance)
         Settings.Set("LoginPageType", NewType)
+    End Sub
+
+    ''' <summary>版本就绪后补读一次登录方式，避免首次进入时因为版本没加载完而显示默认值。</summary>
+    Private Sub ScheduleLoginTypeReload()
+        Try
+            If LoginTypeReloadTimer Is Nothing Then
+                LoginTypeReloadTimer = New Avalonia.Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(150)}
+                AddHandler LoginTypeReloadTimer.Tick,
+                    Sub(sender, e)
+                        Try
+                            Dim Current As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
+                            If Current Is Nothing OrElse String.IsNullOrWhiteSpace(Current.PathVersion) Then Return
+                            LoginTypeReloadTimer.Stop()
+                            Dim Stored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=Current)
+                            LoginTypeUserChanged = False
+                            ComboServerLogin.SelectedIndex = Stored
+                            ComboServerLoginLast = ComboServerLogin.SelectedIndex
+                            UpdateServerLoginUI()
+                            Logger.Info($"版本就绪后补读登录方式：{Stored}")
+                        Catch ex As Exception
+                            Logger.Warn(ex, "补读登录方式失败")
+                        End Try
+                    End Sub
+            End If
+            LoginTypeReloadTimer.Stop()
+            LoginTypeReloadTimer.Start()
+        Catch ex As Exception
+            Logger.Warn(ex, "启动登录方式补读计时器失败")
+        End Try
     End Sub
 
     Private Sub UpdateServerLoginUI()
