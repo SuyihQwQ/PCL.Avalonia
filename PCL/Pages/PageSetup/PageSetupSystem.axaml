@@ -25,13 +25,13 @@
                         <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageSetupSystemDownloadVersionDownloadSource}" Margin="0,0,25,0" />
                         <local:MyComboBox x:Name="ComboDownloadSource" Grid.ColumnSpan="2" local:SettingService.Key="ToolDownloadSource" Grid.Column="1">
                             <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0070}" />
-                            <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0032}" IsSelected="True" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0032}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModListSourceC}" />
                         </local:MyComboBox>
                         <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageSetupSystemDownloadVersionListSource}" Margin="0,0,25,0" Grid.Row="2" />
                         <local:MyComboBox x:Name="ComboDownloadVersion" Grid.ColumnSpan="2" local:SettingService.Key="ToolDownloadVersion" Grid.Column="1" Grid.Row="2">
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModListSourceA}" />
-                            <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0032}" IsSelected="True" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0032}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModListSourceC}" />
                         </local:MyComboBox>
                         <TextBlock Grid.Row="4" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageSetupSystemDownloadThread}" Margin="0,0,25,0" />
@@ -64,13 +64,13 @@
                         <local:MyComboBox x:Name="ComboDownloadMod" Grid.Row="0" Grid.ColumnSpan="2" local:SettingService.Key="ToolDownloadMod" Grid.Column="1">
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModListSourceA}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModListSourceB}" />
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModListSourceC}" IsSelected="True" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModListSourceC}" />
                         </local:MyComboBox>
                         <TextBlock Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageSetupSystemDownloadModFileName}" Margin="0,0,25,0" />
                         <local:MyComboBox Grid.Row="2" x:Name="ComboDownloadTranslateV2" Grid.ColumnSpan="2" local:SettingService.Key="ToolDownloadTranslateV2" Grid.Column="1"
                                           ToolTip.Tip="{DynamicResource LangPageSetupSystemDownloadModFileNameToolTip}">
                             <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0019}" />
-                            <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0017}" IsSelected="True" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0017}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0103}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0018}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModFileNameD}" />
@@ -78,7 +78,7 @@
                         <TextBlock Grid.Row="4" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageSetupSystemDownloadModManageStyle}" Margin="0,0,25,0" />
                         <local:MyComboBox Grid.Row="4" x:Name="ComboModLocalNameStyle" Grid.ColumnSpan="2" local:SettingService.Key="ToolModLocalNameStyle" Grid.Column="1"
                                           ToolTip.Tip="{DynamicResource LangPageSetupSystemDownloadModManageStyleToolTip}">
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModManageStyleA}" IsSelected="True" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModManageStyleA}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageSetupSystemDownloadModManageStyleB}" />
                         </local:MyComboBox>
                     </Grid>

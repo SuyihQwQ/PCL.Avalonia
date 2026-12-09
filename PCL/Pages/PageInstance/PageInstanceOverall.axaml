@@ -23,7 +23,7 @@
                         </Grid.RowDefinitions>
                         <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionOverallIcon}" Margin="0,0,25,0" />
                         <local:MyComboBox Grid.Column="1" x:Name="ComboDisplayLogo">
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallCategoryAuto}" IsSelected="True" Tag="" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallCategoryAuto}" Tag="" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallIconCustom}" x:Name="ItemDisplayLogoCustom" Tag="PCL\Logo.png" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallIconCobbleStone}" Tag="pack://application:,,,/images/Blocks/CobbleStone.png" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallIconCommandBlock}" Tag="pack://application:,,,/images/Blocks/CommandBlock.png" />
@@ -40,7 +40,7 @@
                         </local:MyComboBox>
                         <TextBlock VerticalAlignment="Center" Grid.Row="2" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionOverallCategory}" Margin="0,0,25,0" />
                         <local:MyComboBox Grid.Column="1" Grid.Row="2" x:Name="ComboDisplayType">
-                            <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallCategoryAuto}" IsSelected="True" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallCategoryAuto}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallCategoryHidden}" ToolTip.Tip="{DynamicResource LangPageVersionOverallCategoryHiddenToolTip}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallCategoryMod}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionOverallCategoryRegular}" />

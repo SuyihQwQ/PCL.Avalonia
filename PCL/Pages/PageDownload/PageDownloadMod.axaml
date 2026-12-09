@@ -6,7 +6,7 @@
     PanScroll="Content">
     <local:PageResource x:Name="Content" PageType="Mod" TypeName="Mod" TypeNameSpaced=" Mod ">
         <local:PageResource.SearchTags>
-            <local:MyComboBoxItem Content="{DynamicResource LangDownloadCompSearchSourceAll}" Tag="" IsSelected="True" />
+            <local:MyComboBoxItem Content="{DynamicResource LangDownloadCompSearchSourceAll}" Tag="" />
             <local:MyComboBoxItem Content="{DynamicResource LangDownloadDatapackTypeWorldgen}" Tag="406/worldgen" />
             <local:MyComboBoxItem Content="{DynamicResource LangDownloadModTypeBiome}" Tag="407/" Margin="15,0,0,0" />
             <local:MyComboBoxItem Content="{DynamicResource LangDownloadModTypeDimension}" Tag="410/" Margin="15,0,0,0" />

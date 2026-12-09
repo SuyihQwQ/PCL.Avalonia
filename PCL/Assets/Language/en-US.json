@@ -2134,5 +2134,7 @@
   "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "Third-party login: Yggdrasil Connect OAuth",
   "LangPageLoginYggdrasilConnectRegister": "Register",
   "LangPageLoginYggdrasilConnectSwitch": "Switch account",
-  "LangPageLoginYggdrasilConnectNoServer": "No server configured. Please set it in Version Settings → Settings → Server first."
+  "LangPageLoginYggdrasilConnectNoServer": "No server configured. Please set it in Version Settings → Settings → Server first.",
+  "LangPageVersionSetupServerLoginNeedNide": "Please fill in a valid Nide8 server address first.",
+  "LangPageVersionSetupServerLoginNeedAuth": "Please fill in a valid third-party login server address first."
 }

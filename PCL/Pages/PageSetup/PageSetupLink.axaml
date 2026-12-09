@@ -19,7 +19,7 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangAvalonia0106}" Margin="0,0,25,0" />
                         <local:MyComboBox Grid.Row="0" x:Name="ComboLatencyMode" Grid.ColumnSpan="2" local:SettingService.Key="LinkLatencyMode" Grid.Column="1">
-                            <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0033}" IsSelected="True" ToolTip.Tip="{DynamicResource LangAvalonia0067}" />
+                            <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0033}" ToolTip.Tip="{DynamicResource LangAvalonia0067}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangAvalonia0031}" ToolTip.Tip="{DynamicResource LangAvalonia0063}" />
                         </local:MyComboBox>
                     </Grid>

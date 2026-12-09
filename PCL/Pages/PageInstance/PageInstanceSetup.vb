@@ -105,9 +105,15 @@ Public Class PageInstanceSetup
             '服务器（与原版一致：先设索引，再把当前索引记为“上次的值”）
             Dim CurrentInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
             If CurrentInstance IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(CurrentInstance.PathVersion) Then
+                '刷新前先把用户还没落盘的改动写掉，否则连续两次修改时后一次会被 Reload 顶回上一次的值
+                If LoginTypeUserChanged AndAlso ComboServerLogin.SelectedIndex >= 0 Then
+                    SaveLoginTypeOnLeave()
+                End If
                 LoginTypeUserChanged = False
                 Dim LoginStored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=CurrentInstance)
+                SuppressLoginTypeTracking = True
                 ComboServerLogin.SelectedIndex = LoginStored
+                SuppressLoginTypeTracking = False
                 ComboServerLoginLast = ComboServerLogin.SelectedIndex
                 UpdateServerLoginUI()
             Else
@@ -151,6 +157,14 @@ Public Class PageInstanceSetup
     '初始化
     Public Sub Reset()
         Try
+            '初始化时清掉待补写的登录方式，避免重置后又被旧值写回
+            PendingServerLoginType = -1
+            LoginTypeUserChanged = False
+            Try
+                PendingServerLoginTimer?.Stop()
+                LoginTypeReloadTimer?.Stop()
+            Catch
+            End Try
 
             SettingService.ResetSettings(Me)
 
@@ -390,7 +404,9 @@ Public Class PageInstanceSetup
         If FrmInstanceSetup Is Nothing Then Return
         WriteIni(McFolderSelected & "PCL.ini", "InstanceCache", "")
         If PageInstanceLeft.Instance Is Nothing Then Return
-        PageInstanceLeft.Instance = New McInstance(PageInstanceLeft.Instance.Name).Load()
+        '用完整路径重建实例，避免仅凭名称在 McFolderSelected 下重新解析而指向别的文件夹
+        Dim OldInstance As McInstance = PageInstanceLeft.Instance
+        PageInstanceLeft.Instance = New McInstance(OldInstance.PathVersion).Load()
         LoaderFolderRun(McInstanceListLoader, McFolderSelected, LoaderFolderRunType.ForceRun, MaxDepth:=1, ExtraPath:="versions\")
     End Sub
 
@@ -404,7 +420,7 @@ Public Class PageInstanceSetup
     End Sub
 
     '清理粘贴地址时携带的空白，避免校验失败导致设置没有被保存
-    Private Sub TextServerAuth_Trim(sender As Object, e As TextChangedEventArgs) Handles TextServerAuthServer.TextChanged, TextServerAuthRegister.TextChanged, TextServerAuthName.TextChanged
+    Private Sub TextServerAuth_Trim(sender As Object, e As TextChangedEventArgs) Handles TextServerAuthServer.TextChanged, TextServerAuthRegister.TextChanged, TextServerAuthName.TextChanged, TextServerYggdrasilConnect.TextChanged, TextServerYggdrasilConnectRegister.TextChanged, TextServerYggdrasilConnectName.TextChanged
         Dim Box = DirectCast(sender, MyTextBox)
         Dim Trimmed As String = Box.Text?.Trim()
         If Trimmed Is Nothing OrElse Trimmed = Box.Text Then Return
@@ -414,10 +430,11 @@ Public Class PageInstanceSetup
     End Sub
 
     '未填写协议头时自动补全，避免完整地址因校验失败而无法保存
-    Private Sub TextServerAuthServer_LostFocus(sender As Object, e As RoutedEventArgs) Handles TextServerAuthServer.LostFocus
-        Dim Url As String = TextServerAuthServer.Text?.Trim()
+    Private Sub TextServerAuthServer_LostFocus(sender As Object, e As RoutedEventArgs) Handles TextServerAuthServer.LostFocus, TextServerYggdrasilConnect.LostFocus
+        Dim Box = DirectCast(sender, MyTextBox)
+        Dim Url As String = Box.Text?.Trim()
         If String.IsNullOrEmpty(Url) OrElse Url.Contains("://") Then Return
-        TextServerAuthServer.Text = "https://" & Url
+        Box.Text = "https://" & Url
     End Sub
 
     '全局
@@ -426,11 +443,14 @@ Public Class PageInstanceSetup
     Private PendingServerLoginType As Integer = -1
     ''' <summary>用户是否真的改过登录方式；没改过就绝不回写，避免把误读的默认值写进配置。</summary>
     Private LoginTypeUserChanged As Boolean
+    ''' <summary>刷新界面时抑制登录方式的事件处理，避免程序化改动被当成用户修改。</summary>
+    Private SuppressLoginTypeTracking As Boolean
     Private LoginTypeReloadTimer As Avalonia.Threading.DispatcherTimer
     Private LoginTypeReloadRemaining As Integer
     Private PendingServerLoginTimer As Avalonia.Threading.DispatcherTimer
     '与原版一致：选择变化与输入框校验通过时都走这里；Yggdrasil Connect 允许先选类型再填地址
     Private Sub ComboServerLogin_Changed(sender As Object, e As EventArgs) Handles ComboServerLogin.SelectionChanged, TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
+        If SuppressLoginTypeTracking Then Return
         '页面切换动画期间会临时禁用设置保存；这里的改动不能直接丢掉，先记下来，等动画结束后补写
         If AniControlEnabled <> 0 Then
             If ComboServerLogin.SelectedIndex >= 0 Then
@@ -440,11 +460,22 @@ Public Class PageInstanceSetup
             Return
         End If
         If ComboServerLogin.SelectedIndex < 0 Then Return
+        '输入框的 ValidatedTextChanged 也会在刷新文本时触发：只有获得焦点（真实输入）才算用户修改
+        If TypeOf sender IsNot MyComboBox AndAlso Not DirectCast(sender, Control).IsFocused Then Return
         UpdateServerLoginUI()
         '检查输入是否有效，有效才触发设置改变；三种第三方登录的填写逻辑保持一致
-        If ComboServerLogin.SelectedIndex = 3 AndAlso Not TextServerNide.IsValidated Then Return
-        If ComboServerLogin.SelectedIndex = 4 AndAlso Not TextServerAuthServer.IsValidated Then Return
-        If ComboServerLogin.SelectedIndex = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then Return
+        If ComboServerLogin.SelectedIndex = 3 AndAlso Not TextServerNide.IsValidated Then
+            Hint(GetLangText("LangPageVersionSetupServerLoginNeedNide"), HintType.Red)
+            Return
+        End If
+        If ComboServerLogin.SelectedIndex = 4 AndAlso Not TextServerAuthServer.IsValidated Then
+            Hint(GetLangText("LangPageVersionSetupServerLoginNeedAuth"), HintType.Red)
+            Return
+        End If
+        If ComboServerLogin.SelectedIndex = 5 AndAlso Not TextServerYggdrasilConnect.IsValidated Then
+            Hint(GetLangText("LangPageVersionSetupServerLoginNeedAuth"), HintType.Red)
+            Return
+        End If
         '检查结果是否发生改变：下拉框看“上次选中的值”，输入框则直接和已保存的值比较。
         '否则先选类型（当时地址还没填、被上面的校验挡住）再填地址时，会因为 Last 已等于当前索引而漏存。
         LoginTypeUserChanged = True
@@ -471,6 +502,11 @@ Public Class PageInstanceSetup
     ''' <summary>动画结束后定时重试补写登录方式。</summary>
     Private Sub StartPendingServerLoginTimer()
         Try
+            'DispatcherTimer 必须在 UI 线程创建，否则 Tick 会跑在错误的线程上
+            If Not Avalonia.Threading.Dispatcher.UIThread.CheckAccess() Then
+                Avalonia.Threading.Dispatcher.UIThread.Post(Sub() StartPendingServerLoginTimer())
+                Return
+            End If
             If PendingServerLoginTimer Is Nothing Then
                 PendingServerLoginTimer = New Avalonia.Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(120)}
                 AddHandler PendingServerLoginTimer.Tick,
@@ -539,6 +575,12 @@ Public Class PageInstanceSetup
     Private Sub ScheduleLoginTypeReload()
         Try
             If Not IsLoaded Then Return
+            'DispatcherTimer 必须在 UI 线程创建，否则 Tick 会跑在错误的线程上
+            If Not Avalonia.Threading.Dispatcher.UIThread.CheckAccess() Then
+                Avalonia.Threading.Dispatcher.UIThread.Post(Sub() ScheduleLoginTypeReload())
+                Return
+            End If
+
             LoginTypeReloadRemaining = 12
             If LoginTypeReloadTimer Is Nothing Then
                 LoginTypeReloadTimer = New Avalonia.Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(150)}
@@ -555,7 +597,9 @@ Public Class PageInstanceSetup
                             LoginTypeReloadTimer.Stop()
                             Dim Stored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=Current)
                             LoginTypeUserChanged = False
+                            SuppressLoginTypeTracking = True
                             ComboServerLogin.SelectedIndex = Stored
+                            SuppressLoginTypeTracking = False
                             ComboServerLoginLast = ComboServerLogin.SelectedIndex
                             UpdateServerLoginUI()
                             Logger.Info($"版本就绪后补读登录方式：{Stored}")
@@ -570,6 +614,17 @@ Public Class PageInstanceSetup
             Logger.Warn(ex, "启动登录方式补读计时器失败")
         End Try
     End Sub
+
+    ''' <summary>从语言资源取文本，取不到时返回键名。</summary>
+    Private Function GetLangText(Key As String) As String
+        Try
+            Dim Res As Object = Nothing
+            If Application.Current?.TryGetResource(Key, Nothing, Res) AndAlso Res IsNot Nothing Then Return Res.ToString()
+            Return Key
+        Catch
+            Return Key
+        End Try
+    End Function
 
     Private Sub UpdateServerLoginUI()
         If LabServerNide Is Nothing OrElse ComboServerLogin.SelectedIndex < 0 Then Return

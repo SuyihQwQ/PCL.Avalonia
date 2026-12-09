@@ -6,7 +6,7 @@
     PanScroll="Content">
     <local:PageResource x:Name="Content" PageType="DataPack" TypeName="数据包" TypeNameSpaced="数据包">
         <local:PageResource.SearchTags>
-            <local:MyComboBoxItem Tag="" Content="{DynamicResource LangDownloadCompSearchSourceAll}" IsSelected="True" />
+            <local:MyComboBoxItem Tag="" Content="{DynamicResource LangDownloadCompSearchSourceAll}" />
             <local:MyComboBoxItem Content="{DynamicResource LangDownloadDatapackTypeWorldgen}" Tag="/worldgen" />
             <local:MyComboBoxItem Content="{DynamicResource LangDownloadDatapackTypeTechnology}" Tag="6951/technology" />
             <local:MyComboBoxItem Content="{DynamicResource LangDownloadDatapackTypeGameMechanics}" Tag="/game-mechanics" />

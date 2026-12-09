@@ -6,7 +6,7 @@
     PanScroll="Content">
     <local:PageResource x:Name="Content" PageType="ModPack" TypeName="整合包" TypeNameSpaced="整合包">
         <local:PageResource.SearchTags>
-            <local:MyComboBoxItem Tag="" Content="{DynamicResource LangDownloadCompSearchSourceAll}" IsSelected="True" />
+            <local:MyComboBoxItem Tag="" Content="{DynamicResource LangDownloadCompSearchSourceAll}" />
             <local:MyComboBoxItem Tag="4484/" Content="{DynamicResource LangDownloadModpackTypeMulti}" />
             <local:MyComboBoxItem Tag="/optimization" Content="{DynamicResource LangDownloadDatapackTypeOptimization}" />
             <local:MyComboBoxItem Tag="4479/challenging" Content="{DynamicResource LangDownloadModpackTypeChallenging}" />

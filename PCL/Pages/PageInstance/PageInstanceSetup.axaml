@@ -163,7 +163,7 @@
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginThirdPartyAuthlib}" />
                             <local:MyComboBoxItem Content="{DynamicResource LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect}" />
                         </local:MyComboBox>
-                        <TextBlock x:Name="LabServerYggdrasilConnect" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Left" Text="认证服务器（必填）" Margin="0,8,25,0" IsVisible="False" />
+                        <TextBlock x:Name="LabServerYggdrasilConnect" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangPageVersionSetupServerLoginAuthServer}" Margin="0,8,25,0" IsVisible="False" />
                         <local:MyTextBox x:Name="TextServerYggdrasilConnect" Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="1" Margin="0,8,0,0" IsVisible="False" ShowValidateResult="False"
                                          local:SettingService.Key="VersionServerYggdrasilConnect" HintText="https://example.com/api/yggdrasil">
                             <local:MyTextBox.ValidateRules>

@@ -2134,5 +2134,7 @@
   "LangPageVersionSetupServerLoginThirdPartyYggdrasilConnect": "第三方登录：Yggdrasil Connect OAuth",
   "LangPageLoginYggdrasilConnectRegister": "前往注册",
   "LangPageLoginYggdrasilConnectSwitch": "切换账号",
-  "LangPageLoginYggdrasilConnectNoServer": "尚未配置服务器地址，请先在 版本设置 → 设置 → 服务器 中填写"
+  "LangPageLoginYggdrasilConnectNoServer": "尚未配置服务器地址，请先在 版本设置 → 设置 → 服务器 中填写",
+  "LangPageVersionSetupServerLoginNeedNide": "请先填写正确的统一通行证服务器地址。",
+  "LangPageVersionSetupServerLoginNeedAuth": "请先填写正确的第三方登录服务器地址。"
 }

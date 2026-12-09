@@ -6,7 +6,7 @@
     PanScroll="Content">
     <local:PageResource x:Name="Content" PageType="ResourcePack" TypeName="资源包" TypeNameSpaced="资源包">
         <local:PageResource.SearchTags>
-            <local:MyComboBoxItem Tag="" Content="{DynamicResource LangDownloadCompSearchSourceAll}" IsSelected="True" />
+            <local:MyComboBoxItem Tag="" Content="{DynamicResource LangDownloadCompSearchSourceAll}" />
 
             <local:MyComboBoxItem Content="{DynamicResource LangDownloadResourcepackTypeTitleStyle}" IsEnabled="False" />
             <local:MyComboBoxItem Margin="15,0,0,0" Content="{DynamicResource LangDownloadResourcepackTypeVanillaLike}" Tag="403/vanilla-like" />
