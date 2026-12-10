@@ -29,7 +29,7 @@ public static class PortalFileChooser {
     private const string FileChooserInterface = "org.freedesktop.portal.FileChooser";
     private const string RequestInterface = "org.freedesktop.portal.Request";
 
-    private static readonly object ConnectionLock = new();
+    private static readonly SemaphoreSlim ConnectionInitLock = new(1, 1);
     private static DBusConnection? _connection;
     private static bool _connectionFailed;
     private static uint _version;
@@ -72,11 +72,34 @@ public static class PortalFileChooser {
         string? defaultDirectory, string? defaultFileName, bool multiple, bool directory,
         IReadOnlyList<FilePickerFileType>? types) {
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsFreeBSD()) return null;
+        try {
+            return await ShowCoreAsync(owner, method, title, defaultDirectory, defaultFileName, multiple, directory, types)
+                .ConfigureAwait(false);
+        } catch (DBusConnectionClosedException) {
+            // 上一次调用可能让连接失效，重建后重试一次
+            Logger.Warn("D-Bus 连接已失效，重新连接后重试文件选择");
+            DropConnection();
+            _versionKnown = false;
+            return await ShowCoreAsync(owner, method, title, defaultDirectory, defaultFileName, multiple, directory, types)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<string[]?> ShowCoreAsync(TopLevel owner, string method, string title,
+        string? defaultDirectory, string? defaultFileName, bool multiple, bool directory,
+        IReadOnlyList<FilePickerFileType>? types) {
         var connection = await GetConnectionAsync().ConfigureAwait(false);
         if (connection is null) return null;
         if (!await IsAvailableAsync().ConfigureAwait(false)) return null;
 
-        var parent = AcquireParentHandle(owner);
+        // xdg-foreign 导出必须发生在 UI 线程；此方法可能已被降到线程池上，这里切回 UI 线程
+        ParentHandle parent;
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) {
+            parent = await AcquireParentHandleAsync(owner).ConfigureAwait(true);
+        } else {
+            parent = await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
+                () => AcquireParentHandleAsync(owner)).ConfigureAwait(false);
+        }
         var token = "pcl" + Guid.NewGuid().ToString("N")[..12];
         var requestPath = BuildRequestPath(connection, token);
 
@@ -102,11 +125,12 @@ public static class PortalFileChooser {
             writer.WriteString(parent.Handle);
             writer.WriteString(title ?? string.Empty);
             WriteOptions(writer, token, multiple, directory, defaultDirectory, defaultFileName, _version, types);
-            var messageBuffer = writer.CreateMessage();
+            // 注意：必须在 writer 释放前先把调用排队，否则消息缓冲区可能已被回收
+            var callTask = connection.CallMethodAsync(writer.CreateMessage(),
+                static (message, _) => message.GetBodyReader().ReadObjectPathAsString());
             writer.Dispose();
             {
-                var actualPath = await connection.CallMethodAsync(messageBuffer,
-                    static (message, _) => message.GetBodyReader().ReadObjectPathAsString()).ConfigureAwait(false);
+                var actualPath = await callTask.ConfigureAwait(false);
                 if (!string.IsNullOrEmpty(actualPath) && actualPath != requestPath) {
                     // 门户可以返回与预判不同的请求路径；按返回的路径再挂一次监听
                     var extra = await connection.WatchSignalAsync(null, actualPath, RequestInterface, "Response",
@@ -151,6 +175,10 @@ public static class PortalFileChooser {
             return [];
         } catch (Exception ex) {
             Logger.Warn(ex, "调用 xdg-desktop-portal 文件选择器失败");
+            // 连接被对端关闭（例如上次调用异常）时丢弃它，下次重新建立
+            if (ex is DBusConnectionClosedException || ex.Message.Contains("Connection closed", StringComparison.OrdinalIgnoreCase)) {
+                DropConnection();
+            }
             return null;
         } finally {
             subscription.Dispose();
@@ -249,11 +277,21 @@ public static class PortalFileChooser {
         return $"/org/freedesktop/portal/desktop/request/{sender}/{token}";
     }
 
+    private static void DropConnection() {
+        try {
+            _connection?.Dispose();
+        } catch {
+            // 连接已经断开时释放会抛异常，忽略
+        }
+        _connection = null;
+        _connectionFailed = false;
+    }
+
     private static async Task<DBusConnection?> GetConnectionAsync() {
         if (_connection is not null) return _connection;
         if (_connectionFailed) return null;
-        await Task.Yield();
-        lock (ConnectionLock) {
+        await ConnectionInitLock.WaitAsync().ConfigureAwait(false);
+        try {
             if (_connection is not null) return _connection;
             if (_connectionFailed) return null;
             try {
@@ -264,14 +302,17 @@ public static class PortalFileChooser {
                     return null;
                 }
                 var connection = new DBusConnection(address);
-                connection.ConnectAsync().GetAwaiter().GetResult();
+                await connection.ConnectAsync().ConfigureAwait(false);
                 _connection = connection;
+                Logger.Info("已连接会话 D-Bus，文件选择将使用 xdg-desktop-portal");
                 return connection;
             } catch (Exception ex) {
                 _connectionFailed = true;
                 Logger.Warn(ex, "连接会话 D-Bus 失败");
                 return null;
             }
+        } finally {
+            ConnectionInitLock.Release();
         }
     }
 
@@ -282,20 +323,20 @@ public static class PortalFileChooser {
             signature: "ss");
         writer.WriteString(FileChooserInterface);
         writer.WriteString("version");
-        var messageBuffer = writer.CreateMessage();
-        writer.Dispose();
-        return connection.CallMethodAsync(messageBuffer, static (message, _) => {
+        var callTask = connection.CallMethodAsync(writer.CreateMessage(), static (message, _) => {
             var reader = message.GetBodyReader();
             var value = reader.ReadVariantValue();
             return value.GetUInt32();
         });
+        writer.Dispose();
+        return callTask;
     }
 
     /// <summary>
     /// 取得门户需要的 parent_window 句柄。
     /// X11/XWayland 直接使用窗口 XID；Wayland 下反射调用 Avalonia 后端的 xdg-foreign 导出。
     /// </summary>
-    private static ParentHandle AcquireParentHandle(TopLevel? owner) {
+    private static async Task<ParentHandle> AcquireParentHandleAsync(TopLevel? owner) {
         if (owner is null) return new ParentHandle(string.Empty, null);
         try {
             var platformHandle = owner.TryGetPlatformHandle();
@@ -303,20 +344,28 @@ public static class PortalFileChooser {
                 var descriptor = platformHandle.HandleDescriptor ?? string.Empty;
                 var isX11 = descriptor.Contains("XID", StringComparison.OrdinalIgnoreCase) ||
                             descriptor.Contains("x11", StringComparison.OrdinalIgnoreCase);
-                if (isX11) return new ParentHandle($"x11:0x{platformHandle.Handle.ToInt64():X}", null);
+                if (isX11) {
+                    var x11Handle = $"x11:0x{platformHandle.Handle.ToInt64():X}";
+                    Logger.Info($"X11 门户父窗口句柄：{x11Handle}");
+                    return new ParentHandle(x11Handle, null);
+                }
             }
         } catch (Exception ex) {
             Logger.Warn(ex, "读取窗口平台句柄失败");
         }
         try {
-            var implProperty = typeof(TopLevel).GetProperty("PlatformImpl",
-                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            var impl = implProperty?.GetValue(owner);
+            // Avalonia.Wayland.WindowImpl 的 xdg-foreign 导出在 UI 线程上完成，
+            // 必须 await 而不能同步等待，否则会把 UI 线程自己锁死、拿不到句柄。
+            var impl = owner.PlatformImpl;
             var method = impl?.GetType().GetMethod("AcquirePortalParentLeaseAsync",
                 BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             if (method is null) return new ParentHandle(string.Empty, null);
             if (method.Invoke(impl, null) is not Task task) return new ParentHandle(string.Empty, null);
-            if (!task.Wait(TimeSpan.FromSeconds(2))) return new ParentHandle(string.Empty, null);
+            var completed = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(3))).ConfigureAwait(true);
+            if (completed != task) {
+                Logger.Warn("获取 Wayland 门户父窗口句柄超时");
+                return new ParentHandle(string.Empty, null);
+            }
             var lease = task.GetType().GetProperty("Result")?.GetValue(task);
             if (lease is null) return new ParentHandle(string.Empty, null);
             var handle = lease.GetType().GetProperty("Handle")?.GetValue(lease) as string;
@@ -334,7 +383,8 @@ public static class PortalFileChooser {
         public void Dispose() {
             if (lease is IAsyncDisposable asyncDisposable) {
                 try {
-                    asyncDisposable.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(2));
+                    _ = asyncDisposable.DisposeAsync().AsTask().ContinueWith(
+                        static t => _ = t.Exception, TaskScheduler.Default);
                 } catch {
                     // 释放失败不影响选择结果
                 }
