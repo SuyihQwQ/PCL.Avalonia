@@ -240,9 +240,32 @@ Public Module Program
     Private Function MessageBoxW(hWnd As IntPtr, Text As String, Caption As String, Flags As UInteger) As Integer
     End Function
 
+    ''' <summary>
+    ''' KDE Wayland 下改用 X11 后端运行。
+    ''' 原因是 KDE 的 portal 文件选择器无法建立真正的父窗口关系：xdg-foreign 只用于定位与模态，
+    ''' KWin 仍然把对话框当成普通窗口放进任务栏。而 X11 下 kdialog 可以用 --attach 正确挂到启动器窗口上，
+    ''' 既不会出现在任务栏，父窗口变暗也由 KWin 的对话框效果负责。
+    ''' 设置 PCL_FORCE_WAYLAND=1 可强制保持 Wayland。
+    ''' </summary>
+    Private Function ShouldUseX11OnKdeWayland() As Boolean
+        Try
+            If Not OperatingSystem.IsLinux() Then Return False
+            If Not String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PCL_FORCE_WAYLAND")) Then Return False
+            Dim IsWayland = Not String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"))
+            Dim HasX11 = Not String.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DISPLAY"))
+            Dim Desktop = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")
+            If Desktop Is Nothing Then Desktop = ""
+            Dim IsKde = Desktop.Contains("KDE", StringComparison.OrdinalIgnoreCase)
+            Return IsWayland AndAlso HasX11 AndAlso IsKde
+        Catch
+            Return False
+        End Try
+    End Function
+
     Public Function BuildAvaloniaApp() As AppBuilder
         Dim Builder As AppBuilder
-        If ModPlatform.IsBSD Then
+        Dim ForceX11 = ShouldUseX11OnKdeWayland()
+        If ModPlatform.IsBSD OrElse ForceX11 Then
             'Avalonia 的自动平台检测不包含 BSD，显式使用 X11 后端（需要系统提供 X11 与 Skia 依赖）
             Builder = AppBuilder.Configure(Of App)().UseX11().UseSkia().UseHarfBuzz()
         Else
@@ -257,9 +280,8 @@ Public Module Program
                 .With(New WaylandPlatformOptions With {.ForceDrawnDecorations = True}) _
                 .With(New X11PlatformOptions With {.WmClass = "PCL.Avalonia"})
         End If
-        Return Builder _
-            .UseWaylandWithFallback() _
-            .LogToTrace()
+        If Not ForceX11 Then Builder = Builder.UseWaylandWithFallback()
+        Return Builder.LogToTrace()
     End Function
 
 #Region "系统光标"

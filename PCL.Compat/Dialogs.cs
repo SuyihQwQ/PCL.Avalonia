@@ -61,6 +61,23 @@ public static class Dialogs {
         using (ShowModalOverlay(owner)) {
             string? result = null;
             var portalAnswered = false;
+            var xid = TryGetX11WindowId(owner);
+            if (xid is not null) {
+                var viaKdialog = ModalityHost.RunSync(
+                    () => TryKdialogWithParentAsync("save", title, defaultDirectory, false, filters, xid), 300_000);
+                if (viaKdialog is not null) {
+                    if (viaKdialog.Count == 0) {
+                        Logger.Info("保存弹窗被取消");
+                        return null;
+                    }
+                    var saved = NormalizeLocalPath(viaKdialog[0]);
+                    if (!string.IsNullOrEmpty(saved)) {
+                        Logger.Info($"保存弹窗返回：{saved}");
+                        return saved;
+                    }
+                }
+            }
+
             try {
                 var viaPortal = ModalityHost.RunSync(
                     () => PortalFileChooser.SaveFileAsync(owner, title, defaultDirectory, defaultFileName,
@@ -131,6 +148,23 @@ public static class Dialogs {
         var types = BuildFileTypes(filter);
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
+            var xid = TryGetX11WindowId(owner);
+            if (xid is not null) {
+                var viaKdialog = ModalityHost.RunSync(
+                    () => TryKdialogWithParentAsync("open", title, defaultDirectory, multiselect, null, xid), 300_000);
+                if (viaKdialog is not null) {
+                    if (viaKdialog.Count == 0) {
+                        Logger.Info("选择文件弹窗被取消");
+                        return [];
+                    }
+                    var kdialogFiles = viaKdialog.Select(NormalizeLocalPath).Where(File.Exists).ToList();
+                    if (kdialogFiles.Count > 0) {
+                        Logger.Info($"选择文件弹窗返回：{string.Join(",", kdialogFiles)}");
+                        return kdialogFiles;
+                    }
+                }
+            }
+
             try {
                 var viaPortal = ModalityHost.RunSync(
                     () => PortalFileChooser.OpenFileAsync(owner, title, defaultDirectory, multiselect, types), 120_000);
@@ -202,6 +236,22 @@ public static class Dialogs {
         // 整个选择过程都持有遮罩与单实例锁，避免窗口可点、或弹出两个选择框
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
+            // 0) 有 X11 句柄时优先用 kdialog --attach：KDE 下门户对话框无法真正挂到父窗口
+            var xid = TryGetX11WindowId(owner);
+            if (xid is not null) {
+                var viaKdialog = ModalityHost.RunSync(
+                    () => TryKdialogWithParentAsync("folder", title, defaultDirectory, multiselect, null, xid), 300_000);
+                if (viaKdialog is not null) {
+                    if (viaKdialog.Count == 0) {
+                        Logger.Info("选择文件夹弹窗被取消");
+                        return [];
+                    }
+                    var kdialogResults = viaKdialog.Select(PathUtils.AddSlashSuffix).ToList();
+                    Logger.Info($"选择文件夹弹窗返回：{string.Join(",", kdialogResults)}");
+                    return kdialogResults;
+                }
+            }
+
             // 1) 系统文件选择门户（显式指定 parent 与 modal，交给窗口管理器处理变暗）
             try {
                 var viaPortal = ModalityHost.RunSync(
@@ -347,6 +397,82 @@ public static class Dialogs {
             }
         }
         return null;
+    }
+
+
+    /// <summary>取窗口的 X11 句柄（XWayland 下也可用），用于把 kdialog 挂成启动器的子窗口。</summary>
+    private static string? TryGetX11WindowId(TopLevel owner) {
+        try {
+            var handle = owner.TryGetPlatformHandle();
+            if (handle is null || handle.Handle == IntPtr.Zero) return null;
+            var descriptor = handle.HandleDescriptor ?? string.Empty;
+            if (!descriptor.Contains("XID", StringComparison.OrdinalIgnoreCase) &&
+                !descriptor.Contains("x11", StringComparison.OrdinalIgnoreCase)) return null;
+            return $"0x{handle.Handle.ToInt64():X}";
+        } catch (Exception ex) {
+            Logger.Warn(ex, "读取窗口 X11 句柄失败");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 用 kdialog 弹出原生 KDE 对话框，并通过 --attach 挂到启动器窗口上。
+    /// 这样对话框不会单独出现在任务栏，父窗口变暗由 KWin 负责。
+    /// </summary>
+    private static async Task<List<string>?> TryKdialogWithParentAsync(string kind, string title,
+        string? defaultDirectory, bool multiselect, List<(string Extension, string Display)>? filter, string xid) {
+        if (!OperatingSystem.IsLinux()) return null;
+        if (!IsToolAvailable("kdialog")) return null;
+        try {
+            var info = new ProcessStartInfo("kdialog") {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            // 以 X11 客户端运行，才能让 --attach 生效
+            info.Environment["QT_QPA_PLATFORM"] = "xcb";
+            info.ArgumentList.Add("--attach");
+            info.ArgumentList.Add(xid);
+            info.ArgumentList.Add(kind switch {
+                "folder" => "--getexistingdirectory",
+                "save" => "--getsavefilename",
+                _ => "--getopenfilename"
+            });
+            info.ArgumentList.Add(string.IsNullOrWhiteSpace(defaultDirectory) || !Directory.Exists(defaultDirectory)
+                ? "."
+                : defaultDirectory);
+            if (filter is { Count: > 0 }) {
+                info.ArgumentList.Add(string.Join(" ", filter.Select(f => $"*.{f.Extension}")));
+            }
+            info.ArgumentList.Add("--title");
+            info.ArgumentList.Add(title);
+            if (multiselect) info.ArgumentList.Add("--multiple");
+            using var process = Process.Start(info);
+            if (process is null) return null;
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            var errorTask = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            var output = await outputTask;
+            if (process.ExitCode == 1) {
+                Logger.Info("kdialog 选择器被取消");
+                return [];
+            }
+            if (process.ExitCode != 0) {
+                var errorText = (await errorTask).Trim();
+                Logger.Warn($"kdialog 选择器失败（退出码 {process.ExitCode}）：{errorText}");
+                return null;
+            }
+            var results = output
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(line => !string.IsNullOrWhiteSpace(line))
+                .ToList();
+            Logger.Info($"kdialog 选择器返回：{string.Join(",", results)}");
+            return results;
+        } catch (Exception ex) {
+            Logger.Warn(ex, "调用 kdialog 失败");
+            return null;
+        }
     }
 
     private static bool IsToolAvailable(string name) {

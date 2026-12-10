@@ -196,73 +196,23 @@ public static class PortalFileChooser {
     internal static void WriteOptions(ref MessageWriter writer, string token, bool multiple, bool directory,
         string? defaultDirectory, string? defaultFileName, uint version,
         IReadOnlyList<FilePickerFileType>? types) {
-        var start = writer.WriteDictionaryStart();
-        WriteBoolOption(ref writer, "modal", true);
-        WriteBoolOption(ref writer, "multiple", multiple);
-        WriteBoolOption(ref writer, "directory", directory);
-        WriteStringOption(ref writer, "handle_token", token);
-
-        if (!string.IsNullOrWhiteSpace(defaultFileName)) WriteStringOption(ref writer, "current_name", defaultFileName);
+        // 用 VariantValue 构造选项：手写 a{sv} 时 current_folder 的 ay 容易写成“数组套数组”，
+        // 门户会把长度字节当成路径内容（日志里就是 ignoring non absolute path "\u0013"）
+        var options = new Dictionary<string, VariantValue> {
+            ["modal"] = VariantValue.Bool(true),
+            ["multiple"] = VariantValue.Bool(multiple),
+            ["directory"] = VariantValue.Bool(directory),
+            ["handle_token"] = VariantValue.String(token)
+        };
+        if (!string.IsNullOrWhiteSpace(defaultFileName)) {
+            options["current_name"] = VariantValue.String(defaultFileName);
+        }
         if (!string.IsNullOrWhiteSpace(defaultDirectory) && Directory.Exists(defaultDirectory)) {
-            WriteCurrentFolderOption(ref writer, defaultDirectory!);
+            options["current_folder"] = VariantValue.Array(Encoding.UTF8.GetBytes(defaultDirectory + "\0"));
         }
-        if (types is { Count: > 0 } && TryBuildFilters(types, out var filters)) {
-            writer.WriteDictionaryEntryStart();
-            writer.WriteString("filters");
-            writer.WriteSignature("a(sa(us))");
-            var filtersStart = writer.WriteArrayStart(DBusType.Struct);
-            foreach (var filter in filters) {
-                writer.WriteStructureStart();
-                writer.WriteString(filter.Name);
-                var rulesStart = writer.WriteArrayStart(DBusType.Struct);
-                foreach (var (kind, value) in filter.Rules) {
-                    writer.WriteStructureStart();
-                    writer.WriteUInt32(kind);
-                    writer.WriteString(value);
-                }
-                writer.WriteArrayEnd(rulesStart);
-            }
-            writer.WriteArrayEnd(filtersStart);
-        }
-        writer.WriteDictionaryEnd(start);
-    }
-
-    private static void WriteBoolOption(ref MessageWriter writer, string key, bool value) {
-        writer.WriteDictionaryEntryStart();
-        writer.WriteString(key);
-        writer.WriteVariantBool(value);
-    }
-
-    private static void WriteStringOption(ref MessageWriter writer, string key, string value) {
-        writer.WriteDictionaryEntryStart();
-        writer.WriteString(key);
-        writer.WriteVariantString(value);
-    }
-
-    private static void WriteCurrentFolderOption(ref MessageWriter writer, string directory) {
-        writer.WriteDictionaryEntryStart();
-        writer.WriteString("current_folder");
-        writer.WriteSignature("ay");
-        var bytes = Encoding.UTF8.GetBytes(directory + "\0");
-        var start = writer.WriteArrayStart(DBusType.Byte);
-        writer.WriteArray(bytes);
-        writer.WriteArrayEnd(start);
-    }
-
-    internal static bool TryBuildFilters(IReadOnlyList<FilePickerFileType> types,
-        out List<(string Name, List<(uint Kind, string Value)> Rules)> filters) {
-        filters = [];
-        foreach (var type in types) {
-            var rules = new List<(uint, string)>();
-            foreach (var pattern in type.Patterns ?? []) {
-                if (!string.IsNullOrWhiteSpace(pattern)) rules.Add((0, pattern));
-            }
-            foreach (var mime in type.MimeTypes ?? []) {
-                if (!string.IsNullOrWhiteSpace(mime)) rules.Add((1, mime));
-            }
-            if (rules.Count > 0) filters.Add((type.Name ?? "Files", rules));
-        }
-        return filters.Count > 0;
+        // 文件类型过滤在门户里是 a(sa(us))，VariantValue 表达不了嵌套结构；
+        // 这里不传过滤条件，由调用方校验扩展名（文件选择本身不受影响）
+        writer.WriteDictionary(options);
     }
 
     /// <summary>仅供测试：按门户约定拼出请求对象路径。</summary>
