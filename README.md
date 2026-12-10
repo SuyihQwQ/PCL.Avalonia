@@ -66,7 +66,7 @@ Release binaries are GPG-signed: `sha256sum -c SHA256SUMS && gpg --verify SHA256
 ## Branches and credentials
 
 - `main`: stable. The Microsoft OAuth Client ID is included in the source; the CurseForge API key is injected at build time via `PCL_CURSEFORGE_API_KEY` and never committed.
-- `dev`: snapshot builds. Client ID and the optional CurseForge key are read from `PCL_MS_CLIENT_ID` and `PCL_CURSEFORGE_API_KEY`; snapshot builds do not enforce the genuine-account requirement.
+- `dev`: snapshot builds. Client ID and the optional CurseForge key are read from `PCL_MS_CLIENT_ID` and `PCL_CURSEFORGE_API_KEY`.
 
 Without a CurseForge key, CurseForge requests use the MCIM mirror (`mod.mcimirror.top`).
 
@@ -108,7 +108,7 @@ On first run without an entry: if a `PCL.Avalonia/` folder already exists next t
 
 Account settings (the part upstream stores in the registry) live in the shared `Registry.ini`, so **all instances share one login**; UI preferences follow each data folder.
 
-The UI language follows the system language by default; Simplified Chinese and English are available. Stable builds require a genuine Microsoft account login first; snapshot builds do not.
+The UI language follows the system language by default; Simplified Chinese and English are available. All builds work with offline, Nide, Authlib-Injector and Yggdrasil Connect accounts; non-Microsoft accounts only see the same optional "buy the game" reminder as upstream PCL.
 
 ## Platform notes
 
