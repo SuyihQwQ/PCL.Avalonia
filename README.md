@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 A third-party cross-platform port of [Plain Craft Launcher 2](https://github.com/Meloong-Git/PCL) (based on PCL 2.14), built with **Avalonia 12.1.4 + .NET 10**. The UI and business logic are implemented in VB.NET. Windows and Linux (Wayland / X11) are fully supported, macOS builds are experimental, and BSD is source-level experimental support.
 
-- Current version: this branch (`dev`) is **Snapshot 14.2.3**; latest stable is **14.2.2** ([Releases](https://github.com/SuyihQwQ/PCL.Avalonia/releases))
+- Current version: this branch (`main`) is **Stable 14.3.1**; snapshot builds live on `dev` ([Releases](https://github.com/SuyihQwQ/PCL.Avalonia/releases))
 - This is an **independent third-party port**, not an official PCL release and not affiliated with Mojang or Microsoft.
 
 ## Features
@@ -35,7 +35,7 @@ dotnet run --project PCL/PCL.vbproj
 - Requires the **.NET 10 SDK**; Linux needs a Wayland or X11 desktop, macOS uses the native backend
 - See "Platform notes" below for macOS / BSD build and runtime details
 - After changing an `x:Name` in `.axaml`, run `python3 tools/XamlGen/gen_fields.py` (Python 3 required)
-- Tests: `dotnet test PCL.Tests/PCL.Tests.csproj` (xunit.v3 + Avalonia.Headless, no display server needed, 311 cases)
+- Tests: `dotnet test PCL.Tests/PCL.Tests.csproj` (xunit.v3 + Avalonia.Headless, no display server needed, 353 cases)
 
 ## Publish self-contained builds
 
