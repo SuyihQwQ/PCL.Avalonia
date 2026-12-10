@@ -78,6 +78,7 @@ Public Class PageInstanceSetup
         Try
             '没有用户操作就不回写：页面刚打开时可能还没读到真实值，贸然保存会把配置覆盖成默认值
             If Not LoginTypeUserChanged Then Return
+            If ComboServerLogin.SelectedIndex = LoadedLoginType Then Return
             Dim TargetInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
             If TargetInstance Is Nothing Then Return
             If ComboServerLogin.SelectedIndex < 0 Then Return
@@ -89,6 +90,7 @@ Public Class PageInstanceSetup
             If Settings.Get(Of Integer)("VersionServerLogin", Instance:=TargetInstance) = NewType Then Return
             Logger.Info($"离开页面时保存登录方式：{NewType}（版本 {TargetInstance.Name}）")
             PersistLoginType(NewType, TargetInstance)
+            LoadedLoginType = NewType
         Catch ex As Exception
             Logger.Warn(ex, "离开页面时保存登录方式失败")
         End Try
@@ -106,12 +108,15 @@ Public Class PageInstanceSetup
             Dim CurrentInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
             If CurrentInstance IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(CurrentInstance.PathVersion) Then
                 '刷新前先把用户还没落盘的改动写掉，否则连续两次修改时后一次会被 Reload 顶回上一次的值
-                If LoginTypeUserChanged AndAlso ComboServerLogin.SelectedIndex >= 0 Then
+                If LoginTypeUserChanged AndAlso ComboServerLogin.SelectedIndex >= 0 AndAlso
+                   ComboServerLogin.SelectedIndex <> LoadedLoginType Then
                     SaveLoginTypeOnLeave()
                 End If
                 LoginTypeUserChanged = False
                 Dim LoginStored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=CurrentInstance)
+                LoadedLoginType = LoginStored
                 SuppressLoginTypeTracking = True
+                ProgrammaticLoginTypeIndex = LoginStored
                 ComboServerLogin.SelectedIndex = LoginStored
                 SuppressLoginTypeTracking = False
                 ComboServerLoginLast = ComboServerLogin.SelectedIndex
@@ -445,12 +450,21 @@ Public Class PageInstanceSetup
     Private LoginTypeUserChanged As Boolean
     ''' <summary>刷新界面时抑制登录方式的事件处理，避免程序化改动被当成用户修改。</summary>
     Private SuppressLoginTypeTracking As Boolean
+    ''' <summary>Reload 时把下拉框设成的索引；选择事件延后派发时用它识别程序化改动。</summary>
+    Private ProgrammaticLoginTypeIndex As Integer = -1
+    ''' <summary>本页最后一次从设置里读到的登录方式，用来判断界面上的选择是否真的被用户改过。</summary>
+    Private LoadedLoginType As Integer = -1
     Private LoginTypeReloadTimer As Avalonia.Threading.DispatcherTimer
     Private LoginTypeReloadRemaining As Integer
+    Private LoginTypeReloadPath As String
     Private PendingServerLoginTimer As Avalonia.Threading.DispatcherTimer
     '与原版一致：选择变化与输入框校验通过时都走这里；Yggdrasil Connect 允许先选类型再填地址
     Private Sub ComboServerLogin_Changed(sender As Object, e As EventArgs) Handles ComboServerLogin.SelectionChanged, TextServerNide.ValidatedTextChanged, TextServerAuthServer.ValidatedTextChanged, TextServerAuthRegister.ValidatedTextChanged, TextServerYggdrasilConnect.ValidatedTextChanged, TextServerYggdrasilConnectRegister.ValidatedTextChanged, TextServerYggdrasilConnectName.ValidatedTextChanged
         If SuppressLoginTypeTracking Then Return
+        If ProgrammaticLoginTypeIndex >= 0 Then
+            If ComboServerLogin.SelectedIndex = ProgrammaticLoginTypeIndex Then Return
+            ProgrammaticLoginTypeIndex = -1
+        End If
         '页面切换动画期间会临时禁用设置保存；这里的改动不能直接丢掉，先记下来，等动画结束后补写
         If AniControlEnabled <> 0 Then
             If ComboServerLogin.SelectedIndex >= 0 Then
@@ -498,6 +512,7 @@ Public Class PageInstanceSetup
         End If
         Logger.Info($"保存登录方式：{ComboServerLogin.SelectedIndex}（版本 {TargetInstance.Name}，路径 {TargetInstance.PathVersion}）")
         PersistLoginType(ComboServerLogin.SelectedIndex, TargetInstance)
+        LoadedLoginType = ComboServerLogin.SelectedIndex
     End Sub
 
     ''' <summary>把动画期间暂存的登录方式补写进设置。</summary>
@@ -579,6 +594,9 @@ Public Class PageInstanceSetup
     Private Sub ScheduleLoginTypeReload()
         Try
             If Not IsLoaded Then Return
+            Dim ScheduledInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
+            If ScheduledInstance Is Nothing Then Return
+            LoginTypeReloadPath = ScheduledInstance.PathVersion
             'DispatcherTimer 必须在 UI 线程创建，否则 Tick 会跑在错误的线程上
             If Not Avalonia.Threading.Dispatcher.UIThread.CheckAccess() Then
                 Avalonia.Threading.Dispatcher.UIThread.Post(Sub() ScheduleLoginTypeReload())
@@ -598,10 +616,16 @@ Public Class PageInstanceSetup
                             End If
                             Dim Current As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
                             If Current Is Nothing OrElse String.IsNullOrWhiteSpace(Current.PathVersion) Then Return
+                            '页面可能已经切到别的版本：此时不能再把旧版本的设置刷回界面
+                            If Not String.Equals(Current.PathVersion, LoginTypeReloadPath, StringComparison.Ordinal) Then
+                                LoginTypeReloadTimer.Stop()
+                                Return
+                            End If
                             LoginTypeReloadTimer.Stop()
                             Dim Stored As Integer = Settings.Get(Of Integer)("VersionServerLogin", Instance:=Current)
                             LoginTypeUserChanged = False
                             SuppressLoginTypeTracking = True
+                            ProgrammaticLoginTypeIndex = Stored
                             ComboServerLogin.SelectedIndex = Stored
                             SuppressLoginTypeTracking = False
                             ComboServerLoginLast = ComboServerLogin.SelectedIndex
@@ -629,6 +653,11 @@ Public Class PageInstanceSetup
             Return Key
         End Try
     End Function
+
+    ''' <summary>用户点开下拉框即视为真实操作，之后的选择不再当作程序化改动。</summary>
+    Private Sub ComboServerLogin_PointerPressedForProgrammatic(sender As Object, e As PointerPressedEventArgs) Handles ComboServerLogin.PointerPressed
+        ProgrammaticLoginTypeIndex = -1
+    End Sub
 
     Private Sub UpdateServerLoginUI()
         If LabServerNide Is Nothing OrElse ComboServerLogin.SelectedIndex < 0 Then Return
