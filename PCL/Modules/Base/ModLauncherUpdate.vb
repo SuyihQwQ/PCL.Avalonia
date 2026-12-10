@@ -136,7 +136,8 @@ Public Module ModLauncherUpdate
     Public ReadOnly Property CanSelfUpdate As Boolean
         Get
             Try
-                Return ModDataPath.IsWritable(AppContext.BaseDirectory)
+                'AppContext.BaseDirectory 在 AppImage 下指向只读的临时挂载目录，要用真实安装位置
+                Return ModDataPath.IsWritable(ModDataPath.ExeBasePath)
             Catch
                 Return False
             End Try
@@ -202,7 +203,7 @@ Public Module ModLauncherUpdate
                 Lang("LangUpdateContentLabel") & vbCrLf &
                 If(String.IsNullOrWhiteSpace(Info.Notes), "—", Info.Notes.Trim()) & vbCrLf & vbCrLf &
                 Lang("LangUpdateHintDisable")
-            Dim CanApply As Boolean = ModDataPath.IsWritable(AppContext.BaseDirectory)
+            Dim CanApply As Boolean = ModDataPath.IsWritable(ModDataPath.ExeBasePath)
             If Not CanApply Then
                 MyMsgBox(Content & vbCrLf & vbCrLf & Lang("LangUpdateReadOnlyHint"), Lang("LangUpdateFoundTitle"),
                     Lang("LangUpdateBtnAck"))
@@ -250,7 +251,7 @@ Public Module ModLauncherUpdate
         Try
             Hint("更新已下载完成，正在重启以完成更新……", HintType.Green)
             If ModPlatform.IsLinux Then
-                Dim AppImage As String = Environment.GetEnvironmentVariable("APPIMAGE")
+                Dim AppImage As String = ModDataPath.AppImagePath
                 If String.IsNullOrWhiteSpace(AppImage) Then
                     Hint("当前不是 AppImage 运行方式，请手动替换更新包。", HintType.Red)
                     Return
