@@ -39,6 +39,13 @@ dotnet run --project PCL/PCL.vbproj
 
 ## Publish self-contained builds
 
+Release builds must inject the launcher notice source and the CurseForge API key through environment variables (both are written to `obj/` only and never committed):
+
+```bash
+export PCL_NOTICE_URL="https://<your-notice-host>/notice.json"
+export PCL_CURSEFORGE_API_KEY="<your CurseForge key>"
+```
+
 ```bash
 # Linux (executable: pcl-avalonia)
 dotnet publish PCL/PCL.vbproj -c Release -r linux-x64 --self-contained true \
