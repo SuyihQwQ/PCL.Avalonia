@@ -62,6 +62,26 @@ public static class Dialogs {
             string? result = null;
             var portalAnswered = false;
             try {
+                var viaPortal = ModalityHost.RunSync(
+                    () => PortalFileChooser.SaveFileAsync(owner, title, defaultDirectory, defaultFileName,
+                        filters?.Select(f => new FilePickerFileType(f.Display) { Patterns = [$"*.{f.Extension}"] }).ToList()), 120_000);
+                if (viaPortal is not null) {
+                    if (viaPortal.Length == 0) {
+                        Logger.Info("保存弹窗被取消");
+                        return null;
+                    }
+                    var saved = NormalizeLocalPath(viaPortal[0]);
+                    if (!string.IsNullOrEmpty(saved)) {
+                        Logger.Info($"保存弹窗返回：{saved}");
+                        return saved;
+                    }
+                }
+            }
+            catch (Exception ex) {
+                Logger.Warn(ex, "自定义门户选择器不可用，改用 StorageProvider");
+            }
+
+            try {
                 var file = ModalityHost.RunSync(() => SaveFileAsync(owner, title, defaultFileName, defaultDirectory, filters), 120_000);
                 portalAnswered = true;   // 门户正常返回（可能是 null = 取消）
                 result = file?.TryGetLocalPath();
@@ -112,6 +132,28 @@ public static class Dialogs {
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
             try {
+                var viaPortal = ModalityHost.RunSync(
+                    () => PortalFileChooser.OpenFileAsync(owner, title, defaultDirectory, multiselect, types), 120_000);
+                if (viaPortal is not null) {
+                    if (viaPortal.Length == 0) {
+                        Logger.Info("选择文件弹窗被取消");
+                        return [];
+                    }
+                    var portalFiles = viaPortal
+                        .Select(f => NormalizeLocalPath(f))
+                        .Where(f => !string.IsNullOrEmpty(f) && File.Exists(f))
+                        .ToList();
+                    if (portalFiles.Count > 0) {
+                        Logger.Info($"选择文件弹窗返回：{string.Join(",", portalFiles)}");
+                        return portalFiles;
+                    }
+                }
+            }
+            catch (Exception ex) {
+                Logger.Warn(ex, "自定义门户选择器不可用，改用 StorageProvider");
+            }
+
+            try {
                 var files = ModalityHost.RunSync(() => OpenFilesAsync(owner, title, multiselect, defaultDirectory, types), 120_000);
                 if (files.Count == 0) {
                     Logger.Info("选择文件弹窗被取消");
@@ -160,7 +202,30 @@ public static class Dialogs {
         // 整个选择过程都持有遮罩与单实例锁，避免窗口可点、或弹出两个选择框
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
-            // 1) 系统文件选择门户（xdg-desktop-portal / GTK）
+            // 1) 系统文件选择门户（显式指定 parent 与 modal，交给窗口管理器处理变暗）
+            try {
+                var viaPortal = ModalityHost.RunSync(
+                    () => PortalFileChooser.OpenFolderAsync(owner, title, defaultDirectory, multiselect), 120_000);
+                if (viaPortal is not null) {
+                    if (viaPortal.Length == 0) {
+                        Logger.Info("选择文件夹弹窗被取消");
+                        return [];
+                    }
+                    var portalResults = viaPortal
+                        .Select(f => PathUtils.AddSlashSuffix(NormalizeLocalPath(f)))
+                        .Where(Directory.Exists)
+                        .ToList();
+                    if (portalResults.Count > 0) {
+                        Logger.Info($"选择文件夹弹窗返回：{string.Join(",", portalResults)}");
+                        return portalResults;
+                    }
+                }
+            }
+            catch (Exception ex) {
+                Logger.Warn(ex, "自定义门户选择器不可用，改用 StorageProvider");
+            }
+
+            // 2) Avalonia 的 StorageProvider（内部同样走门户）
             try {
                 var folders = ModalityHost.RunSync(() => OpenFoldersAsync(owner, title, multiselect, defaultDirectory), 120_000);
                 // 门户返回空集合 = 用户取消，直接结束，绝不能再弹第二个选择器
@@ -205,7 +270,12 @@ public static class Dialogs {
     private static async Task<List<string>?> TryNativePickerAsync(string kind, string title, string? defaultDirectory, bool multiselect,
         IEnumerable<(string Extension, string Display)>? filter = null) {
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsFreeBSD()) return null;
-        foreach (var tool in new[] { "zenity", "kdialog" }) {
+        // KDE 下优先用 kdialog：它是原生 KDE 对话框，外形与系统一致；
+        // zenity 是 GTK 程序，在 KDE 上观感割裂，只作为最后兜底
+        var isKde = (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "")
+            .Contains("KDE", StringComparison.OrdinalIgnoreCase);
+        var tools = isKde ? new[] { "kdialog", "zenity" } : new[] { "zenity", "kdialog" };
+        foreach (var tool in tools) {
             if (!IsToolAvailable(tool)) continue;
             var args = new List<string>();
             switch (tool) {
