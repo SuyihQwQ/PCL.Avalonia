@@ -62,8 +62,8 @@ Public Module ModDataPath
     Public ReadOnly Property ExeIdentity As String
         Get
             Try
-                Dim AppImage As String = Environment.GetEnvironmentVariable("APPIMAGE")
-                If Not String.IsNullOrEmpty(AppImage) Then Return IO.Path.GetFullPath(AppImage)
+                Dim AppImage As String = ResolveAppImagePath()
+                If Not String.IsNullOrEmpty(AppImage) Then Return AppImage
                 Dim ProcessPath As String = Environment.ProcessPath
                 If String.IsNullOrWhiteSpace(ProcessPath) Then Return Paths.Base
                 Dim Full As String = IO.Path.GetFullPath(ProcessPath)
@@ -84,6 +84,40 @@ Public Module ModDataPath
             End Try
         End Get
     End Property
+
+    ''' <summary>
+    ''' 当前运行的可执行文件是否来自 AppImage 的临时挂载，若是则返回 AppImage 文件本身。
+    ''' 少数启动方式（如桌面环境的文件管理器）不会设置 APPIMAGE 环境变量，
+    ''' 此时 ProcessPath 指向只读挂载目录，需要从 /proc/self/mountinfo 反查。
+    ''' </summary>
+    Private Function ResolveAppImagePath() As String
+        Try
+            Dim FromEnv As String = Environment.GetEnvironmentVariable("APPIMAGE")
+            If Not String.IsNullOrWhiteSpace(FromEnv) AndAlso IO.File.Exists(FromEnv) Then Return IO.Path.GetFullPath(FromEnv)
+            Dim ProcessPath As String = Environment.ProcessPath
+            If String.IsNullOrWhiteSpace(ProcessPath) OrElse Not IO.File.Exists("/proc/self/mountinfo") Then Return ""
+            For Each Line In IO.File.ReadLines("/proc/self/mountinfo")
+                Dim Separator As Integer = Line.IndexOf(" - ", StringComparison.Ordinal)
+                If Separator < 0 Then Continue For
+                Dim Before As String() = Line.Substring(0, Separator).Split(" "c)
+                If Before.Length < 5 Then Continue For
+                Dim MountPoint As String = Before(4).Replace("\040", " ")
+                If Not ProcessPath.StartsWith(MountPoint.TrimEnd(New Char() {"/"c}) & "/", StringComparison.Ordinal) Then Continue For
+                Dim After As String() = Line.Substring(Separator + 3).Split(" "c)
+                If After.Length < 3 Then Continue For
+                If Not After(0).StartsWith("fuse", StringComparison.OrdinalIgnoreCase) Then Continue For
+                Dim Source As String = After(1).Replace("\040", " ")
+                If Source.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase) AndAlso IO.File.Exists(Source) Then
+                    Logger.Info($"从挂载信息推断 AppImage 路径：{Source}")
+                    Return IO.Path.GetFullPath(Source)
+                End If
+            Next
+            Return ""
+        Catch ex As Exception
+            Logger.Warn(ex, "推断 AppImage 路径失败")
+            Return ""
+        End Try
+    End Function
 
     ''' <summary>
     ''' 记录用的键：启动器所在的文件夹（不含末尾分隔符）。
@@ -110,7 +144,7 @@ Public Module ModDataPath
                 If String.Equals(ProcessName, "dotnet", StringComparison.OrdinalIgnoreCase) Then
                     Return PathUtils.AddSlashSuffix(AppContext.BaseDirectory)
                 End If
-                Dim AppImage As String = Environment.GetEnvironmentVariable("APPIMAGE")
+                Dim AppImage As String = ResolveAppImagePath()
                 If Not String.IsNullOrEmpty(AppImage) Then
                     Dim Folder As String = IO.Path.GetDirectoryName(IO.Path.GetFullPath(AppImage))
                     If Not String.IsNullOrWhiteSpace(Folder) Then Return PathUtils.AddSlashSuffix(Folder)
@@ -216,6 +250,11 @@ Public Module ModDataPath
     ''' </summary>
     Public Sub WriteEntry(Mode As DataMode, Optional CustomPath As String = Nothing)
         Try
+            'AppImage 的临时挂载目录每次启动都不同：不要按它记录，避免配置文件里堆积无效条目
+            If IsEphemeralPath(EntryKey) Then
+                Logger.Info($"跳过临时挂载路径的数据目录记录：{EntryKey}（{Mode}）")
+                Return
+            End If
             Dim FileName As String = ConfigPathFile
             DirectoryUtils.Create(SharedRoot)
             Dim Lines As New List(Of String)
@@ -245,6 +284,13 @@ Public Module ModDataPath
     End Sub
 
 #End Region
+
+    ''' <summary>路径是否是 AppImage 之类的临时挂载目录。</summary>
+    Friend Function IsEphemeralPath(Value As String) As Boolean
+        If String.IsNullOrWhiteSpace(Value) Then Return False
+        Return Value.Contains("/.mount_", StringComparison.Ordinal) OrElse
+               Value.Contains("\.mount_", StringComparison.Ordinal)
+    End Function
 
 #Region "解析"
 
