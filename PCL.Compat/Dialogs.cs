@@ -417,7 +417,8 @@ public static class Dialogs {
 
     /// <summary>
     /// 用 kdialog 弹出原生 KDE 对话框，并通过 --attach 挂到启动器窗口上。
-    /// 这样对话框不会单独出现在任务栏，父窗口变暗由 KWin 负责。
+    /// 仅在拿到 X11 句柄时可用（纯 X11 会话或 XWayland 运行）：
+    /// Wayland 原生会话下 KDE 的门户对话框无法建立真正的父子窗口关系，只能沿用门户。
     /// </summary>
     private static async Task<List<string>?> TryKdialogWithParentAsync(string kind, string title,
         string? defaultDirectory, bool multiselect, List<(string Extension, string Display)>? filter, string xid) {
