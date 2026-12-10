@@ -124,7 +124,7 @@ public static class PortalFileChooser {
                 @interface: FileChooserInterface, member: method, signature: "ssa{sv}");
             writer.WriteString(parent.Handle);
             writer.WriteString(title ?? string.Empty);
-            WriteOptions(writer, token, multiple, directory, defaultDirectory, defaultFileName, _version, types);
+            WriteOptions(ref writer, token, multiple, directory, defaultDirectory, defaultFileName, _version, types);
             // 注意：必须在 writer 释放前先把调用排队，否则消息缓冲区可能已被回收
             var callTask = connection.CallMethodAsync(writer.CreateMessage(),
                 static (message, _) => message.GetBodyReader().ReadObjectPathAsString());
@@ -193,18 +193,18 @@ public static class PortalFileChooser {
         return (response, results);
     }
 
-    private static void WriteOptions(MessageWriter writer, string token, bool multiple, bool directory,
+    internal static void WriteOptions(ref MessageWriter writer, string token, bool multiple, bool directory,
         string? defaultDirectory, string? defaultFileName, uint version,
         IReadOnlyList<FilePickerFileType>? types) {
         var start = writer.WriteDictionaryStart();
-        WriteBoolOption(writer, "modal", true);
-        WriteBoolOption(writer, "multiple", multiple);
-        WriteBoolOption(writer, "directory", directory);
-        WriteStringOption(writer, "handle_token", token);
+        WriteBoolOption(ref writer, "modal", true);
+        WriteBoolOption(ref writer, "multiple", multiple);
+        WriteBoolOption(ref writer, "directory", directory);
+        WriteStringOption(ref writer, "handle_token", token);
 
-        if (!string.IsNullOrWhiteSpace(defaultFileName)) WriteStringOption(writer, "current_name", defaultFileName);
+        if (!string.IsNullOrWhiteSpace(defaultFileName)) WriteStringOption(ref writer, "current_name", defaultFileName);
         if (!string.IsNullOrWhiteSpace(defaultDirectory) && Directory.Exists(defaultDirectory)) {
-            WriteCurrentFolderOption(writer, defaultDirectory!);
+            WriteCurrentFolderOption(ref writer, defaultDirectory!);
         }
         if (types is { Count: > 0 } && TryBuildFilters(types, out var filters)) {
             writer.WriteDictionaryEntryStart();
@@ -227,19 +227,19 @@ public static class PortalFileChooser {
         writer.WriteDictionaryEnd(start);
     }
 
-    private static void WriteBoolOption(MessageWriter writer, string key, bool value) {
+    private static void WriteBoolOption(ref MessageWriter writer, string key, bool value) {
         writer.WriteDictionaryEntryStart();
         writer.WriteString(key);
         writer.WriteVariantBool(value);
     }
 
-    private static void WriteStringOption(MessageWriter writer, string key, string value) {
+    private static void WriteStringOption(ref MessageWriter writer, string key, string value) {
         writer.WriteDictionaryEntryStart();
         writer.WriteString(key);
         writer.WriteVariantString(value);
     }
 
-    private static void WriteCurrentFolderOption(MessageWriter writer, string directory) {
+    private static void WriteCurrentFolderOption(ref MessageWriter writer, string directory) {
         writer.WriteDictionaryEntryStart();
         writer.WriteString("current_folder");
         writer.WriteSignature("ay");
