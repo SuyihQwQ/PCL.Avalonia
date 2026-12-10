@@ -488,6 +488,8 @@ Public Class PageInstanceSetup
                Settings.Get(Of Integer)("VersionServerLogin", Instance:=CurrentInstance) = ComboServerLogin.SelectedIndex Then Return
         End If
         ComboServerLoginLast = ComboServerLogin.SelectedIndex
+        '已经同步保存，之前暂存的值就过期了，必须丢掉，否则稍后补写会把新值覆盖回旧值
+        PendingServerLoginType = -1
         'PageInstanceLeft.Instance 理论上已就绪，这里再兜一层，避免写入被静默丢弃
         Dim TargetInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
         If TargetInstance Is Nothing Then
@@ -528,6 +530,8 @@ Public Class PageInstanceSetup
             If PendingServerLoginType < 0 OrElse AniControlEnabled <> 0 Then Return
             Dim Value As Integer = PendingServerLoginType
             PendingServerLoginType = -1
+            '连续修改时以界面上的最后一次选择为准，旧值不再补写
+            If ComboServerLogin.SelectedIndex <> Value Then Return
             Dim TargetInstance As McInstance = If(PageInstanceLeft.Instance, McInstanceSelected)
             If TargetInstance Is Nothing Then Return
             If Settings.Get(Of Integer)("VersionServerLogin", Instance:=TargetInstance) = Value Then Return
