@@ -5,7 +5,7 @@
 ## 项目速览
 
 - PCL 2.14（VB.NET / WPF / .NET Framework 4.8）的跨平台移植：**Avalonia 12.1.4 + .NET 10**，主程序保持 **VB.NET**（`Option Strict Off`）。C# 仅用于 `PCL.Compat/`、`MeloongCore.Avalonia/`(submodule)、`PCLCS/`、`PCL.Tests/`、`tools/XamlGen/`。
-- 稳定版：**14.2.2**（标签 `v14.2.2-Stable`，`main` 分支）；快照版：**14.2.3**（`dev` 分支，`PCL.vbproj` 不定义 `STABLE`）。
+- 稳定版：**14.3.1**（标签 `v14.3.1-Stable`，`main` 分支，定义 `STABLE`）；快照版：**14.3.2**（`dev` 分支，`PCL.vbproj` 不定义 `STABLE`）。
 - 本仓库是**第三方非官方移植**，不是 Mojang / Microsoft 官方产品。
 
 ## 平台支持
@@ -20,7 +20,7 @@
   - 测试通过 `PCL.Tests/TestBootstrap.cs` 的 `[ModuleInitializer]` 把工作目录指向临时目录，**不要在测试里读写真实 `~/PCL.Avalonia` 或 `~/.minecraft`**。
 - BSD：`Program.BuildAvaloniaApp` 显式使用 Avalonia X11 后端；Azul Zulu 自动下载禁用；Java 搜索 `/usr/local/openjdk*`、`/usr/local/*jdk*`、`/usr/pkg/java` 等；系统信息走 `sysctl`（CPU/内存/运行时间/桌面环境）。macOS：Avalonia 原生后端、`osascript` 错误提示、Java 搜索 `/Library/Java/...` 与 Homebrew/MacPorts、`sysctl`/`system_profiler` 系统信息。
 - 游戏窗口检测（`ModWatcher`）：Windows 用 user32；macOS 用 `PCL.Compat/MacWindowHelper.cs`（CoreGraphics `CGWindowListCopyWindowInfo`，只读所属进程与窗口层级，不需要屏幕录制权限）；其他平台用 X11（含 XWayland）。都不可用时退回日志进度与运行时长，发布时间未知的远古版本在 30 秒后兜底。
-- 测试总数 **314**（新增 `DataModeTests`：三种数据目录模式的 PathConfig.ini 往返、共享配置目录、路径解析）。
+- 测试总数 **353**（含 `DataModeTests`：三种数据目录模式的 PathConfig.ini 往返、共享配置目录、路径解析）。
 
 ## 功能区速览（2026-11 新增）
 
@@ -66,7 +66,7 @@ python3 tools/XamlGen/gen_fields.py [--check]     # 改 XAML x:Name 后重新生
 - 资源 URI 形如 `avares://PCL.Avalonia/...`，依赖程序集名 `PCL.Avalonia`；改名需全量替换。
 - 非单文件构建用 `UseAppHost=false`；Linux 发布后 apphost 由 `RenameLinuxExecutable` 改名为 `pcl-avalonia`。数据目录默认在 `~/PCL.Avalonia/`（见「平台支持」的路径布局），不再跟随可执行文件。
 - `MyCard`/`MyComboBox`/`MyTextBox`/`MySlider`/`MyScrollViewer`/`MyLoading` 承担悬停、阴影、下拉、焦点联动，改动后跑对应 headless 测试；指针捕获会让 `MouseLeave` 误触发，卡片内有 `SetHoverLock` 与延迟补偿。
-- 固定用 `dotnet`（.NET 10）。测试总数 **314**，headless 并行清理偶发失败，重跑一般即过。
+- 固定用 `dotnet`（.NET 10）。测试总数 **353**，headless 并行清理偶发失败，重跑一般即过。
 - 周期任务（下载按钮进度环、愚人节躲避按钮）挂在 `ModAnimation.AniTimer` 里，**不要挂在 `AniEngineTick`**：后者只有 DispatcherTimer 会调用，测试与手动 `AniTimer()` 都不会触发。
 - 调试愚人节彩蛋：设置环境变量 `PCL_FORCE_APRIL=1` 可在任意日期触发（`ModMain.IsAprilEnabled`）。
 - `PCL/Pages/PageSetup/Settings.vb` 的 `New List(Of Setting) From {...}` 集合初始化器内**不能出现独占一行的注释**（VB 会 BC30201 并级联一堆 BC30035），注释请挂在条目行尾。
