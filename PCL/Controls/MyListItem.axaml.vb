@@ -510,6 +510,8 @@ Public Class MyListItem
         MyBase.AddHandler(InputElement.PointerReleasedEvent, AddressOf Button_MouseUp, RoutingStrategies.Tunnel)
         '真实指针事件发生时恢复自动判断（滚动后的强制状态只用于那一次刷新）
         MyBase.AddHandler(Me.PointerEnteredEvent, AddressOf RefreshColor)
+        MyBase.AddHandler(Me.PointerEnteredEvent, Sub(sender, e) _IgnoreStaleHover = False)
+        MyBase.AddHandler(Me.PointerExitedEvent, Sub(sender, e) _IgnoreStaleHover = False)
         MyBase.AddHandler(Me.PointerExitedEvent, AddressOf Button_MouseLeave)
         MyBase.AddHandler(Me.SizeChangedEvent, AddressOf SizeChangedHandler)
     End Sub
@@ -524,6 +526,8 @@ Public Class MyListItem
         End If
         ColumnDefinitions(4).Width = New GridLength(MinPaddingRight)
         RefreshSize()
+        '页面切回来时 IsPointerOver 可能是旧值，先按空闲状态显示
+        _IgnoreStaleHover = True
         RefreshColor(Me, EventArgs.Empty)
     End Sub
 
@@ -601,9 +605,12 @@ Public Class MyListItem
     Public Property IsMouseOverAnimationEnabled As Boolean = True
 
     '悬停状态完全由指针事件决定；之前滚动时强制指定状态会留下“高亮卡住”的残留，已移除
+    ''' <summary>重新挂载后忽略残留的悬停状态，直到收到真实指针事件。</summary>
+    Private _IgnoreStaleHover As Boolean
+
     Friend ReadOnly Property EffectiveHover As Boolean
         Get
-            Return IsPointerOver
+            Return Not _IgnoreStaleHover AndAlso IsPointerOver
         End Get
     End Property
 

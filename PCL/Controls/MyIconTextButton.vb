@@ -83,6 +83,8 @@ Public Class MyIconTextButton
     End Property
 
     Private IsControlLoaded As Boolean = False
+    ''' <summary>重新挂载后忽略残留的悬停状态，直到收到真实指针事件。</summary>
+    Private _IgnoreStaleHover As Boolean
     Private IsMouseDown As Boolean = False
     Private ColorName As String
 
@@ -105,6 +107,7 @@ Public Class MyIconTextButton
         MyBase.OnAttachedToVisualTree(e)
         IsControlLoaded = True
         RefreshColor()
+        _IgnoreStaleHover = True
     End Sub
 
     Protected Overrides Sub OnDetachedFromVisualTree(e As VisualTreeAttachmentEventArgs)
@@ -151,11 +154,13 @@ Public Class MyIconTextButton
 
     Protected Overrides Sub OnPointerEntered(e As PointerEventArgs)
         MyBase.OnPointerEntered(e)
+        _IgnoreStaleHover = False
         RefreshColor()
     End Sub
 
     Protected Overrides Sub OnPointerExited(e As PointerEventArgs)
         MyBase.OnPointerExited(e)
+        _IgnoreStaleHover = False
         IsMouseDown = False
         RefreshColor()
     End Sub
@@ -174,7 +179,7 @@ Public Class MyIconTextButton
             ElseIf IsMouseDown Then
                 ForeName = If(ColorType = ColorState.Highlight, "ColorBrush3", "ColorBrush1")
                 BackName = "ColorBrush6"
-            ElseIf IsPointerOver Then
+            ElseIf Not _IgnoreStaleHover AndAlso IsPointerOver Then
                 ForeName = "ColorBrush3"
                 BackName = "ColorBrushBg1"
             ElseIf ColorType = ColorState.Highlight Then

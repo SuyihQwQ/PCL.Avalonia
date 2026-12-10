@@ -83,6 +83,8 @@ Public Class MyExtraTextButton
     End Property
 
     Private IsControlLoaded As Boolean = False
+    ''' <summary>重新挂载后忽略残留的悬停状态，直到收到真实指针事件。</summary>
+    Private _IgnoreStaleHover As Boolean
 
     Public Sub New()
         InitControls()
@@ -93,6 +95,7 @@ Public Class MyExtraTextButton
         MyBase.OnAttachedToVisualTree(e)
         IsControlLoaded = True
         RefreshColor()
+        _IgnoreStaleHover = True
     End Sub
 
     Protected Overrides Sub OnDetachedFromVisualTree(e As VisualTreeAttachmentEventArgs)
@@ -147,11 +150,13 @@ Public Class MyExtraTextButton
 
     Protected Overrides Sub OnPointerEntered(e As PointerEventArgs)
         MyBase.OnPointerEntered(e)
+        _IgnoreStaleHover = False
         RefreshColor()
     End Sub
 
     Protected Overrides Sub OnPointerExited(e As PointerEventArgs)
         MyBase.OnPointerExited(e)
+        _IgnoreStaleHover = False
         IsLeftMouseHeld = False
         AniStart(AaScaleTransform(PanScale, 1 - AniScaleX(PanScale), 500,, New AniEaseOutFluent), "MyExtraTextButton Scale " & Uuid)
         RefreshColor()
@@ -167,7 +172,7 @@ Public Class MyExtraTextButton
                 '防止默认属性变更触发动画
                 If Not IsEnabled Then
                     AniStart(AaColor(PanColor, Border.BackgroundProperty, "ColorBrushGray4", AnimationColorIn), "MyExtraTextButton Color " & Uuid)
-                ElseIf IsPointerOver Then
+                ElseIf Not _IgnoreStaleHover AndAlso IsPointerOver Then
                     AniStart(AaColor(PanColor, Border.BackgroundProperty, "ColorBrush4", AnimationColorIn), "MyExtraTextButton Color " & Uuid)
                 Else
                     AniStart(AaColor(PanColor, Border.BackgroundProperty, "ColorBrush3", AnimationColorOut), "MyExtraTextButton Color " & Uuid)
@@ -175,7 +180,7 @@ Public Class MyExtraTextButton
             Else
                 AniStop("MyExtraTextButton Color " & Uuid)
                 PanColor.SetResourceReference(Border.BackgroundProperty,
-                    If(Not IsEnabled, "ColorBrushGray4", If(IsPointerOver, "ColorBrush4", "ColorBrush3")))
+                    If(Not IsEnabled, "ColorBrushGray4", If(Not _IgnoreStaleHover AndAlso IsPointerOver, "ColorBrush4", "ColorBrush3")))
             End If
         Catch ex As Exception
             Logger.Warn(ex, "刷新附加图标按钮颜色出错")

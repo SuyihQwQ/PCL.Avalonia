@@ -190,7 +190,7 @@ Public Class MyRadioButton
                         ElseIf IsMouseDown Then
                             '按下
                             AniStart(AaColor(Me, BackgroundProperty, New MyColor(120, Color8) - New MyColor(Background), 60), "MyRadioButton Color " & Uuid)
-                        ElseIf IsPointerOver Then
+                        ElseIf Not _IgnoreStaleHover AndAlso IsPointerOver Then
                             '指向
                             AniStart({
                                          AaColor(ShapeLogo, Shape.FillProperty, New MyColor(255, 255, 255) - New MyColor(ShapeLogo.Fill), AnimationTimeOfMouseIn),
@@ -216,7 +216,7 @@ Public Class MyRadioButton
                         ElseIf IsMouseDown Then
                             '按下
                             AniStart(AaColor(Me, BackgroundProperty, "ColorBrush6", AnimationTimeOfMouseIn), "MyRadioButton Color " & Uuid)
-                        ElseIf IsPointerOver Then
+                        ElseIf Not _IgnoreStaleHover AndAlso IsPointerOver Then
                             '指向
                             AniStart({
                                          AaColor(ShapeLogo, Shape.FillProperty, "ColorBrush3", AnimationTimeOfMouseIn),
@@ -270,6 +270,8 @@ Public Class MyRadioButton
     '初始化
 
     Private IsControlLoaded As Boolean = False
+    ''' <summary>重新挂载后忽略残留的悬停状态，直到收到真实指针事件。</summary>
+    Private _IgnoreStaleHover As Boolean
 
     Public Sub New()
         InitControls()
@@ -282,6 +284,7 @@ Public Class MyRadioButton
         MyBase.OnAttachedToVisualTree(e)
         IsControlLoaded = True
         RefreshColor()
+        _IgnoreStaleHover = True
     End Sub
 
     Protected Overrides Sub OnDetachedFromVisualTree(e As VisualTreeAttachmentEventArgs)
@@ -300,11 +303,13 @@ Public Class MyRadioButton
 
     Protected Overrides Sub OnPointerEntered(e As PointerEventArgs)
         MyBase.OnPointerEntered(e)
+        _IgnoreStaleHover = False
         RefreshColor()
     End Sub
 
     Protected Overrides Sub OnPointerExited(e As PointerEventArgs)
         MyBase.OnPointerExited(e)
+        _IgnoreStaleHover = False
         Radiobox_MouseLeave()
         RefreshColor()
     End Sub

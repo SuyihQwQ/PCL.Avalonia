@@ -7,8 +7,11 @@ Public Class MyScrollBar
 
     Private IsCaptured As Boolean = False
     Private IsControlLoaded As Boolean = False
+    ''' <summary>重新挂载后忽略残留的悬停状态，直到收到真实指针事件。</summary>
+    Private _IgnoreStaleHover As Boolean
 
     Public Sub New()
+        AddHandler PointerEntered, Sub(sender, e) _IgnoreStaleHover = False
         AddHandler PointerEntered, AddressOf RefreshColorHandler
         AddHandler PointerExited, AddressOf RefreshColorHandler
         AddHandler PointerPressed, AddressOf MyScrollBar_PointerPressed
@@ -20,6 +23,7 @@ Public Class MyScrollBar
         MyBase.OnAttachedToVisualTree(e)
         IsControlLoaded = True
         RefreshColor()
+        _IgnoreStaleHover = True
     End Sub
 
     Protected Overrides Sub OnDetachedFromVisualTree(e As VisualTreeAttachmentEventArgs)
@@ -67,7 +71,7 @@ Public Class MyScrollBar
                 NewOpacity = 1
                 NewColor = "ColorBrush4"
                 Time = 50
-            ElseIf IsPointerOver Then
+            ElseIf Not _IgnoreStaleHover AndAlso IsPointerOver Then
                 NewOpacity = 0.9
                 NewColor = "ColorBrush3"
                 Time = 130

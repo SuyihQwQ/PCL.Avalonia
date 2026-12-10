@@ -272,6 +272,20 @@ Public Class MyCard
     Protected Overrides Sub OnAttachedToVisualTree(e As VisualTreeAttachmentEventArgs)
         MyBase.OnAttachedToVisualTree(e)
         Init()
+        '页面切回来时指针可能已经不在卡片上，先把悬停外观复位成空闲
+        Try
+            HoverLocks.Clear()
+            HoverLeavePending = False
+            HoverRemovedDuringInteraction = False
+            PointerIsInside = False
+            AniStop("MyCard Mouse " & Uuid)
+            AniStop("MyCard Shadow " & Uuid)
+            MainChrome.Opacity = DropShadowIdleOpacity
+            MainChrome.SetResourceReference(MyDropShadow.ColorProperty, "ColorObject1")
+            RemoveHoverColor()
+        Catch ex As Exception
+            Logger.Warn(ex, "复位卡片悬停外观失败")
+        End Try
     End Sub
 
     Protected Overrides Sub OnPropertyChanged(change As AvaloniaPropertyChangedEventArgs)

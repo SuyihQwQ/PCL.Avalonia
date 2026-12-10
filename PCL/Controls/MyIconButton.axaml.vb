@@ -105,6 +105,8 @@ Public Class MyIconButton
     Protected Overrides Sub OnAttachedToVisualTree(e As VisualTreeAttachmentEventArgs)
         MyBase.OnAttachedToVisualTree(e)
         IsControlLoaded = True
+        '重新挂载时指针状态可能是旧值，先按空闲显示，真实指针事件会清掉这个标记
+        _HoverOverride = False
         RefreshAnim()
     End Sub
 

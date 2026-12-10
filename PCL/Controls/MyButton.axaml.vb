@@ -69,6 +69,8 @@ Public Class MyButton
 
     Private IsControlLoaded As Boolean = False
     Private IsMouseDown As Boolean = False
+    ''' <summary>重新挂载后忽略残留的悬停状态，直到收到真实指针事件。</summary>
+    Private _IgnoreStaleHover As Boolean
 
     Public Sub New()
         InitControls()
@@ -84,7 +86,10 @@ Public Class MyButton
         RealScaleTransform.ScaleX = 1
         RealScaleTransform.ScaleY = 1
         PanFore.RenderTransform = RealScaleTransform
+        '页面切回来时 IsPointerOver 可能是旧值，先按空闲外观显示，避免按钮看起来一直悬停
+        _IgnoreStaleHover = True
         RefreshColor()
+        ResetHoverVisual()
     End Sub
 
     Protected Overrides Sub OnDetachedFromVisualTree(e As VisualTreeAttachmentEventArgs)
@@ -96,6 +101,7 @@ Public Class MyButton
         '动画被打断时可能停留在按下缩放状态，离开可视树时复位
         IsMouseDown = False
         PanFore.RenderTransform = Nothing
+        ResetHoverVisual()
     End Sub
 
     Protected Overrides Sub OnPropertyChanged(change As AvaloniaPropertyChangedEventArgs)
@@ -117,7 +123,7 @@ Public Class MyButton
         Try
             If IsControlLoaded AndAlso AniControlEnabled = 0 Then
                 If IsEnabled Then
-                    AniStart(AaColor(PanFore, Border.BorderBrushProperty, GetBorderResource(), If(IsPointerOver, AnimationColorIn, AnimationColorOut)), "MyButton Color " & Uuid)
+                    AniStart(AaColor(PanFore, Border.BorderBrushProperty, GetBorderResource(), If(IsHovered, AnimationColorIn, AnimationColorOut)), "MyButton Color " & Uuid)
                 Else
                     AniStart(AaColor(PanFore, Border.BorderBrushProperty, ColorGray4 - New MyColor(PanFore.BorderBrush), AnimationColorOut), "MyButton Color " & Uuid)
                 End If
@@ -134,14 +140,47 @@ Public Class MyButton
         End Try
     End Sub
 
+    ''' <summary>把悬停外观复位成空闲状态（离开页面时调用，避免悬停高亮残留）。</summary>
+    Private Sub ResetHoverVisual()
+        Try
+            If PanFore Is Nothing Then Return
+            AniStop("MyButton Color " & Uuid)
+            AniStop("MyButton Background " & Uuid)
+            AniStop("MyButton Scale " & Uuid)
+            PanFore.SetResourceReference(Border.BackgroundProperty, "ColorBrushHalfWhite")
+            If IsEnabled Then
+                Select Case ColorType
+                    Case ColorState.Highlight
+                        PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrush2")
+                    Case ColorState.Red
+                        PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrushRedDark")
+                    Case Else
+                        PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrush1")
+                End Select
+            Else
+                PanFore.BorderBrush = CType(ColorGray4, Brush)
+            End If
+            RealScaleTransform.ScaleX = 1
+            RealScaleTransform.ScaleY = 1
+        Catch ex As Exception
+            Logger.Warn(ex, "复位按钮悬停外观失败")
+        End Try
+    End Sub
+
+    Private ReadOnly Property IsHovered As Boolean
+        Get
+            Return Not _IgnoreStaleHover AndAlso IsPointerOver
+        End Get
+    End Property
+
     Private Function GetBorderResource() As String
         Select Case ColorType
             Case ColorState.Highlight
-                Return If(IsPointerOver, "ColorBrush3", "ColorBrush2")
+                Return If(IsHovered, "ColorBrush3", "ColorBrush2")
             Case ColorState.Red
-                Return If(IsPointerOver, "ColorBrushRedLight", "ColorBrushRedDark")
+                Return If(IsHovered, "ColorBrushRedLight", "ColorBrushRedDark")
             Case Else
-                Return If(IsPointerOver, "ColorBrush3", "ColorBrush1")
+                Return If(IsHovered, "ColorBrush3", "ColorBrush1")
         End Select
     End Function
 
@@ -175,12 +214,14 @@ Public Class MyButton
 
     Protected Overrides Sub OnPointerEntered(e As PointerEventArgs)
         MyBase.OnPointerEntered(e)
+        _IgnoreStaleHover = False
         RefreshColor()
         AniStart(AaColor(PanFore, BackgroundProperty, If(ColorType = ColorState.Red, "ColorBrushRedBack", "ColorBrush7"), AnimationColorIn), "MyButton Background " & Uuid)
     End Sub
 
     Protected Overrides Sub OnPointerExited(e As PointerEventArgs)
         MyBase.OnPointerExited(e)
+        _IgnoreStaleHover = False
         RefreshColor()
         AniStart(AaColor(PanFore, BackgroundProperty, "ColorBrushHalfWhite", AnimationColorOut), "MyButton Background " & Uuid)
         If IsMouseDown Then
