@@ -120,6 +120,15 @@ Public Module ModDataPath
     End Function
 
     ''' <summary>
+    ''' 当前 AppImage 文件的完整路径；不是 AppImage 运行时为空。
+    ''' </summary>
+    Public ReadOnly Property AppImagePath As String
+        Get
+            Return ResolveAppImagePath()
+        End Get
+    End Property
+
+    ''' <summary>
     ''' 记录用的键：启动器所在的文件夹（不含末尾分隔符）。
     ''' 用文件夹而不是可执行文件路径，升级替换可执行文件后仍然沿用同一条记录。
     ''' </summary>

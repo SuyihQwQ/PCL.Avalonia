@@ -329,7 +329,7 @@ Public Class PageSetupSystem
     ''' <summary>重启启动器（AppImage 需要重启 AppImage 文件本身）。</summary>
     Private Sub RestartLauncher()
         Try
-            Dim ExePath As String = Environment.GetEnvironmentVariable("APPIMAGE")
+            Dim ExePath As String = ModDataPath.AppImagePath
             If String.IsNullOrWhiteSpace(ExePath) Then ExePath = Environment.ProcessPath
             If String.IsNullOrWhiteSpace(ExePath) Then Return
             Process.Start(New ProcessStartInfo(ExePath) With {.UseShellExecute = True})
