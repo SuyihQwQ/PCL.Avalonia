@@ -57,8 +57,8 @@ python3 tools/XamlGen/gen_fields.py [--check]     # 改 XAML x:Name 后重新生
 
 - `main`：Microsoft OAuth Client ID 直接写在 `PCL/Modules/ModSecret.vb`；CurseForge API Key 只能构建期通过 `PCL_CURSEFORGE_API_KEY` 注入（只写 `obj/` 下的生成文件），**绝不进入受版本控制的文件**。无 Key 时 CurseForge 走 MCIM 镜像（`mod.mcimirror.top`）。
 - `dev`：Client ID 和 CF Key 读环境变量 `PCL_MS_CLIENT_ID` / `PCL_CURSEFORGE_API_KEY`（构建期注入优先）。
-- `IReallyNeedOffline`：在数据文件夹的 `Setup.ini`（如 `~/PCL.Avalonia/Setup.ini`）写 `IReallyNeedOffline:True`，可让稳定版跳过“必须登录正版”的强制校验。购买正版提示完全沿用原版 `ModLaunch` 逻辑、不区分构建类型：非 MS 登录且未 `HintBuy` 时，中文系统在 `SystemLaunchCount` 为 3/8/15/30/… 弹提示；非中文系统的离线（Legacy）登录会弹“购买正版/试玩(`--demo`)/返回”对话框；登录过一次正版账号后写 `HintBuy=True`。
-- 稳定版（`BuildTypes.Release`）强制至少登录一个微软正版账号（EULA 之后 `RequirePremiumLogin`，启动游戏前再校验）；快照版不强制。改动启动/登录流程时不要破坏这条。
+- 购买正版提示完全沿用原版 `ModLaunch` 逻辑、不区分构建类型：非 MS 登录且未 `HintBuy` 时，中文系统在 `SystemLaunchCount` 为 3/8/15/30/… 弹提示；非中文系统的离线（Legacy）登录会弹“购买正版/试玩(`--demo`)/返回”对话框；登录过一次正版账号后写 `HintBuy=True`。这只是提示，**不会阻止启动**。
+- 稳定版与快照版都**不强制**登录微软正版账号，`RequirePremiumLogin` 已移除；改动启动/登录流程时不要重新引入强制校验。
 
 ## 技术坑
 
