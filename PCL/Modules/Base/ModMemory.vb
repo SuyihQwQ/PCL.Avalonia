@@ -28,6 +28,7 @@ Public Module ModMemory
             Dim Before As Long = GC.GetTotalMemory(False)
             If CanDropImages Then
                 MyBitmap.ClearResourceCache()
+                MyBitmap.ClearConvertedCache()
                 RemoteImage.ClearCache()
             End If
             '隐藏时顺带压缩大对象堆，单文件启动器里图片与缓冲常在 LOH 上
@@ -37,9 +38,10 @@ Public Module ModMemory
                 Catch
                 End Try
             End If
-            GC.Collect(2, GCCollectionMode.Optimized, False, False)
-            GC.WaitForPendingFinalizers()
-            GC.Collect(2, GCCollectionMode.Optimized, False, False)
+            '不能在 UI 线程上做阻塞式回收：WaitForPendingFinalizers 要等终结器队列清空，
+            '图片缓存改用 GC 回收后队列里常有大量位图，在 UI 线程上等会直接卡住界面。
+            '这里只发起后台回收，不等结果，内存数字也就取回收前的值。
+            GC.Collect(2, GCCollectionMode.Forced, False, False)
             Dim After As Long = GC.GetTotalMemory(False)
             Logger.Info($"[内存整理] {Reason}（{(If(CanDropImages, "含图片缓存", "仅 GC"))}）：{Before \ 1024} KB → {After \ 1024} KB")
         Catch ex As Exception

@@ -502,7 +502,13 @@ Public Class MyLocalModItem
                 Grid.SetColumn(ImgState, 1) : Grid.SetRow(ImgState, 1) : Grid.SetRowSpan(ImgState, 2)
                 Children.Add(ImgState)
             End If
-            ImgState.Source = New MyBitmap(PathImage & $"Icons/Disabled.png")
+            '图标缺失或损坏时不能让整个刷新流程抛出异常，否则一次列表刷新就会把启动器带崩
+            Try
+                ImgState.Source = New MyBitmap(PathImage & "Icons/Disabled.png")
+            Catch ex As Exception
+                Logger.Warn(ex, "加载禁用标记图标失败")
+                ImgState.Source = Nothing
+            End Try
         End If
         '标签
         If Entry.Project IsNot Nothing Then Tags = Entry.Project.Tags

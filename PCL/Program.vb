@@ -1,6 +1,7 @@
 Imports System.Text
 Imports Avalonia
 Imports Avalonia.Media
+Imports Avalonia.Threading
 
 Public Module Program
 
@@ -50,7 +51,52 @@ Public Module Program
             End Try
         End If
         ApplyLinuxCursorTheme()
+        RegisterGlobalExceptionHandlers()
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(RemainingArgs)
+    End Sub
+
+    '注册全局异常处理：界面线程上的异常记录日志后继续运行，避免因为单个图标、单个文件读取失败就整程序退出
+    Private Sub RegisterGlobalExceptionHandlers()
+        Try
+            AddHandler Dispatcher.UIThread.UnhandledException,
+                Sub(sender, e)
+                    Try
+                        Logger.Error(e.Exception, "界面线程未处理异常", LogBehavior.None)
+                        e.Handled = True
+                    Catch
+                    End Try
+                End Sub
+        Catch ex As Exception
+            Logger.Warn(ex, "注册界面线程异常处理失败")
+        End Try
+        Try
+            AddHandler AppDomain.CurrentDomain.UnhandledException,
+                Sub(sender, e)
+                    Try
+                        Dim Err = TryCast(e.ExceptionObject, Exception)
+                        If Err IsNot Nothing Then
+                            Logger.Error(Err, "未处理异常", LogBehavior.None)
+                        Else
+                            Logger.Error($"未处理异常：{e.ExceptionObject}", LogBehavior.None)
+                        End If
+                    Catch
+                    End Try
+                End Sub
+        Catch ex As Exception
+            Logger.Warn(ex, "注册全局异常处理失败")
+        End Try
+        Try
+            AddHandler TaskScheduler.UnobservedTaskException,
+                Sub(sender, e)
+                    Try
+                        Logger.Warn(e.Exception, "未观察的任务异常")
+                        e.SetObserved()
+                    Catch
+                    End Try
+                End Sub
+        Catch ex As Exception
+            Logger.Warn(ex, "注册任务异常处理失败")
+        End Try
     End Sub
 
     ''' <summary>
