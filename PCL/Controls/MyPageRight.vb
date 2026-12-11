@@ -380,34 +380,43 @@ Public Class MyPageRight
         Next
         Dim AniList As New List(Of AniData)
         Dim Delay As Integer = 0
+        '元素多的页面（资源列表、自定义主页）控件数量能上千，逐个生成动画会让动画数暴涨、最后一批要等好几秒，
+        '表现为进入页面时长时间掉帧甚至卡死，因此只给前一部分控件做逐次入场动画，其余直接显示
+        Dim AnimatedControls As New List(Of Control)
         '基础动画
         For Each Element In RealElements
-            For Each Item As Control In GetAllAnimControls(Element, True)
+            '一次性收集，避免反复遍历整棵可视树
+            Dim AllControls = GetAllAnimControls(Element, True).ToList()
+            For Each AnimItem In AllControls
                 '还原被隐藏的卡片的消失动画
-                Item.IsHitTestVisible = True
-                If Item.RenderTransform Is Nothing OrElse TypeOf Item.RenderTransform Is TranslateTransform Then Item.RenderTransform = Nothing
+                AnimItem.IsHitTestVisible = True
+                If AnimItem.RenderTransform Is Nothing OrElse TypeOf AnimItem.RenderTransform Is TranslateTransform Then AnimItem.RenderTransform = Nothing
+                '先全部置为可见，超出动画数量上限的控件直接显示
+                AnimItem.Opacity = 1
             Next
-            For Each Item As Control In GetAllAnimControls(Element)
-                '底部悬浮按钮由 Show 控制展开，不能按普通控件做透明度/位移动画（否则会停在缩放 0 上不可见）
-                If TypeOf Item Is MyExtraTextButton Then
-                    CType(Item, MyExtraTextButton).Show = True
-                    Continue For
-                End If
-                Item.Opacity = 0
-                Item.RenderTransform = New TranslateTransform(0, -16)
-                AniList.Add(AaOpacity(Item, 1, 100, Delay, New AniEaseOutFluent(AniEasePower.Weak)))
-                AniList.Add(AaTranslateY(Item, 5, 250, Delay, New AniEaseOutFluent))
-                AniList.Add(AaTranslateY(Item, 11, 350, Delay, New AniEaseOutBack))
-                Delay += 25
+            Dim VisibleControls = AllControls.Where(Function(c) c.IsVisible).ToList()
+            '底部悬浮按钮由 Show 控制展开，不能按普通控件做透明度/位移动画（否则会停在缩放 0 上不可见）
+            For Each AnimItem In VisibleControls.OfType(Of MyExtraTextButton)()
+                AnimItem.Show = True
+            Next
+            Dim ToAnimate = VisibleControls.Where(Function(c) TypeOf c IsNot MyExtraTextButton).
+                Take(PageAnimControlLimit).ToList()
+            AnimatedControls.AddRange(ToAnimate)
+            For Each AnimItem In ToAnimate
+                AnimItem.Opacity = 0
+                AnimItem.RenderTransform = New TranslateTransform(0, -16)
+                AniList.Add(AaOpacity(AnimItem, 1, 100, Delay, New AniEaseOutFluent(AniEasePower.Weak)))
+                AniList.Add(AaTranslateY(AnimItem, 5, 250, Delay, New AniEaseOutFluent))
+                AniList.Add(AaTranslateY(AnimItem, 11, 350, Delay, New AniEaseOutBack))
+                '错开时间也要有上限，否则控件一多，最后一批要等好几秒才出现
+                Delay = Math.Min(Delay + 25, PageAnimMaxDelay)
             Next
         Next
         '兜底：动画若被打断，卡片可能停在半透明，这里在动画末尾强制恢复
         AniList.Add(AaCode(
             Sub()
-                For Each Element In RealElements
-                    For Each Item As Control In GetAllAnimControls(Element)
-                        If Item.Opacity < 0.05 Then Item.Opacity = 1
-                    Next
+                For Each AnimItem In AnimatedControls
+                    If AnimItem.Opacity < 0.05 Then AnimItem.Opacity = 1
                 Next
             End Sub, , True))
         '滚动条动画
@@ -433,15 +442,21 @@ Public Class MyPageRight
         Dim AniList As New List(Of AniData)
         Dim Delay As Integer = 0
         For Each Element In RealElements
-            For Each Item As Control In GetAllAnimControls(Element)
-                Item.IsHitTestVisible = False
-                If TypeOf Item Is MyExtraTextButton Then
-                    CType(Item, MyExtraTextButton).Show = False
-                    Continue For
-                End If
-                AniList.Add(AaOpacity(Item, -1, 70, Delay))
-                AniList.Add(AaTranslateY(Item, -6, 70, Delay))
-                Delay += 15
+            Dim AllControls = GetAllAnimControls(Element).ToList()
+            For Each AnimItem In AllControls.OfType(Of MyExtraTextButton)()
+                AnimItem.Show = False
+            Next
+            '退场动画同样限制数量与错开上限，元素多的页面切换才不会卡
+            For Each AnimItem In AllControls.Where(Function(c) TypeOf c IsNot MyExtraTextButton).
+                Take(PageAnimControlLimit)
+                AnimItem.IsHitTestVisible = False
+                AniList.Add(AaOpacity(AnimItem, -1, 70, Delay))
+                AniList.Add(AaTranslateY(AnimItem, -6, 70, Delay))
+                Delay = Math.Min(Delay + 15, PageAnimMaxDelay)
+            Next
+            '未参与动画的控件直接标记为不可点击
+            For Each AnimItem In AllControls
+                AnimItem.IsHitTestVisible = False
             Next
         Next
         '滚动条动画
@@ -465,6 +480,15 @@ Public Class MyPageRight
     ''' <summary>
     ''' 禁用页面切换动画的控件列表。
     ''' </summary>
+    ''' 单次页面切换动画最多处理的控件数量。
+    ''' 资源列表、自定义主页这类页面控件可达上千个，逐个做入场动画会让动画数量爆炸、
+    ''' 最后一批控件要等好几秒才出现，表现为进入页面时长时间掉帧。
+    ''' </summary>
+    Private Const PageAnimControlLimit As Integer = 60
+    ''' 逐次错开的最大延迟，避免元素多时整体动画时间被拉长到几秒。
+    ''' </summary>
+    Private Const PageAnimMaxDelay As Integer = 300
+
     Public DisabledPageAnimControls As New List(Of Control)
     ''' <summary>
     ''' 遍历获取所有需要生成动画的控件。

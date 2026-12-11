@@ -29,7 +29,14 @@ End Interface
 Public Module ModHover
 
     ''' <summary>
+    ''' 上一轮判定为悬停的控件链，用于把已经滚出指针的控件取消高亮。
+    ''' </summary>
+    Private LastHoverChain As New List(Of Control)
+
+    ''' <summary>
     ''' 滚动后按指针位置重新计算一次悬停状态，包括悬停高亮、光标与（由调用方处理的）悬停提示。
+    ''' <para/> 只处理指针命中的控件及其祖先：滚动一次要刷新几十次，
+    ''' 遍历整棵可视树（每个控件还要做命中祖先判定与坐标换算）在元素多的页面上会直接把 UI 线程卡住。
     ''' </summary>
     Public Sub RefreshAfterScroll(Root As InputElement, PositionInRoot As Point)
         If Root Is Nothing Then Return
@@ -40,24 +47,40 @@ Public Module ModHover
             Catch ex As Exception
                 Logger.Warn(ex, "滚动后命中测试失败")
             End Try
-            Try
-                For Each Control In Root.GetVisualDescendants().OfType(Of Control)()
-                    Try
-                        Dim Hovered As Boolean = IsInside(Hit, Control)
-                        Dim HoverTarget = TryCast(Control, IHoverRefresh)
-                        HoverTarget?.RefreshHoverState(Hovered)
-                        Dim PointerTarget = TryCast(Control, IHoverPointerRefresh)
-                        If PointerTarget IsNot Nothing Then
-                            Dim Local As Point? = Root.TranslatePoint(PositionInRoot, Control)
-                            PointerTarget.RefreshHoverPointer(If(Local, New Point(0, 0)), Hovered)
-                        End If
-                    Catch ex As Exception
-                        Logger.Warn(ex, "滚动后刷新单个控件的悬停状态失败")
-                    End Try
-                Next
-            Catch ex As Exception
-                Logger.Warn(ex, "滚动后刷新控件悬停状态失败")
-            End Try
+            '收集新的悬停链：从命中元素一路往上，只保留实现了接口的控件
+            Dim NewChain As New List(Of Control)
+            Dim Current As Visual = Hit
+            Do While Current IsNot Nothing
+                Dim AsControl = TryCast(Current, Control)
+                If AsControl IsNot Nothing AndAlso (TypeOf AsControl Is IHoverRefresh OrElse TypeOf AsControl Is IHoverPointerRefresh) Then
+                    NewChain.Add(AsControl)
+                End If
+                Current = TryCast(Current.GetVisualParent(), Visual)
+            Loop
+            '把上一轮有、这一轮没有的控件取消悬停（滚动后指针没动，它们收不到 PointerExited）
+            For Each Old In LastHoverChain
+                If NewChain.Contains(Old) Then Continue For
+                Try
+                    DirectCast(Old, IHoverRefresh)?.RefreshHoverState(False)
+                Catch ex As Exception
+                    Logger.Warn(ex, "滚动后取消单个控件的悬停状态失败")
+                End Try
+            Next
+            '刷新当前悬停链
+            For Each Item In NewChain
+                Try
+                    Dim HoverTarget = TryCast(Item, IHoverRefresh)
+                    HoverTarget?.RefreshHoverState(True)
+                    Dim PointerTarget = TryCast(Item, IHoverPointerRefresh)
+                    If PointerTarget IsNot Nothing Then
+                        Dim Local As Point? = Root.TranslatePoint(PositionInRoot, Item)
+                        PointerTarget.RefreshHoverPointer(If(Local, New Point(0, 0)), True)
+                    End If
+                Catch ex As Exception
+                    Logger.Warn(ex, "滚动后刷新单个控件的悬停状态失败")
+                End Try
+            Next
+            LastHoverChain = NewChain
         Catch ex As Exception
             Logger.Warn(ex, "滚动后刷新悬停状态失败")
         End Try
