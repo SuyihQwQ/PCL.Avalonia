@@ -2357,6 +2357,7 @@ IgnoreCustomSkin:
             End Try
         End If
         ApplyLaunchEnvironment(StartInfo)
+        StripLauncherIdentity(StartInfo)
 
         '设置其他参数
         StartInfo.WorkingDirectory = McInstanceSelected.PathIndie
@@ -2416,6 +2417,24 @@ IgnoreCustomSkin:
             Return (JavaExe, JavaArguments)
         End Try
     End Function
+
+''' <summary>
+''' 清掉会继承给游戏的启动器身份变量。
+''' 游戏进程默认继承启动器的环境，其中 DESKTOP_STARTUP_ID / XDG_ACTIVATION_TOKEN 会让窗口管理器
+''' 把游戏窗口当成启动器发起的新窗口，于是任务栏里和启动器合并成一个图标；
+''' APPIMAGE / APPDIR / ARGV0 则会让游戏被误认为同一个 AppImage 程序。
+''' 这里统一移除，让游戏在任务栏里独立显示。
+''' </summary>
+    Private Sub StripLauncherIdentity(StartInfo As ProcessStartInfo)
+        Try
+            For Each Key In {"DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN", "APPIMAGE", "APPDIR", "ARGV0", "OWD"}
+                StartInfo.Environment.Remove(Key)
+            Next
+            If StartInfo.Environment.ContainsKey("_") Then StartInfo.Environment.Remove("_")
+        Catch ex As Exception
+            Logger.Warn(ex, "清理启动器身份环境变量失败")
+        End Try
+    End Sub
 
     Private Sub ApplyLaunchEnvironment(StartInfo As ProcessStartInfo)
         Dim Variables As New Dictionary(Of String, String)(
@@ -2537,6 +2556,7 @@ IgnoreCustomSkin:
 
         '启动器可见性
         McLaunchLog("启动器可见性：" & Settings.Get(Of Integer)("LaunchArgumentVisible"))
+        '按可见性设置处理窗口，并同步挂起动画引擎、整理内存，让启动器在游戏运行时尽量不占资源
         Select Case Settings.Get(Of Integer)("LaunchArgumentVisible")
             Case 0
                 '直接关闭
@@ -2545,13 +2565,22 @@ IgnoreCustomSkin:
             Case 2, 3
                 '隐藏
                 McLaunchLog("已根据设置，在启动后隐藏启动器")
-                RunInUi(Sub() FrmMain.Hidden = True)
+                RunInUi(
+                Sub()
+                    FrmMain.Hidden = True
+                    ModMemory.TrimAfterLaunch()
+                End Sub)
             Case 4
                 '最小化
                 McLaunchLog("已根据设置，在启动后最小化启动器")
-                RunInUi(Sub() FrmMain.WindowState = WindowState.Minimized)
+                RunInUi(
+                Sub()
+                    FrmMain.WindowState = WindowState.Minimized
+                    ModMemory.TrimAfterLaunch()
+                End Sub)
             Case 5
-                '啥都不干
+                '保持可见：只做一次轻量整理，不动动画引擎
+                RunInUi(Sub() ModMemory.TrimAfterLaunch())
         End Select
 
         '启动计数

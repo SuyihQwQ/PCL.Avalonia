@@ -1289,6 +1289,18 @@ Public Class FormMain
         MyBase.OnKeyUp(e)
     End Sub
 
+    ''' <summary>最小化与还原时挂起或恢复动画引擎，避免后台空转。</summary>
+    Protected Overrides Sub OnPropertyChanged(change As AvaloniaPropertyChangedEventArgs)
+        MyBase.OnPropertyChanged(change)
+        If change.Property Is WindowStateProperty Then
+            Try
+                ModMemory.NotifyVisibilityChanged(WindowState <> WindowState.Minimized)
+            Catch ex As Exception
+                Logger.Warn(ex, "处理窗口状态变化失败")
+            End Try
+        End If
+    End Sub
+
     Private Sub FormMain_Deactivated(sender As Object, e As EventArgs) Handles Me.Deactivated
         ScheduleIdleMemoryTrim()
         PressedKeys.Clear()
@@ -1849,10 +1861,12 @@ Public Class FormMain
                 ShowInTaskbar = False
                 Hide()
                 Logger.Info($"窗口已隐藏，位置：({Position.X},{Position.Y})")
+                ModMemory.NotifyVisibilityChanged(False)
             Else
                 '取消隐藏
                 If Position.X < -2000 Then Position = New PixelPoint(Position.X + 10000, Position.Y)
                 ShowWindowToTop()
+                ModMemory.NotifyVisibilityChanged(True)
             End If
         End Set
     End Property

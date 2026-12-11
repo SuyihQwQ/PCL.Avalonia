@@ -35,6 +35,8 @@ Public Module ModAnimation
     ''' 动画模块是否正在运行。
     ''' </summary>
     Public AniRunning As Boolean = False
+''' <summary>引擎是否已因窗口不可见而挂起；挂起期间不请求渲染帧、不跑定时器。</summary>
+    Private AniSuspended As Boolean = False
     Private _AniControlEnabled As Integer = 0
     Private ReadOnly AniControlEnabledLock As New Object
     ''' <summary>
@@ -595,6 +597,7 @@ Public Module ModAnimation
             AniFrameDisabledCache = Environment.GetEnvironmentVariable("PCL_DISABLE_RENDER_FRAMES") = "1"
         End If
         If AniFrameDisabledCache.Value Then Return
+        If AniSuspended Then Return
         If AniFramePending Then Return
         Dim Top = TryCast(FrmMain, TopLevel)
         If Top Is Nothing Then Return
@@ -607,6 +610,47 @@ Public Module ModAnimation
         End Try
     End Sub
 
+''' <summary>
+''' 挂起动画引擎：窗口隐藏或最小化时停止渲染帧与定时器，
+''' 让启动器在后台几乎不占 CPU（游戏运行时尤其明显）。
+''' </summary>
+    Public Sub AniSuspend()
+        If Not RunInUi() Then
+            RunInUi(AddressOf AniSuspend)
+            Return
+        End If
+        If AniSuspended Then Return
+        AniSuspended = True
+        AniFramePending = False
+        If AniTimerInstance IsNot Nothing Then
+            AniTimerInstance.Stop()
+            RemoveHandler AniTimerInstance.Tick, AddressOf AniEngineTick
+            AniTimerInstance = Nothing
+        End If
+        Logger.Info("动画引擎已挂起")
+    End Sub
+
+''' <summary>恢复动画引擎，窗口重新可见时调用。</summary>
+    Public Sub AniResume()
+        If Not RunInUi() Then
+            RunInUi(AddressOf AniResume)
+            Return
+        End If
+        If Not AniSuspended Then Return
+        AniSuspended = False
+        If Not AniRunning Then Return
+        AniRunning = False
+        AniStart()
+        Logger.Info("动画引擎已恢复")
+    End Sub
+
+''' <summary>动画引擎当前是否挂起。</summary>
+    Public ReadOnly Property AniIsSuspended As Boolean
+        Get
+            Return AniSuspended
+        End Get
+    End Property
+
     Private Sub AniFrameTick(Time As TimeSpan)
         AniFramePending = False
         AniEngineTick(Nothing, EventArgs.Empty)
@@ -615,6 +659,7 @@ Public Module ModAnimation
 
     Private Sub AniEngineTick(sender As Object, e As EventArgs)
         Try
+            If AniSuspended Then Return
             Dim DeltaTime As Long = (GetTimeMs() - AniLastTick).Clamp(0, 100000)
             If DeltaTime < 3 Then Return
             If ModeDebug Then
