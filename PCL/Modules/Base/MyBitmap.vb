@@ -49,7 +49,10 @@ Public Class MyBitmap
         End Get
     End Property
 
-    ''' 插入缓存并在超过上限时淘汰最早写入的条目。'''
+    ''' 插入缓存并在超过上限时淘汰最早写入的条目。
+    ''' <para/> 淘汰时**绝不能** Dispose 位图：缓存里的 SKBitmap 可能正被某个 MyImage 绘制，
+    ''' 释放其原生内存会导致 Skia 访问已释放内存，表现为界面卡死或直接崩溃。
+    ''' 这里只从字典里移除引用，真正的原生内存由 GC 在确认无人引用后通过终结器释放。'''
     Private Shared Function AddResourceCache(Key As String, Value As SKBitmap) As SKBitmap
         ResourceCache(Key) = Value
         ResourceCacheOrder.Enqueue(Key)
@@ -58,24 +61,18 @@ Public Class MyBitmap
             If Not ResourceCacheOrder.TryDequeue(Oldest) Then Exit Do
             If Oldest = Key Then Continue Do
             Dim Removed As SKBitmap = Nothing
-            If ResourceCache.TryRemove(Oldest, Removed) Then Removed?.Dispose()
+            ResourceCache.TryRemove(Oldest, Removed)
         Loop
         Return Value
     End Function
 
 
-    ''' <summary>
-    ''' 释放共享的图片缓存，下次用到时会重新解码。
-    ''' 用于空闲时回收内存；不要在有图片正在显示时调用。
-    ''' </summary>
     Public Shared Sub ClearResourceCache()
         Try
             Dim Count As Integer = 0
             For Each Pair In ResourceCache.ToArray()
-                If ResourceCache.TryRemove(Pair.Key, Nothing) Then
-                    Pair.Value?.Dispose()
-                    Count += 1
-                End If
+                '同样不 Dispose：图片可能仍在显示，交给 GC 回收
+                If ResourceCache.TryRemove(Pair.Key, Nothing) Then Count += 1
             Next
             Do While ResourceCacheOrder.TryDequeue(Nothing)
             Loop
