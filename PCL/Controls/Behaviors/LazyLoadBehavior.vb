@@ -21,6 +21,10 @@ Public Class LazyLoadBehavior
         If Element Is Nothing OrElse Value Is Nothing Then Return
 
         Dim Handled As Boolean = False
+        'LayoutUpdated 是整棵可视树共用的全局事件，每次布局都会触发一次。
+        '列表里每个待实例化的元素都会挂一个处理程序，若每次都在里面向上遍历找 ScrollViewer，
+        '元素一多滚动时就会变成明显的额外开销，因此缓存查找结果。
+        Dim CachedScroll As ScrollViewer = Nothing
         Dim Handler As EventHandler =
         Sub()
             If Handled Then Return
@@ -28,7 +32,8 @@ Public Class LazyLoadBehavior
             If Element.Bounds.Width < Double.Epsilon Then Return
             If Not Element.IsEffectivelyVisible Then Return
             '判断是否在 ScrollViewer 的可视区域内
-            Dim Scroll = Element.FindAncestorOfType(Of ScrollViewer)()
+            If CachedScroll Is Nothing Then CachedScroll = Element.FindAncestorOfType(Of ScrollViewer)()
+            Dim Scroll = CachedScroll
             If Scroll Is Nothing Then Return
             Dim Position = Element.TranslatePoint(New Point(0, 0), Scroll)
             If Position Is Nothing Then Return
