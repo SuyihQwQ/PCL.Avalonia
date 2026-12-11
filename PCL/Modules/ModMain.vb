@@ -703,7 +703,7 @@ Public Module ModMain
                 "剩余内存：" & Int(SystemInfo.AvailablePhysicalMemory / 1024 / 1024) & " M / " & Int(SystemInfo.TotalPhysicalMemory / 1024 / 1024) & " M" & vbCrLf &
                 "DPI：" & DPI & "（" & Math.Round(DPI / 96, 2) * 100 & "%）" & vbCrLf &
                 "MC 文件夹：" & If(McFolderSelected, "Nothing") & vbCrLf &
-                "文件位置：" & Paths.Base)
+                "文件位置：" & If(String.IsNullOrEmpty(ModDataPath.AppImagePath), Paths.Base, ModDataPath.AppImagePath))
         Catch ex As Exception
             Logger.Warn(ex, "输出诊断信息失败")
         End Try

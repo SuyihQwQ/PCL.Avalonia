@@ -522,7 +522,7 @@ Public Class PageDownloadResourceDetail
                     ElseIf McInstanceSelected IsNot Nothing AndAlso IsInstanceSuitable(McInstanceSelected) Then
                         DefaultFolder = $"{McInstanceSelected.PathIndie}{SubFolder}"
                         DirectoryUtils.Create(DefaultFolder)
-                        Logger.Info($"使用当前版本作为默认下载位置：{DefaultFolder}")
+                        Logger.Info($"使用当前版本作为默认下载位置：{DefaultFolder}".Replace("\", "/"))
                     Else
                         '查找所有可能的版本
                         Dim NeedLoad As Boolean = McInstanceListLoader.State <> LoadState.Finished

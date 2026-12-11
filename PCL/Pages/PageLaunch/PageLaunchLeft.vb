@@ -195,7 +195,7 @@ Public Class PageLaunchLeft
             Dim Instance As McInstance = If(Selection = "", Nothing, New McInstance(Selection))
             If Instance Is Nothing OrElse Not PathUtils.IsParentOf(StartupFolder, Instance.PathVersion) OrElse Not Instance.Check() Then
                 '无效的版本
-                Logger.Info($"当前选择的 Minecraft 版本无效：{If(Instance Is Nothing, "null", Instance.PathVersion)}", If(IsNothing(Instance), LogBehavior.None, LogBehavior.ToastIfDebug))
+                Logger.Info($"当前选择的 Minecraft 版本无效：{If(Instance Is Nothing, "null", Instance.PathVersion)}".Replace("\", "/"), If(IsNothing(Instance), LogBehavior.None, LogBehavior.ToastIfDebug))
                 Dim InstanceListInput = TryCast(McInstanceListLoader.Input, String)
                 Dim HasCurrentList = McInstanceListLoader.State = LoadState.Finished AndAlso
                                      InstanceListInput IsNot Nothing AndAlso PathUtils.IsSame(InstanceListInput, StartupFolder)
@@ -907,7 +907,7 @@ Finish:
                 BtnVersion.IsEnabled = True
                 BtnMore.IsVisible = False
             Case 3
-                Logger.Info($"启动按钮：Minecraft 版本：{McInstanceSelected.PathVersion}")
+                Logger.Info($"启动按钮：Minecraft 版本：{McInstanceSelected.PathVersion}".Replace("\", "/"))
                 BtnLaunch.Text = "启动游戏"
                 BtnVersion.IsEnabled = True
                 BtnLaunch.IsEnabled = True

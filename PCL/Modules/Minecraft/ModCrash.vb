@@ -60,7 +60,7 @@ Public Class CrashAnalyzer
                 Dim Time = Math.Abs((Info.LastWriteTime - Date.Now).TotalMinutes)
                 If Time < 3 AndAlso Info.Length > 0 Then
                     RightLogs.Add(LogFile)
-                    Logger.Info($"可能可用的日志文件：{LogFile}（{Math.Round(Time, 1)} 分钟）")
+                    Logger.Info($"可能可用的日志文件：{PathUtils.ForApi(LogFile)}（{Math.Round(Time, 1)} 分钟）")
                 End If
             Catch ex As Exception
                 Logger.Warn(ex, $"确认崩溃日志时间失败（{LogFile}）")
@@ -337,6 +337,19 @@ Extracted:
     Private LogAll As String
     '可能导致崩溃的原因与附加信息
     Private CrashReasons As New Dictionary(Of CrashReason, List(Of String))
+    ''' <summary>已识别到的崩溃原因，仅供测试断言使用。</summary>
+    Friend ReadOnly Property CrashReasonNamesForTests As List(Of String)
+        Get
+            Return CrashReasons.Keys.Select(Function(k) k.ToString()).ToList()
+        End Get
+    End Property
+
+    ''' <summary>已识别到的附加信息，仅供测试断言使用。</summary>
+    Friend ReadOnly Property CrashReasonDetailsForTests As List(Of String)
+        Get
+            Return CrashReasons.Values.SelectMany(Function(v) v).ToList()
+        End Get
+    End Property
     ''' <summary>
     ''' 导致崩溃的原因枚举。
     ''' </summary>
@@ -387,6 +400,7 @@ Extracted:
         Forge安装不完整
         Mod需要Java11
         Mod缺少前置或MC版本错误
+        光影与Mod的渲染管线冲突
     End Enum
     ''' <summary>
     ''' 根据 AnalyzeLogs 与可能的版本信息分析崩溃原因。
@@ -565,6 +579,14 @@ Done:
 
         '崩溃报告分析
         If LogCrash IsNot Nothing Then
+            '光影 Mod 与其他 Mod 争抢同一个渲染管线（例如 ShoulderSurfing + Iris）
+            If LogCrash.Contains("IrisPipelines.assignPipeline") OrElse LogCrash.Contains("Cannot assign shadow shader") Then
+                Dim ConflictMod As String = If(LogCrash.RegexSeek("(?<=to main pipeline )[^:\s]+"), "").Trim()
+                If String.IsNullOrWhiteSpace(ConflictMod) Then
+                    ConflictMod = If(LogCrash.RegexSeek("(?<=to shadow pipeline )[^:\s]+"), "").Trim()
+                End If
+                AppendReason(CrashReason.光影与Mod的渲染管线冲突, ConflictMod)
+            End If
             If LogCrash.Contains("maximum id range exceeded") Then AppendReason(CrashReason.Mod过多导致超出ID限制)
             If LogCrash.Contains("java.lang.OutOfMemoryError") Then AppendReason(CrashReason.内存不足)
             If LogCrash.Contains("Pixel format not accelerated") Then AppendReason(CrashReason.显卡驱动不支持导致无法设置像素格式)
@@ -1066,6 +1088,12 @@ NextStack:
                     Results.Add("你所使用的材质分辨率过高，或显卡配置不足，导致游戏无法继续运行。\n\n如果你正在使用高清材质，请将它移除。\n如果你没有使用材质，那么你可能需要更新显卡驱动，或者换个更好的显卡……\h")
                 Case CrashReason.NightConfig的Bug
                     Results.Add("由于 Night Config 存在问题，导致了游戏崩溃。\n你可以尝试安装 Night Config Fixes 模组，这或许能解决此问题。\h")
+                Case CrashReason.光影与Mod的渲染管线冲突
+                    Dim ConflictModName As String = If(Additional.FirstOrDefault, "").Trim()
+                    Results.Add("光影 Mod 与其他 Mod 争用了同一个渲染管线，导致游戏在初始化阶段崩溃。" & vbCrLf & vbCrLf &
+                                If(ConflictModName = "", "",
+                                   $"冲突的 Mod 命名空间为 {ConflictModName}，通常是对应 Mod 与 Iris / Oculus 不兼容。" & vbCrLf & vbCrLf) &
+                                "请尝试把 Iris、Oculus 或上述 Mod 升级到最新版本；如果仍然崩溃，请暂时移除其中一个后再启动。\h")
                 Case CrashReason.光影或资源包导致OpenGL1282错误
                     Results.Add("你所使用的光影或材质导致游戏出现了一些问题……\n\n请尝试删除你所添加的这些额外资源。\h")
                 Case CrashReason.Mod过多导致超出ID限制
