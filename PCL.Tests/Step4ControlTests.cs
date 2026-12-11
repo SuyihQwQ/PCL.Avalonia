@@ -519,7 +519,8 @@ public class CoreControlTests {
         var item = new global::PCL.MyResourceItem { Title = "Fabric API", Width = 500, Height = 64 };
         var window = Show(item);
         try {
-            var titlePanel = Assert.IsType<StackPanel>(item.LabTitle.Parent);
+            // 标题容器改成 Grid 后才有宽度约束（StackPanel 会让 TextTrimming 失效、长标题溢出卡片）
+            var titlePanel = Assert.IsAssignableFrom<Panel>(item.LabTitle.Parent);
             Assert.True(titlePanel.Bounds.Height >= item.LabTitle.DesiredSize.Height,
                 $"标题容器高度 {titlePanel.Bounds.Height} 小于文本所需高度 {item.LabTitle.DesiredSize.Height}");
         } finally {
