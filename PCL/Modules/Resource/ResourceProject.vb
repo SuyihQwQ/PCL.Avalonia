@@ -534,7 +534,8 @@ Public Class ResourceProject
             Dim Titles = GetControlTitle(True)
             NewItem.Title = Titles.Title
             If Titles.SubTitle = "" Then
-                CType(NewItem.LabTitleRaw.Parent, StackPanel).Children.Remove(NewItem.LabTitleRaw)
+                '标题容器现在是 Grid（StackPanel 会让 TextTrimming 失效），按 Panel 处理即可
+                TryCast(NewItem.LabTitleRaw.Parent, Panel)?.Children.Remove(NewItem.LabTitleRaw)
             Else
                 NewItem.SubTitle = Titles.SubTitle
             End If
