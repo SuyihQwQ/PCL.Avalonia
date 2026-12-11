@@ -292,7 +292,9 @@ Public Class PageInstanceMod
     ''' 安装 Mod。
     ''' </summary>
     Private Sub BtnManageInstall_Click(sender As Object, e As EventArgs) Handles BtnManageInstall.Click, BtnHintInstall.Click
-        Dim FileList = Dialogs.SelectFile("选择要安装的 Mod", True, filter:={({"jar", "litemod", "disabled", "old"}, "Mod 文件")})
+        '起始目录用当前实例的 mods 文件夹，方便直接挑选已经下载好的 Mod
+        Dim FileList = Dialogs.SelectFile("选择要安装的 Mod", True, ModMinecraft.GetInstanceResourceFolder("mods"),
+                                          filter:={({"jar", "litemod", "disabled", "old"}, "Mod 文件")})
         If Not FileList.Any Then Return
         InstallMods(FileList)
     End Sub
