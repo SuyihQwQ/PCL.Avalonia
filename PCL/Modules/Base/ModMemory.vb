@@ -26,7 +26,10 @@ Public Module ModMemory
             LastTrimTick = Now
             Dim CanDropImages As Boolean = Not IsLauncherVisible()
             Dim Before As Long = GC.GetTotalMemory(False)
-            If CanDropImages Then MyBitmap.ClearResourceCache()
+            If CanDropImages Then
+                MyBitmap.ClearResourceCache()
+                RemoteImage.ClearCache()
+            End If
             '隐藏时顺带压缩大对象堆，单文件启动器里图片与缓冲常在 LOH 上
             If CanDropImages Then
                 Try

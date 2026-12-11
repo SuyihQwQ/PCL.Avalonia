@@ -1442,6 +1442,29 @@ OnLoaded:
     ''' <summary>
     ''' 获取 Uuid 对应的皮肤文件地址，失败将抛出异常。
     ''' </summary>
+''' <summary>
+''' 取当前实例里某类资源所在的文件夹，用于文件选择框的起始路径。
+''' 没有选中版本时回退到 .minecraft 根目录；文件夹不存在时回退到版本隔离根目录。
+''' </summary>
+    Public Function GetInstanceResourceFolder(SubFolder As String) As String
+        Try
+            Dim Root As String
+            If McInstanceSelected Is Nothing Then
+                Root = McFolderSelected
+            Else
+                Root = McInstanceSelected.PathIndie
+            End If
+            If String.IsNullOrWhiteSpace(Root) Then Root = McFolderSelected
+            If String.IsNullOrWhiteSpace(Root) Then Return Nothing
+            If String.IsNullOrWhiteSpace(SubFolder) Then Return Root
+            Dim Target As String = IO.Path.Combine(Root, SubFolder)
+            Return If(IO.Directory.Exists(Target), Target, Root)
+        Catch ex As Exception
+            Logger.Warn(ex, $"获取资源文件夹失败：{SubFolder}")
+            Return Nothing
+        End Try
+    End Function
+
     Public Function McSkinGetAddress(UUID As String, Type As String) As String
         If UUID = "" Then Throw New Exception("UUID 为空。")
         If UUID.StartsWithF("00000") AndAlso Type <> "Auth" Then Throw New Exception("离线 UUID 无正版皮肤文件：" & UUID)

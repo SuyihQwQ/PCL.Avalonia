@@ -25,6 +25,35 @@ Public Class RemoteImage
         End Get
     End Property
     Private Shared ReadOnly Cache As New ConcurrentDictionary(Of String, IImageBrushSource)()
+    ''' 主页图片缓存上限：位图很大，不加限制会随着浏览一直涨。'''
+    Private Const CacheLimit As Integer = 24
+    Private Shared ReadOnly CacheOrder As New ConcurrentQueue(Of String)
+
+    ''' 清空主页图片缓存，下次用到时重新下载。'''
+    Public Shared Sub ClearCache()
+        Try
+            Dim Count As Integer = 0
+            For Each Pair In Cache.ToArray()
+                If Cache.TryRemove(Pair.Key, Nothing) Then Count += 1
+            Next
+            Do While CacheOrder.TryDequeue(Nothing)
+            Loop
+            If Count > 0 Then Logger.Info($"已释放 {Count} 张主页图片缓存")
+        Catch ex As Exception
+            Logger.Warn(ex, "释放主页图片缓存失败")
+        End Try
+    End Sub
+
+    Private Shared Sub AddCache(Key As String, Value As IImageBrushSource)
+        Cache(Key) = Value
+        CacheOrder.Enqueue(Key)
+        Do While Cache.Count > CacheLimit
+            Dim Oldest As String = Nothing
+            If Not CacheOrder.TryDequeue(Oldest) Then Exit Do
+            If Oldest = Key Then Continue Do
+            Cache.TryRemove(Oldest, Nothing)
+        Loop
+    End Sub
 
     Public Overrides Function ProvideValue(ServiceProvider As IServiceProvider) As Object
         Dim Target As ImageBrush = Nothing
@@ -58,7 +87,7 @@ Public Class RemoteImage
                     Else
                         Pic = New Bitmap(Address)
                     End If
-                    Cache(Address) = Pic
+                    AddCache(Address, Pic)
                     RunInUi(Sub() Target.Source = Pic)
                 Catch ex As Exception
                     Logger.Warn(ex, $"加载主页图片失败：{Address}")

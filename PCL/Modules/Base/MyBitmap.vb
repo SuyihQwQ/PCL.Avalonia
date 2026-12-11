@@ -37,6 +37,31 @@ Public Class MyBitmap
     Public Property Pic As SKBitmap
 
     Private Shared ReadOnly ResourceCache As New ConcurrentDictionary(Of String, SKBitmap)
+    ''' 图片缓存上限。资源图标、皮肤等解码后的位图不会自己消失，
+    ''' 长时间浏览下载页会一直堆积，这里做个简单的 LRU 上限。'''
+    Private Const ResourceCacheLimit As Integer = 96
+    Private Shared ReadOnly ResourceCacheOrder As New ConcurrentQueue(Of String)
+
+    ''' 当前缓存的图片数量，供测试与日志使用。'''
+    Public Shared ReadOnly Property ResourceCacheCount As Integer
+        Get
+            Return ResourceCache.Count
+        End Get
+    End Property
+
+    ''' 插入缓存并在超过上限时淘汰最早写入的条目。'''
+    Private Shared Function AddResourceCache(Key As String, Value As SKBitmap) As SKBitmap
+        ResourceCache(Key) = Value
+        ResourceCacheOrder.Enqueue(Key)
+        Do While ResourceCache.Count > ResourceCacheLimit
+            Dim Oldest As String = Nothing
+            If Not ResourceCacheOrder.TryDequeue(Oldest) Then Exit Do
+            If Oldest = Key Then Continue Do
+            Dim Removed As SKBitmap = Nothing
+            If ResourceCache.TryRemove(Oldest, Removed) Then Removed?.Dispose()
+        Loop
+        Return Value
+    End Function
 
 
     ''' <summary>
@@ -52,6 +77,8 @@ Public Class MyBitmap
                     Count += 1
                 End If
             Next
+            Do While ResourceCacheOrder.TryDequeue(Nothing)
+            Loop
             If Count > 0 Then Logger.Info($"已释放 {Count} 张图片缓存")
         Catch ex As Exception
             Logger.Warn(ex, "释放图片缓存失败")
@@ -117,12 +144,14 @@ Public Class MyBitmap
             FilePathOrResourceName = FilePathOrResourceName.Replace("pack://application:,,,/images/", PathImage)
             If FilePathOrResourceName.StartsWithF(PathImage) Then
                 ' 使用缓存
-                Pic = ResourceCache.GetOrAdd(FilePathOrResourceName,
-                    Function(Key As String)
-                        Using Stream As Stream = AssetLoader.Open(New Uri(Key))
-                            Return SKBitmap.Decode(Stream)
-                        End Using
-                    End Function)
+                Dim Cached As SKBitmap = Nothing
+                If Not ResourceCache.TryGetValue(FilePathOrResourceName, Cached) Then
+                    Using Stream As Stream = AssetLoader.Open(New Uri(FilePathOrResourceName))
+                        Cached = SKBitmap.Decode(Stream)
+                    End Using
+                    If Cached IsNot Nothing Then AddResourceCache(FilePathOrResourceName, Cached)
+                End If
+                Pic = Cached
             Else
                 ' 一次性读入内存，避免长期占用文件
                 ' File.ReadAllBytes 不会转换 Windows 分隔符，非 Windows 上会找不到文件
