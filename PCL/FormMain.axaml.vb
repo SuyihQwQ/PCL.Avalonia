@@ -751,7 +751,31 @@ Public Class FormMain
     End Sub
 
     '窗口加载
+    ''' <summary>
+    ''' 是否允许把窗口尺寸写入设置。初始化期间窗口会经历若干次尺寸变化，那期间不能存。
+    ''' </summary>
+    Public IsSizeSaveable As Boolean = False
+
+    ''' <summary>恢复上次的窗口尺寸（与原版一致，读不到就用默认值）。</summary>
+    Private Sub RestoreWindowSize()
+        Try
+            Dim SavedHeight As Integer = Settings.Get(Of Integer)("WindowHeight")
+            Dim SavedWidth As Integer = Settings.Get(Of Integer)("WindowWidth")
+            If SavedWidth > 0 AndAlso SavedHeight > 0 Then
+                Width = Math.Max(SavedWidth, MinWidth)
+                Height = Math.Max(SavedHeight, MinHeight)
+                Logger.Info($"恢复窗口尺寸：{Width} x {Height}")
+            End If
+        Catch ex As Exception
+            Logger.Error(ex, "读取窗口默认大小失败", LogBehavior.Toast)
+            Height = MinHeight + 100
+            Width = MinWidth + 100
+        End Try
+    End Sub
+
     Private Sub FormMain_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        RestoreWindowSize()
+        IsSizeSaveable = True
         ThemeRefreshMain()
         UpdateBackgroundAndTitleBar()
         PageSetupUI.HiddenRefresh()
@@ -1299,6 +1323,19 @@ Public Class FormMain
                 Logger.Warn(ex, "处理窗口状态变化失败")
             End Try
         End If
+    End Sub
+
+    ''' <summary>窗口尺寸变化时记下来，下次启动恢复。</summary>
+    Private Sub FormMain_SizeChanged(sender As Object, e As SizeChangedEventArgs) Handles Me.SizeChanged
+        If Not IsSizeSaveable Then Return
+        '最大化/最小化时不要覆盖用户设置的尺寸
+        If WindowState <> WindowState.Normal Then Return
+        Try
+            Settings.Set("WindowHeight", Height)
+            Settings.Set("WindowWidth", Width)
+        Catch ex As Exception
+            Logger.Warn(ex, "保存窗口尺寸失败")
+        End Try
     End Sub
 
     Private Sub FormMain_Deactivated(sender As Object, e As EventArgs) Handles Me.Deactivated

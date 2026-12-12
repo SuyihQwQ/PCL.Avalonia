@@ -63,6 +63,23 @@
    通过 `Dialogs.GetRememberedDirectory` / `SetRememberedDirectory` 两个钩子接入。
 4. 保存弹窗缺扩展名时自动补全（上游 #8214 的行为）移植版本来就有，保留。
 
+### 启动器窗口尺寸不记忆（2026-12-13）
+
+上游 `FormMain` 在 Loaded 里读 `WindowWidth/WindowHeight` 恢复窗口尺寸，`SizeChanged` 里写回；
+移植版完全没做，每次启动都是默认大小。
+已补 `RestoreWindowSize()` + `FormMain_SizeChanged`（`IsSizeSaveable` 守卫，最大化/最小化时不覆盖）。
+
+### 「功能隐藏 → 版本修改」不生效（2026-12-13）
+
+`UiHiddenFunctionInstanceModify` 设置项和对应复选框都在，但**没有任何代码读取它**，
+勾选后什么也不会发生（上游会隐藏版本设置左侧的「修改」入口）。
+已补 `PageInstanceLeft.RefreshHidden()`，并从 `PageSetupUI.HiddenRefresh()` 调用。
+
+### Mod 搜索框 Ctrl+A（2026-12-13）
+
+上游：搜索框为空时按 Ctrl+A 会把焦点移出搜索框，从而全选 Mod 列表。
+已补 `SearchBox_PreviewKeyDown`。
+
 ## 进行中
 
 - 全量差异审计（分模块并行）

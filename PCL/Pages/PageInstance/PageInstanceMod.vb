@@ -823,6 +823,15 @@ Install:
         End Get
     End Property
     Private SearchResult As List(Of LocalResourceFile)
+    '搜索框为空时按 Ctrl+A 应当全选 Mod，而不是被输入框吃掉变成「全选文本」
+    Private Sub SearchBox_PreviewKeyDown(sender As Object, e As KeyEventArgs) Handles SearchBox.KeyDown
+        If Not String.IsNullOrEmpty(SearchBox.Text) Then Return
+        If e.KeyModifiers.HasFlag(KeyModifiers.Control) AndAlso e.Key = Key.A Then
+            PanBack.Focus()
+            e.Handled = True
+        End If
+    End Sub
+
     Public Sub SearchRun() Handles SearchBox.TextChanged
         If IsSearching Then
             '构造请求

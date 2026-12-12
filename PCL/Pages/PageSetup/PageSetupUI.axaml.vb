@@ -414,6 +414,12 @@ Refresh:
             Catch ex As Exception
                 Logger.Warn(ex, "刷新启动页按钮可见性失败")
             End Try
+            '版本设置子页面：版本修改入口
+            Try
+                ModMain.FrmInstanceLeft?.RefreshHidden()
+            Catch ex As Exception
+                Logger.Warn(ex, "刷新版本修改入口可见性失败")
+            End Try
             '功能
             If Instance IsNot Nothing Then
                 Instance.CardSwitch.IsVisible = HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenFunctionHidden")
