@@ -37,6 +37,8 @@ Public Module ModAnimation
     Public AniRunning As Boolean = False
 ''' <summary>引擎是否已因窗口不可见而挂起；挂起期间不请求渲染帧、不跑定时器。</summary>
     Private AniSuspended As Boolean = False
+    '正在把动画推到结束状态，用于防止重入
+    Private AniFlushing As Boolean = False
     Private _AniControlEnabled As Integer = 0
     Private ReadOnly AniControlEnabledLock As New Object
     ''' <summary>
@@ -620,7 +622,12 @@ Public Module ModAnimation
             Return
         End If
         If AniSuspended Then Return
+        '先置标志再结束动画：结束动画里可能再次触发隐藏（例如退出流程），否则会递归回到这里
         AniSuspended = True
+        '把进行中的动画一次性推到结束状态再停表。
+        '否则隐藏期间动画停在半途：提示框淡出没走完，等窗口重新出现时那条早已过期的提示还在，
+        '看起来就像"提示等到窗口出现时才弹出来"。
+        AniFlush()
         AniFramePending = False
         If AniTimerInstance IsNot Nothing Then
             AniTimerInstance.Stop()
@@ -630,7 +637,66 @@ Public Module ModAnimation
         Logger.Info("动画引擎已挂起")
     End Sub
 
-''' <summary>恢复动画引擎，窗口重新可见时调用。</summary>
+''' <summary>
+''' 把所有进行中的动画立即推进到结束状态并清理动画组。
+''' 用于引擎挂起前，保证界面不会停在半透明、位移一半等中间状态。
+''' </summary>
+    Public Sub AniFlush()
+        If Not RunInUi() Then
+            RunInUi(AddressOf AniFlush)
+            Return
+        End If
+        If AniFlushing Then Return
+        AniFlushing = True
+        Try
+            '结束动画里可能再派生新动画，最多推进几轮就收手，避免无限递归
+            For Pass = 1 To 3
+                If Not AniGroups.Any() Then Exit For
+                AniTimerFlushOnce()
+            Next
+            AniGroups.Clear()
+        Catch ex As Exception
+            Logger.Warn(ex, "结束动画失败")
+            AniGroups.Clear()
+        Finally
+            AniFlushing = False
+        End Try
+    End Sub
+
+''' <summary>把所有动画推进一大步，使它们在本轮内走完。</summary>
+    Private Sub AniTimerFlushOnce()
+        AniLastTick = GetTimeMs()
+        Dim i As Integer = -1
+        Do While i + 1 < AniGroups.Count
+            i += 1
+            Dim Entry As AniGroupEntry = AniGroups.Values(i)
+            Entry.StartTick = 0
+            Dim ii = 0
+            Do While ii < Entry.Data.Count
+                Dim Anim As AniData = Entry.Data(ii)
+                Anim.IsAfter = False
+                '直接跳到总时长，AniRun 会按 TimePercent 补上剩余的那部分变化
+                Anim.TimeFinished = Math.Max(Anim.TimeFinished, Anim.TimeTotal)
+                Try
+                    AniRun(Anim)
+                Catch ex As Exception
+                    Logger.Warn(ex, "结束单个动画失败")
+                End Try
+                Entry.Data.RemoveAt(ii)
+            Loop
+            '按 Uuid 找到对应的键再删，避免 Values 与 ElementAt 的顺序不一致时删错动画组
+            For Current = 0 To AniGroups.Count - 1
+                If AniGroups.ElementAt(Current).Value.Uuid = Entry.Uuid Then
+                    AniGroups.Remove(AniGroups.ElementAt(Current).Key)
+                    Exit For
+                End If
+            Next
+            i -= 1
+        Loop
+    End Sub
+
+
+    ''' <summary>恢复动画引擎，窗口重新可见时调用。</summary>
     Public Sub AniResume()
         If Not RunInUi() Then
             RunInUi(AddressOf AniResume)
