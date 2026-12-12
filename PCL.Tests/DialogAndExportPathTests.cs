@@ -33,3 +33,40 @@ public class ExportPathTests {
         Assert.Equal("jei.jar", global::PCL.PageInstanceExport.GetModpackRelativePath(full, overrides));
     }
 }
+
+/// <summary>导出规则匹配：Linux 上路径分隔符不同也必须能命中 mods\* 这类规则。</summary>
+public class ExportRuleMatchTests {
+    // StandardizeLines 处理后的规则形式：/ 换成 \，文件夹补 *
+    private static readonly string[] Rules = [
+        "mods\\", "mods\\*", "!mods\\*.disabled", "!mods\\*.old",
+        "config\\*", "!*.log"
+    ];
+
+    [Fact]
+    public void Unix_path_is_relativized_with_backslashes() {
+        var relative = global::PCL.PageInstanceExport.GetExportRelativePath(
+            "/home/kyle/.minecraft/versions/KSNClient2/mods/jei.jar",
+            "/home/kyle/.minecraft/versions/KSNClient2/");
+        Assert.Equal(@"mods\jei.jar", relative);
+    }
+
+    [Fact]
+    public void Mod_file_is_exported() {
+        Assert.True(global::PCL.PageInstanceExport.IsPathExported(@"mods\jei.jar", Rules));
+    }
+
+    [Fact]
+    public void Disabled_mod_is_excluded() {
+        Assert.False(global::PCL.PageInstanceExport.IsPathExported(@"mods\jei.jar.disabled", Rules));
+    }
+
+    [Fact]
+    public void Log_file_is_excluded() {
+        Assert.False(global::PCL.PageInstanceExport.IsPathExported(@"logs\latest.log", Rules));
+    }
+
+    [Fact]
+    public void Config_file_is_exported() {
+        Assert.True(global::PCL.PageInstanceExport.IsPathExported(@"config\jei\jei.cfg", Rules));
+    }
+}
