@@ -509,6 +509,27 @@ End Sub
     ''' 开始导出。
     ''' </summary>
     ''' <summary>
+    ''' 计算文件相对于版本根目录的路径，使用反斜杠（与标准化后的规则一致）。
+    ''' </summary>
+    Friend Shared Function GetExportRelativePath(FullName As String, NormalizedPathIndie As String) As String
+        'FileInfo.FullName 在 Linux 上是 / 分隔，而 PathIndie 是 PCL 风格的 \，必须先归一化再截前缀；
+        '截出来的相对路径再换回反斜杠，因为 StandardizeLines 会把规则统一成 mods\* 这种形式
+        Return PathUtils.ForApi(FullName).AfterFirst(NormalizedPathIndie).Replace("/", "\")
+    End Function
+
+    ''' <summary>
+    ''' 按规则判断某个相对路径是否需要导出。规则靠后的覆盖靠前的，! 开头表示反选。
+    ''' </summary>
+    Friend Shared Function IsPathExported(RelativePath As String, AllRules As IEnumerable(Of String)) As Boolean
+        Dim ShouldKeep As Boolean = False
+        For Each Rule In AllRules
+            Dim Revert As Boolean = Rule.StartsWithF("!")
+            If RelativePath.Lower Like Rule.TrimStart("!"c).Lower Then ShouldKeep = Not Revert
+        Next
+        Return ShouldKeep
+    End Function
+
+    ''' <summary>
     ''' 计算文件在整合包中的相对路径（统一用 / 分隔）。
     ''' <para/> 必须先把两侧都转成当前平台的分隔符再比较：Linux 上 FileInfo.FullName 用 /，
     ''' 而这里拼出来的 overrides 目录用的是 \，直接比会匹配不上，结果把绝对路径写进整合包。
@@ -601,6 +622,10 @@ End Sub
             Loader.Output = New List(Of LocalResourceFile)
             '复制版本文件
             Dim Progress As Integer = 0
+            '路径前缀必须先归一化：FileInfo.FullName 在 Linux 上用 /，而 PathIndie 是 PCL 风格的 \，
+            '直接拿来 AfterFirst 会匹配不上，导致所有文件的相对路径变成绝对路径、规则一条都命中不了，
+            '最后导出的整合包是空的。
+            Dim PathIndieNormalized As String = PathUtils.AddSlashSuffix(PathUtils.ForApi(PathIndie))
             Dim SearchFolder As Action(Of DirectoryInfo)
             SearchFolder =
             Sub(Folder As DirectoryInfo)
@@ -613,14 +638,8 @@ End Sub
                 Next
                 '文件：检查规则并复制
                 For Each Entry In Folder.EnumerateFiles("*", SearchOption.TopDirectoryOnly)
-                    Dim RelativePath As String = Entry.FullName.AfterFirst(PathIndie)
-                    '检查规则
-                    Dim ShouldKeep As Boolean = False
-                    For Each Rule In AllRules
-                        Dim Revert = Rule.StartsWithF("!")
-                        If RelativePath.Lower Like Rule.TrimStart("!"c).Lower Then ShouldKeep = Not Revert
-                    Next
-                    If Not ShouldKeep Then Continue For
+                    Dim RelativePath As String = GetExportRelativePath(Entry.FullName, PathIndieNormalized)
+                    If Not IsPathExported(RelativePath, AllRules) Then Continue For
                     Dim TargetPath As String = OverridesFolder & RelativePath
                     FileUtils.Copy(Entry.FullName, TargetPath)
                     '若为压缩包，考虑联网获取路径
@@ -648,9 +667,16 @@ End Sub
                 Dim JavaToExport = SelectOrDownloadJava(TargetInstance, False, Loader.CreateCancellationToken(), Loader.CreateSyncProgressProvider(0.85, 0.93))
                 If JavaToExport Is Nothing Then Throw New FileNotFoundException("版本文件夹中没有找到可导出的 Java。")
                 Dim JavaFolder = PathUtils.RemoveLastPart(JavaToExport.Folder)
-                Dim DestFolder As String = Path.Combine(OverridesFolder, JavaFolder.AfterFirst(TargetInstance.PathVersion, True))
-                DirectoryUtils.Copy(JavaFolder, DestFolder)
-                Logger.Info($"已复制版本文件夹中的 Java：{JavaFolder} → {DestFolder}")
+                Dim JavaRelative As String = PathUtils.ForApi(JavaFolder).AfterFirst(PathUtils.ForApi(TargetInstance.PathVersion), True)
+                'Java 不在版本文件夹里时相对路径会是绝对路径，Path.Combine 会直接采用它，
+                '结果把系统 Java 目录复制到整合包外面去，这里必须拦住
+                If IO.Path.IsPathRooted(JavaRelative) OrElse JavaRelative = PathUtils.ForApi(JavaFolder) Then
+                    Logger.Warn($"版本文件夹中的 Java 不在版本目录内，跳过打包：{JavaFolder}")
+                Else
+                    Dim DestFolder As String = Path.Combine(OverridesFolder, JavaRelative)
+                    DirectoryUtils.Copy(JavaFolder, DestFolder)
+                    Logger.Info($"已复制版本文件夹中的 Java：{JavaFolder} → {DestFolder}")
+                End If
             End If
             Loader.Progress = 0.95
             '复制追加内容到根目录
