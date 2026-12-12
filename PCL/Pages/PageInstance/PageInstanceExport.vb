@@ -508,6 +508,20 @@ End Sub
     ''' <summary>
     ''' 开始导出。
     ''' </summary>
+    ''' <summary>
+    ''' 计算文件在整合包中的相对路径（统一用 / 分隔）。
+    ''' <para/> 必须先把两侧都转成当前平台的分隔符再比较：Linux 上 FileInfo.FullName 用 /，
+    ''' 而这里拼出来的 overrides 目录用的是 \，直接比会匹配不上，结果把绝对路径写进整合包。
+    ''' </summary>
+    Friend Shared Function GetModpackRelativePath(FullPath As String, OverridesFolder As String) As String
+        Dim NormalizedFull = PathUtils.ForApi(PathUtils.RemoveExtendedPrefix(FullPath))
+        Dim NormalizedOverrides = PathUtils.AddSlashSuffix(PathUtils.ForApi(OverridesFolder))
+        Dim Relative As String = NormalizedFull.AfterFirst(NormalizedOverrides)
+        '没匹配上时 AfterFirst 会原样返回绝对路径，这时只能退化成文件名，至少不把本机路径写进整合包
+        If Relative = NormalizedFull Then Relative = PathUtils.GetLastPart(NormalizedFull)
+        Return Relative.TrimStart("/"c).Replace("\", "/")
+    End Function
+
     Private Sub StartExport() Handles BtnExport.Click
         Dim PackName As String = If(String.IsNullOrEmpty(TextExportName.Text), TextExportName.HintText, TextExportName.Text)
         Dim PackVersion As String = If(String.IsNullOrEmpty(TextExportVersion.Text), "1.0.0", TextExportVersion.Text)
@@ -773,7 +787,7 @@ End Sub
             For Each Pair In Loader.Input
                 Dim ModFile As LocalResourceFile = Pair.Key
                 Files.Add(New JObject From {
-                    {"path", PathUtils.RemoveExtendedPrefix(ModFile.File.FullName).AfterFirst(OverridesFolder).Replace("\", "/")},
+                    {"path", GetModpackRelativePath(ModFile.File.FullName, OverridesFolder)},
                     {"hashes", New JObject From {{"sha1", ModFile.ModrinthHash}, {"sha512", CryptographyUtils.ComputeFileHash(ModFile.File.FullName, CryptographyUtils.HashMethod.Sha512)}}},
                     {"downloads", New JArray(Pair.Value.OrderBy(Function(u) u.Contains("modrinth.com")))}, '不优先选择 Modrinth
                     {"fileSize", ModFile.File.Length}
