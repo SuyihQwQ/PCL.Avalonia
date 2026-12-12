@@ -80,6 +80,25 @@
 上游：搜索框为空时按 Ctrl+A 会把焦点移出搜索框，从而全选 Mod 列表。
 已补 `SearchBox_PreviewKeyDown`。
 
+### 整合包里的启动器重复且名字错误（2026-12-13）
+
+导出页同时做了两件事：
+1. `ModLauncherBundle.Download` 下载目标平台的启动器放进包根目录；
+2. 上游遗留的 `If BuildType = Release Then Copy(PathExe, "Plain Craft Launcher.exe")`。
+
+结果正式版导出时包里出现两份启动器，而且 Linux 上会把正在运行的 AppImage 复制成 `Plain Craft Launcher.exe`。
+
+修复：
+- 目标是当前平台且当前是正式版时，直接用正在运行的启动器（离线也能导出），
+  按平台命名为 `PCL.Avalonia.AppImage` / `PCL.Avalonia.exe` / `PCL.Avalonia.app.zip`；
+- 否则才走 `ModLauncherBundle.Download`；
+- 删掉上游遗留的 `Plain Craft Launcher.exe` 复制。
+
+### 新增页面构造冒烟测试（2026-12-13）
+
+`PageConstructionTests`：35 个页面类逐个构造。XAML 少控件、资源键拼错、类型强转不匹配
+都会在构造时抛异常，这是「界面看着完整、点进去就崩」最常见的来源。
+
 ## 进行中
 
 - 全量差异审计（分模块并行）

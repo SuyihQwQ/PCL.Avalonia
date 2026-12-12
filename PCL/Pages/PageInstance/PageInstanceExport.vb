@@ -608,8 +608,21 @@ End Sub
                 CType(Math.Max(Settings.Get(Of Integer)("BundleArch"), CInt(ModLauncherBundle.CurrentArch)), ModLauncherBundle.BundleArch)
             Loaders.Add(New LoaderTask(Of Integer, List(Of String))(Localization.GetText("LangPageVersionExportBundlingLauncher"),
             Sub(Loader As LoaderTask(Of Integer, List(Of String)))
-                Loader.Output = ModLauncherBundle.Download(Loader, TargetPlatform, TargetArch, CacheFolder)
-                Logger.Info($"已打包 {TargetPlatform}/{TargetArch} 启动器：{Loader.Output.Join(", ")}")
+                '目标是当前平台且当前就是正式版时，直接把正在运行的启动器放进去：
+                '省一次下载，离线也能导出（原版正式版也是这么做的）
+                If BuildType = BuildTypes.Release AndAlso
+                   TargetPlatform = ModLauncherBundle.CurrentPlatform AndAlso
+                   TargetArch = ModLauncherBundle.CurrentArch AndAlso
+                   Not String.IsNullOrWhiteSpace(PathExe) AndAlso FileUtils.Exists(PathExe) Then
+                    Dim LocalName As String = If(OperatingSystem.IsLinux(), "PCL.Avalonia.AppImage",
+                        If(OperatingSystem.IsMacOS(), "PCL.Avalonia.app.zip", "PCL.Avalonia.exe"))
+                    FileUtils.Copy(PathExe, Path.Combine(CacheFolder, LocalName))
+                    Loader.Output = New List(Of String) From {LocalName}
+                    Logger.Info($"已使用当前运行的启动器打包：{PathExe} → {LocalName}")
+                Else
+                    Loader.Output = ModLauncherBundle.Download(Loader, TargetPlatform, TargetArch, CacheFolder)
+                    Logger.Info($"已打包 {TargetPlatform}/{TargetArch} 启动器：{Loader.Output.Join(", ")}")
+                End If
             End Sub) With {.ProgressWeight = 0.5, .Block = False})
         End If
 
@@ -700,8 +713,6 @@ End Sub
             '复制 PCL 版本设置
             If DirectoryUtils.Exists(TargetInstance.PathVersion & "PCL\") Then DirectoryUtils.Copy(TargetInstance.PathVersion & "PCL\", OverridesFolder & "PCL\")
             WriteIni(OverridesFolder & "PCL\Setup.ini", "IsStar", False)
-            '复制 PCL 本体（正式版）
-            If BuildType = BuildTypes.Release AndAlso IncludePCL Then FileUtils.Copy(PathExe, CacheFolder & "Plain Craft Launcher.exe")
             '复制 PCL 个性化内容
             If IncludePCLCustom Then
                 If DirectoryUtils.Exists(PathData & "Pictures\") Then DirectoryUtils.Copy(PathData & "Pictures\", CacheFolder & "PCL\Pictures\")
