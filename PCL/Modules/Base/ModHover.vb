@@ -61,7 +61,8 @@ Public Module ModHover
             For Each Old In LastHoverChain
                 If NewChain.Contains(Old) Then Continue For
                 Try
-                    DirectCast(Old, IHoverRefresh)?.RefreshHoverState(False)
+                    '只实现 IHoverPointerRefresh 的控件用 DirectCast 会抛 InvalidCastException
+                    TryCast(Old, IHoverRefresh)?.RefreshHoverState(False)
                 Catch ex As Exception
                     Logger.Warn(ex, "滚动后取消单个控件的悬停状态失败")
                 End Try

@@ -703,7 +703,7 @@ public static class Dialogs {
         }
     }
 
-    private static string? NormalizeStartDirectory(string? directory) {
+    internal static string? NormalizeStartDirectory(string? directory) {
         if (string.IsNullOrWhiteSpace(directory)) return null;
         try {
             var path = PathUtils.ForApi(directory.Trim());
@@ -721,7 +721,7 @@ public static class Dialogs {
     /// 把过滤器转换成「单个扩展名 + 显示名」的列表，供 kdialog / zenity 使用。
     /// 一个显示名对应多个扩展名时拆成多条，保证原生选择器也能按类型过滤。
     /// </summary>
-    private static List<(string Extension, string Display)>? ToExtensionList(
+    internal static List<(string Extension, string Display)>? ToExtensionList(
         OneOf<IEnumerable<(string[] Extensions, string Display)>, string>? filter) {
         if (filter is not { } value) return null;
         var result = new List<(string Extension, string Display)>();
