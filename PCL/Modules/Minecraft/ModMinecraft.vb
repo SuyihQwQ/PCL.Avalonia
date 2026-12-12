@@ -242,6 +242,9 @@ Public Module ModMinecraft
                 If Not String.IsNullOrEmpty(EffectiveYcServer) Then Settings.Set("CacheYggdrasilConnectServer", EffectiveYcServer)
                 Dim InstanceYcName As String = Settings.Get(Of String)("VersionServerYggdrasilConnectName", Instance:=value)
                 If Not String.IsNullOrEmpty(InstanceYcName) Then Settings.Set("CacheYggdrasilConnectServerName", InstanceYcName)
+                '注册地址同样缓存到共享配置，未选中版本时皮肤页仍能拿到
+                Dim InstanceYcRegister As String = Settings.Get(Of String)("VersionServerYggdrasilConnectRegister", Instance:=value)
+                If Not String.IsNullOrEmpty(InstanceYcRegister) Then Settings.Set("CacheYggdrasilConnectServerRegister", InstanceYcRegister)
             End If
             If Settings.Get(Of Integer)("VersionServerLogin", Instance:=value) = 4 Then
                 If Not String.IsNullOrEmpty(EffectiveAuthServer) Then Settings.Set("CacheAuthServerServer", EffectiveAuthServer)
