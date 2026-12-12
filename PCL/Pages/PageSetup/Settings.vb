@@ -58,6 +58,7 @@ Public Class Settings
         New Setting("CacheDrops", "", Source:=Sources.Registry),
         New Setting("CacheConfig", 0, Source:=Sources.Registry),
         New Setting("CacheExportConfig", "", Source:=Sources.Registry),
+        New Setting("CacheDialogDirectories", "", Source:=Sources.Registry), '各文件弹窗上次使用的目录，格式：标题=目录，用 | 分隔
         New Setting("CacheSavedPageUrl", "", Source:=Sources.Registry),
         New Setting("CacheSavedPageVersion", "", Source:=Sources.Registry),
         New Setting("CacheMsOAuthRefresh", "", Source:=Sources.Registry, Encrypted:=True),

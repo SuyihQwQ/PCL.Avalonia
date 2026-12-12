@@ -18,6 +18,7 @@ Public Class App
         ThemeRefresh()
         FontConfig.ApplyRuntime()
         ModProxy.MigrateLegacyProxySettings()
+        ModDialogCache.Init()
         AddHandler ActualThemeVariantChanged, Sub() ThemeVariantChanged()
         If TypeOf ApplicationLifetime Is IClassicDesktopStyleApplicationLifetime Then
             Dim Desktop = DirectCast(ApplicationLifetime, IClassicDesktopStyleApplicationLifetime)

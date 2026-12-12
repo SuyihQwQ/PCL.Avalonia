@@ -2,7 +2,8 @@ Public Class MyIconButton
     Inherits Border
     Implements IHoverRefresh
 
-    Public Event Click(sender As Object, e As EventArgs)
+    '携带真实的指针事件参数：删除 Mod 等功能需要读取 Shift 修饰键，只给 EventArgs 会让处理函数强转失败
+    Public Event Click(sender As Object, e As PointerReleasedEventArgs)
 
     Public Uuid As Integer = GetUuid()
 
@@ -150,7 +151,7 @@ Public Class MyIconButton
             Logger.Info($"按下图标按钮{If(String.IsNullOrEmpty(Name), "", "：" & Name)}")
             '提前释放隐式指针捕获，避免 Click 中打开的模态弹窗被本控件持续捕获指针
             e.Pointer.Capture(Nothing)
-            RaiseEvent Click(Me, EventArgs.Empty)
+            RaiseEvent Click(Me, e)
             RaiseCustomEvent()
             e.Handled = True
         End If

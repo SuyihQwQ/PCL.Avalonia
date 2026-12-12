@@ -55,7 +55,7 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return null;
         }
-        if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
+        defaultDirectory = NormalizeStartDirectory(defaultDirectory) ?? NormalizeStartDirectory(GetRememberedDirectory?.Invoke(title));
         var filters = filter?.ToList();
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
@@ -126,6 +126,7 @@ public static class Dialogs {
                 Logger.Warn($"选择文件的返回无扩展名，将会手动添加，修改后为：{result}");
             }
             Logger.Info($"保存弹窗返回：{result}");
+            RememberDirectory(title, result);
             return result;
         }
     }
@@ -144,14 +145,16 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return [];
         }
-        if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
+        defaultDirectory = NormalizeStartDirectory(defaultDirectory) ?? NormalizeStartDirectory(GetRememberedDirectory?.Invoke(title));
         var types = BuildFileTypes(filter);
+        //原生选择器（kdialog / zenity）只认扩展名列表，之前这里传 null，导致 Linux 上完全不做类型过滤
+        var extensions = ToExtensionList(filter);
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
             var xid = TryGetX11WindowId(owner);
             if (xid is not null) {
                 var viaKdialog = ModalityHost.RunSync(
-                    () => TryKdialogWithParentAsync("open", title, defaultDirectory, multiselect, null, xid), 300_000);
+                    () => TryKdialogWithParentAsync("open", title, defaultDirectory, multiselect, extensions, xid), 300_000);
                 if (viaKdialog is not null) {
                     if (viaKdialog.Count == 0) {
                         Logger.Info("选择文件弹窗被取消");
@@ -160,6 +163,7 @@ public static class Dialogs {
                     var kdialogFiles = viaKdialog.Select(NormalizeLocalPath).Where(File.Exists).ToList();
                     if (kdialogFiles.Count > 0) {
                         Logger.Info($"选择文件弹窗返回：{string.Join(",", kdialogFiles)}");
+                        RememberDirectory(title, kdialogFiles[0]);
                         return kdialogFiles;
                     }
                 }
@@ -179,6 +183,7 @@ public static class Dialogs {
                         .ToList();
                     if (portalFiles.Count > 0) {
                         Logger.Info($"选择文件弹窗返回：{string.Join(",", portalFiles)}");
+                        RememberDirectory(title, portalFiles[0]);
                         return portalFiles;
                     }
                 }
@@ -201,6 +206,7 @@ public static class Dialogs {
                     .ToList();
                 if (results.Count > 0) {
                     Logger.Info($"选择文件弹窗返回：{string.Join(",", results)}");
+                    RememberDirectory(title, results[0]);
                     return results;
                 }
                 Logger.Warn("系统文件选择门户没有返回有效文件，改用 zenity / kdialog");
@@ -208,12 +214,13 @@ public static class Dialogs {
             catch (Exception ex) {
                 Logger.Warn(ex, "系统文件选择门户不可用，改用 zenity / kdialog");
             }
-            var native = ModalityHost.RunSync(() => TryNativePickerAsync("open", title, defaultDirectory, multiselect), 300_000);
+            var native = ModalityHost.RunSync(() => TryNativePickerAsync("open", title, defaultDirectory, multiselect, extensions), 300_000);
             if (native is null) {
                 Logger.Warn("没有可用的文件选择器。");
                 return [];
             }
             Logger.Info($"选择文件弹窗返回（原生）：{string.Join(",", native)}");
+            if (native.Count > 0) RememberDirectory(title, native[0]);
             return native;
         }
     }
@@ -232,7 +239,7 @@ public static class Dialogs {
             Logger.Warn("已有文件选择框打开，忽略本次请求。");
             return [];
         }
-        if (string.IsNullOrWhiteSpace(defaultDirectory)) defaultDirectory = null;
+        defaultDirectory = NormalizeStartDirectory(defaultDirectory) ?? NormalizeStartDirectory(GetRememberedDirectory?.Invoke(title));
         // 整个选择过程都持有遮罩与单实例锁，避免窗口可点、或弹出两个选择框
         using (new PickerScope())
         using (ShowModalOverlay(owner)) {
@@ -668,6 +675,72 @@ public static class Dialogs {
             Logger.Warn(ex, $"设置弹窗初始目录失败：{defaultDirectory}");
             return null;
         }
+    }
+
+    /// <summary>
+    /// 读取「某个弹窗上次使用的目录」。由宿主（PCL）接到设置系统上，
+    /// 用来模拟 WPF 文件对话框自动记住上次位置的体验。
+    /// </summary>
+    public static Func<string, string?>? GetRememberedDirectory { get; set; }
+
+    /// <summary>记录「某个弹窗这次使用的目录」，与 <see cref="GetRememberedDirectory"/> 配对。</summary>
+    public static Action<string, string>? SetRememberedDirectory { get; set; }
+
+    /// <summary>
+    /// 校正起始目录：调用方经常把「上次使用的文件路径」当成目录传进来（例如 export_config.txt），
+    /// 直接交给门户会得到一个无效的 current_folder，导致弹窗每次都开在奇怪的位置。
+    /// 这里把文件路径换成它的父目录，目录不存在时退回 <c>null</c>（交给系统沿用上次位置）。
+    /// </summary>
+    /// <summary>把一次成功选择的结果所在目录记下来，供下次打开同一弹窗时使用。</summary>
+    private static void RememberDirectory(string title, string? selectedPath) {
+        if (SetRememberedDirectory is null || string.IsNullOrEmpty(selectedPath)) return;
+        try {
+            var path = PathUtils.ForApi(selectedPath);
+            var dir = File.Exists(path) ? Path.GetDirectoryName(path) : path;
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) SetRememberedDirectory(title, dir);
+        } catch (Exception ex) {
+            Logger.Warn(ex, "记录文件弹窗目录失败");
+        }
+    }
+
+    private static string? NormalizeStartDirectory(string? directory) {
+        if (string.IsNullOrWhiteSpace(directory)) return null;
+        try {
+            var path = PathUtils.ForApi(directory.Trim());
+            if (File.Exists(path)) path = Path.GetDirectoryName(path);
+            if (string.IsNullOrEmpty(path)) return null;
+            if (!Directory.Exists(path)) return null;
+            return path;
+        } catch (Exception ex) {
+            Logger.Warn(ex, $"校正起始目录失败：{directory}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 把过滤器转换成「单个扩展名 + 显示名」的列表，供 kdialog / zenity 使用。
+    /// 一个显示名对应多个扩展名时拆成多条，保证原生选择器也能按类型过滤。
+    /// </summary>
+    private static List<(string Extension, string Display)>? ToExtensionList(
+        OneOf<IEnumerable<(string[] Extensions, string Display)>, string>? filter) {
+        if (filter is not { } value) return null;
+        var result = new List<(string Extension, string Display)>();
+        if (value.Is<string>()) {
+            var parts = value.As<string>().Split('|');
+            for (var i = 0; i + 1 < parts.Length; i += 2) {
+                foreach (var pattern in parts[i + 1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) {
+                    var ext = pattern.TrimStart('*').TrimStart('.');
+                    if (!string.IsNullOrWhiteSpace(ext)) result.Add((ext, parts[i]));
+                }
+            }
+        } else {
+            foreach (var f in value.As<IEnumerable<(string[] Extensions, string Display)>>()) {
+                foreach (var ext in f.Extensions) {
+                    if (!string.IsNullOrWhiteSpace(ext)) result.Add((ext, f.Display));
+                }
+            }
+        }
+        return result.Count == 0 ? null : result;
     }
 
     private static List<FilePickerFileType>? BuildFileTypes(OneOf<IEnumerable<(string[] Extensions, string Display)>, string>? filter) {
