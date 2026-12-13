@@ -99,13 +99,31 @@
 `PageConstructionTests`：35 个页面类逐个构造。XAML 少控件、资源键拼错、类型强转不匹配
 都会在构造时抛异常，这是「界面看着完整、点进去就崩」最常见的来源。
 
+## 本轮审计方法与结论（2026-12-13）
+
+用脚本做了四类**结构性**比对，结论是「结构高度忠实，问题都在行为细节」：
+
+| 比对项 | 结果 |
+|---|---|
+| 原版 `.vb` 文件是否有对应实现 | 13 个「缺失」，逐个核对后全部是 WPF 专有（`Application`/`AssemblyInfo`/`Resources.Designer`/`Settings.Designer`/`MyWpfExtension`/`GlobalSuppressions`）、Windows 专用（`ClipboardInterceptor` 修 OpenClipboard 异常）、已重写（`MyResizer`→`BeginResizeDrag`）、已合并（`MySliderDot`、`PageDownloadCompDetail`→`PageDownloadResourceDetail`）、上游本身就是空实现（`ModDevelop.Start`、`InputPotatoCode`、`GeneratePotatoCode`）或只被注释掉的死代码（`HideAllHint`） |
+| 模块成员缺失 | `ModLaunch` / `ModWatcher` / `ModMinecraft` / `ModNet` / `ModCrash` / `ModModpack` / `ModMusic` / `ModEvent` 全部 0 缺失；`ModMain`/`ModBase` 的「缺失」是函数搬家（`ArgumentReplace`→ModLaunch、`HelpLoad`→ModHelp、`Search*`→ModSearch、`TimerMain`→AniTimer） |
+| `PageType` / `PageSubType` 枚举 | 与上游完全一致（10 / 21） |
+| 设置项 | 上游 192 项，移植 232 项；仅 `UiHiddenOtherVote` 未移植（投票页在上游就无服务端，UI 已整体移除）；默认值仅 `ToolUpdateRelease` 不同（移植版改用自有更新源） |
+| 交互控件是否有代码引用 | 排除 `SettingService` 声明式绑定后，仅 9 个「恢复」按钮无引用，但它们在 `PageDownloadModify` 里通过继承 `Handles`，已确认接通 |
+
+真正的问题集中在三类，都已修：
+1. **路径分隔符**（导出为空、mrpack 写绝对路径、Java 打包越界）
+2. **事件参数类型不匹配**（删除按钮点了没反应）
+3. **逻辑漏接**（窗口尺寸不记忆、功能隐藏不生效、下载域名没归类、设置项未声明）
+
+## 待办（后续轮次）
+
+- 继续逐页核对**交互后的行为**（结构性比对已穷尽，剩下只能靠实际点）
+- 手动冒烟仍未做（需要真实桌面交互）
+
 ## 进行中
 
-- 全量差异审计（分模块并行）
-
-## 审计发现（待修）
-
-（随审计补充）
+（无）
 
 ### 网络代理分类漏掉下载域名（2026-12-13）
 
@@ -118,6 +136,9 @@ minecraftforge / neoforged / fabricmc / liteloader 都归到 `Download`。
 
 ## 测试基础设施注意事项
 
+- **根因之一已定位并修复**：`ModMemory.StartHiddenTrim` 会创建一个 5 分钟的 `DispatcherTimer`，
+  在测试里最小化窗口就会留下一个永不停止的常驻定时器，拖住 headless 收尾导致用例挂死。
+  已在 `PCL_DISABLE_ANIM_ENGINE=1`（测试环境）下直接不创建该定时器。
 - headless 清理阶段偶发 `Test Case Cleanup Failure: The calling thread cannot access this object`，
   与具体改动无关（AGENTS.md 已记录该历史问题）。判断某次失败是否真实：单独重跑该用例即可。
 - `PageConstructionTests` 刻意把 35 个页面放在**同一个**用例里构造：
