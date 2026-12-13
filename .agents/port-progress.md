@@ -141,6 +141,20 @@
   由单选框的 `Changed` 事件覆盖，`UiHiddenOtherVote` 无投票页，
   `LaunchSkinID` 由皮肤页自身的刷新逻辑覆盖。
 
+### 运行时冒烟（第二轮，已自动化）
+
+新增 `PageNavigationSmokeTests`：
+1. 在真实 `FormMain` 窗口里依次切换 7 个顶层页面（启动/下载/设置/更多/版本选择/任务管理/启动）；
+2. 依次切换 12 个子页面（下载 6 个 + 设置 3 个 + 更多 3 个）。
+
+每次切换都跑 `RunJobs` + 推进一次动画时钟，让页面 Init/Unloaded、切换动画收尾回调都执行完，
+收集所有异常。全部通过 —— 说明页面生命周期、控件查找、资源键、类型强转在运行时都没问题。
+
+### Release 构建自测（第二轮）
+
+`dotnet publish -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true` 成功；
+把产物拷到临时目录直接运行，日志中 **没有任何 E/W 级记录**，Java 探测、桌面图标、字体、加载器全部正常。
+
 ## 待办（后续轮次）
 
 - **手动冒烟仍未做**（需要真实桌面交互，代理无法完成）。建议路径：
