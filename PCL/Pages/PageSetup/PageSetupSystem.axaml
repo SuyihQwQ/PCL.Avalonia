@@ -242,6 +242,32 @@
                     <local:MyHint Margin="0,10,0,0" Text="{DynamicResource LangNetProxyHintMc}" HintTheme="Yellow" />
                 </StackPanel>
             </local:MyCard>
+            <!-- 调试：与原版一致，放在系统设置的最后一张卡片 -->
+            <local:MyCard Title="{DynamicResource LangSetSystemDebug}" Margin="0,15,0,0">
+                <StackPanel Margin="25,40,25,15">
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.5*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="{DynamicResource LangSetSystemDebugAnim}" Margin="0,0,25,0" />
+                        <local:MySlider x:Name="SliderDebugAnim" local:SettingService.Key="SystemDebugAnim" MaxValue="30" Grid.Column="1" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.5*" />
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <local:MyCheckBox Grid.Column="0" Text="{DynamicResource LangSetSystemDebugSkipCopy}" Height="22" x:Name="CheckDebugSkipCopy"
+                                          local:SettingService.Key="SystemDebugSkipCopy" ToolTip.Tip="{DynamicResource LangSetSystemDebugSkipCopyToolTip}" />
+                        <local:MyCheckBox Grid.Column="1" Text="{DynamicResource LangSetSystemDebugMode}" Height="22" x:Name="CheckDebugMode"
+                                          local:SettingService.Key="SystemDebugMode" ToolTip.Tip="{DynamicResource LangSetSystemDebugModeToolTip}" />
+                        <local:MyCheckBox Grid.Column="2" Text="{DynamicResource LangSetSystemDebugDelay}" Height="22" x:Name="CheckDebugDelay"
+                                          local:SettingService.Key="SystemDebugDelay" ToolTip.Tip="{DynamicResource LangSetSystemDebugDelayToolTip}" />
+                    </Grid>
+                </StackPanel>
+            </local:MyCard>
                     </StackPanel>
     </local:MyScrollViewer>
 </local:MyPageRight>

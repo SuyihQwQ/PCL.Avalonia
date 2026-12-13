@@ -116,6 +116,31 @@
 2. **事件参数类型不匹配**（删除按钮点了没反应）
 3. **逻辑漏接**（窗口尺寸不记忆、功能隐藏不生效、下载域名没归类、设置项未声明）
 
+### 设置页「调试」整张卡片缺失（2026-12-13，第二轮）
+
+`SystemDebugMode` / `SystemDebugAnim` / `SystemDebugDelay` / `SystemDebugSkipCopy`
+四个设置项都声明了、也有代码读取（`ModeDebug`、`AniSpeed` 等），
+但 `PageSetupSystem.axaml` 里**整张调试卡片都不存在**，用户根本无法开启调试模式、
+调不了动画速度、用不了「添加延迟」和「禁止跨文件夹复制」这两个测试开关。
+
+已按上游布局补回：动画速度滑块 + 三个复选框，并补 `CheckDebugMode_Change` 的提示
+（上游：改动后提示「部分调试信息将在刷新或启动器重启后切换显示！」）。
+新增 8 个翻译键（中英各一套），已跑 `gen_fields.py` 更新生成代码。
+
+### 排查过但确认无需修改的项（第二轮）
+
+- 「声明了但从未被读取」的 40 个设置项逐个人工核对：
+  `Cache*` 为只写缓存或走动态键名（`"Cache" & Token & "Client"`）；
+  `Hint*` 由 `MyHint.RelativeSetup` 声明式读取；
+  `ToolDownloadCert` 在 `Settings.vb` 的 `OnChanged` 里读取（`ModNet.ShouldValidateSslCertificateOnLogin`）；
+  `UiLauncherHue/Sat/Light/Delta` 对应上游的自定义主题滑块，上游本来就是 `Collapsed` 且依赖主题解锁，
+  移植版没有主题解锁，UI 已整体移除；
+  `SystemSystemActivity` / `SystemSystemUpdate` / `CacheDownloadFolder` / `CacheJavaListVersion` /
+  `LaunchArgumentIndie` 上游同样只声明不读取（死设置或仅用于旧版迁移）。
+- `OnChanged` 钩子：上游 35 个、移植 44 个；缺的 4 个中 `LaunchRamType`/`VersionRamType`
+  由单选框的 `Changed` 事件覆盖，`UiHiddenOtherVote` 无投票页，
+  `LaunchSkinID` 由皮肤页自身的刷新逻辑覆盖。
+
 ## 待办（后续轮次）
 
 - 继续逐页核对**交互后的行为**（结构性比对已穷尽，剩下只能靠实际点）

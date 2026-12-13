@@ -2136,5 +2136,13 @@
   "LangPageLoginYggdrasilConnectSwitch": "Switch account",
   "LangPageLoginYggdrasilConnectNoServer": "No server configured. Please set it in Version Settings → Settings → Server first.",
   "LangPageVersionSetupServerLoginNeedNide": "Please fill in a valid Nide8 server address first.",
-  "LangPageVersionSetupServerLoginNeedAuth": "Please fill in a valid third-party login server address first."
+  "LangPageVersionSetupServerLoginNeedAuth": "Please fill in a valid third-party login server address first.",
+  "LangSetSystemDebug": "Debug",
+  "LangSetSystemDebugAnim": "Animation speed",
+  "LangSetSystemDebugSkipCopy": "Do not reuse files from other Minecraft folders when downloading",
+  "LangSetSystemDebugSkipCopyToolTip": "Download files again instead of copying identical files that already exist in other Minecraft folders. Only recommended when testing download speed.",
+  "LangSetSystemDebugMode": "Debug mode",
+  "LangSetSystemDebugModeToolTip": "Show debug information and more detailed error messages.\nThis slightly reduces launcher performance, so keep it off unless needed.",
+  "LangSetSystemDebugDelay": "Add delays",
+  "LangSetSystemDebugDelayToolTip": "Insert random delays into each step to slow loading down, so you can check whether features still work.\nThis heavily affects the launcher, so keep it off unless needed."
 }

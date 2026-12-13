@@ -2136,5 +2136,13 @@
   "LangPageLoginYggdrasilConnectSwitch": "切换账号",
   "LangPageLoginYggdrasilConnectNoServer": "尚未配置服务器地址，请先在 版本设置 → 设置 → 服务器 中填写",
   "LangPageVersionSetupServerLoginNeedNide": "请先填写正确的统一通行证服务器地址。",
-  "LangPageVersionSetupServerLoginNeedAuth": "请先填写正确的第三方登录服务器地址。"
+  "LangPageVersionSetupServerLoginNeedAuth": "请先填写正确的第三方登录服务器地址。",
+  "LangSetSystemDebug": "调试",
+  "LangSetSystemDebugAnim": "动画速度",
+  "LangSetSystemDebugSkipCopy": "禁止在下载时从其他文件夹复制文件",
+  "LangSetSystemDebugSkipCopyToolTip": "在下载时不直接复制其他 Minecraft 文件夹中已经存在的相同文件，而是重新下载。只建议在测试下载速度时开启。",
+  "LangSetSystemDebugMode": "调试模式",
+  "LangSetSystemDebugModeToolTip": "显示调试信息与更多错误信息。\n这会导致启动器性能略有下降，若无特殊需要不建议开启。",
+  "LangSetSystemDebugDelay": "添加延迟",
+  "LangSetSystemDebugDelayToolTip": "在各个环节添加随机的延迟，拖慢加载速度，以测试部分功能是否正常运行。\n这会严重影响启动器运行，若无特殊需要不建议开启。"
 }
