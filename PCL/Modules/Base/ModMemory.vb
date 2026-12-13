@@ -89,6 +89,8 @@ Public Module ModMemory
                 Avalonia.Threading.Dispatcher.UIThread.Post(AddressOf StartHiddenTrim)
                 Return
             End If
+            '测试环境不要留常驻定时器：headless 清理阶段会被这类定时器拖住，导致用例收尾卡死
+            If Environment.GetEnvironmentVariable("PCL_DISABLE_ANIM_ENGINE") = "1" Then Return
             IsBackground = True
             If HiddenTrimTimer Is Nothing Then
                 HiddenTrimTimer = New Avalonia.Threading.DispatcherTimer With {
