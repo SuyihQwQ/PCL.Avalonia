@@ -117,7 +117,7 @@ Public Module ModMusic
                             ToolTipText += vbCrLf & "左键暂停，右键重新从头播放。"
                         End If
                     End If
-                    ToolTip.SetTip(FrmMain.BtnExtraMusic, ToolTipText)
+                    If FrmMain?.BtnExtraMusic IsNot Nothing Then ToolTip.SetTip(FrmMain.BtnExtraMusic, ToolTipText)
                 End If
                 If PageSetupUI.Instance IsNot Nothing Then PageSetupUI.Instance.MusicRefreshUI()
 
