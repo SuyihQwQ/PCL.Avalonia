@@ -107,6 +107,13 @@
 
 （随审计补充）
 
+## 测试基础设施注意事项
+
+- headless 清理阶段偶发 `Test Case Cleanup Failure: The calling thread cannot access this object`，
+  与具体改动无关（AGENTS.md 已记录该历史问题）。判断某次失败是否真实：单独重跑该用例即可。
+- `PageConstructionTests` 刻意把 35 个页面放在**同一个**用例里构造：
+  拆成 35 个用例会让 Avalonia 多做 35 次清理，显著放大上述竞争。
+
 ## 保留的差异（判定为必要）
 
 见 `.agents/audit-upstream-2.14.md` 的「保留的差异」与「确认为平台必需」两节。
