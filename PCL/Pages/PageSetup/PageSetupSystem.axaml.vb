@@ -92,6 +92,12 @@ Public Class PageSetupSystem
 
 #Region "导出 / 导入设置"
 
+    ''' <summary>调试模式改动后提示需要刷新或重启才完全生效。</summary>
+    Private Sub CheckDebugMode_Change(sender As Object, user As Boolean) Handles CheckDebugMode.Change
+        If AniControlEnabled <> 0 Then Return
+        Hint("部分调试信息将在刷新或启动器重启后切换显示！", Log:=False)
+    End Sub
+
 #End Region
 
 
