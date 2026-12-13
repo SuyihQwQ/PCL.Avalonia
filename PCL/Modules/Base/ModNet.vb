@@ -510,13 +510,30 @@ Retry:
     'SSL 校验
     Private SslValidationDisabled As Boolean = False
     '根据域名识别登录相关请求（正版登录、外置登录等），供代理分类使用
+    '仅供测试断言分类结果
+    Friend Function ClassifyRequestCategoryForTests(Url As String) As NetRequestCategory
+        Return ClassifyRequestCategory(Url)
+    End Function
+
     Private Function ClassifyRequestCategory(Url As String) As NetRequestCategory
         Dim Lower As String = If(Url, "").ToLowerInvariant()
+        '登录相关的 mojang 域名要写具体：launchermeta / piston-data 这类是下载域名，不能算成登录
         If Lower.Contains("login.microsoftonline.com") OrElse Lower.Contains("login.live.com") OrElse
            Lower.Contains("xboxlive.com") OrElse Lower.Contains("minecraftservices.com") OrElse
            Lower.Contains("mc-user.com") OrElse Lower.Contains("littleskin") OrElse
-           Lower.Contains("authlib") OrElse Lower.Contains("mojang.com") Then
+           Lower.Contains("authlib") OrElse
+           Lower.Contains("authserver.mojang.com") OrElse Lower.Contains("sessionserver.mojang.com") OrElse
+           Lower.Contains("api.mojang.com") Then
             Return NetRequestCategory.Login
+        End If
+        '资源下载与版本文件相关域名归到「下载」，否则用户在设置里关掉下载代理后这些请求仍会走代理
+        If Lower.Contains("curseforge.com") OrElse Lower.Contains("forgecdn.net") OrElse
+           Lower.Contains("modrinth.com") OrElse Lower.Contains("mcimirror.top") OrElse
+           Lower.Contains("bangbang93.com") OrElse Lower.Contains("bmclapi") OrElse
+           Lower.Contains("mojang.com") OrElse Lower.Contains("minecraft.net") OrElse
+           Lower.Contains("minecraftforge.net") OrElse Lower.Contains("neoforged.net") OrElse
+           Lower.Contains("fabricmc.net") OrElse Lower.Contains("liteloader.com") Then
+            Return NetRequestCategory.Download
         End If
         Return NetRequestCategory.Other
     End Function

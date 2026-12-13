@@ -107,6 +107,15 @@
 
 （随审计补充）
 
+### 网络代理分类漏掉下载域名（2026-12-13）
+
+`ClassifyRequestCategory` 只识别登录域名，其余全部落到 `Other`，
+于是「设置 → 网络代理 → 下载」开关对资源搜索/版本文件请求完全不生效。
+已补：curseforge / forgecdn / modrinth / mcimirror / bmclapi / mojang / minecraft.net /
+minecraftforge / neoforged / fabricmc / liteloader 都归到 `Download`。
+同时把登录判断里的 `mojang.com` 收窄成 `authserver` / `sessionserver` / `api` 三个具体域名，
+避免 `launchermeta.mojang.com` 被误判成登录请求。
+
 ## 测试基础设施注意事项
 
 - headless 清理阶段偶发 `Test Case Cleanup Failure: The calling thread cannot access this object`，
